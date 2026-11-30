@@ -17,7 +17,8 @@ const findPushTargets = (notificationIds: number[]) =>
       channel: null,
       staff: {
         deletedAt: null,
-        boothMemberships: { some: { status: "APPROVED", notificationsEnabled: true } },
+        notificationsEnabled: true,
+        boothMemberships: { some: { blockedAt: null } },
       },
     },
     select: {

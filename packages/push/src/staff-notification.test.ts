@@ -42,7 +42,8 @@ describe("pushStaffNotifications", () => {
       channel: null,
       staff: {
         deletedAt: null,
-        boothMemberships: { some: { status: "APPROVED", notificationsEnabled: true } },
+        notificationsEnabled: true,
+        boothMemberships: { some: { blockedAt: null } },
       },
     });
     expect(sendPushToTokens).toHaveBeenCalledWith(["a", "b", "c"], {

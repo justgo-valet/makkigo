@@ -1,5 +1,11 @@
 import "server-only";
-import { ACTIVE_VALET_SESSION_STATUSES, calculateValetFee, findFeePolicy, prisma } from "database";
+import {
+  ACTIVE_VALET_SESSION_STATUSES,
+  calculateValetFee,
+  findFeePolicy,
+  findStaffBankAccount,
+  prisma,
+} from "database";
 
 import type { CurrentSession } from "@/libs/valet/contracts/currentSession";
 import type { Prisma } from "database";
@@ -23,13 +29,6 @@ const getArrivalNotifiedAt = (session: {
     : null;
 };
 
-const findBankAccount = (boothId: number, now: Date) =>
-  prisma.boothBankAccount.findFirst({
-    where: { boothId, effectiveFrom: { lte: now } },
-    orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
-    select: { bankName: true, accountNumber: true, accountHolder: true },
-  });
-
 const findSessionView = async (
   where: Prisma.ValetSessionWhereInput,
   now: Date,
@@ -44,6 +43,7 @@ const findSessionView = async (
       plateNumber: true,
       merchantId: true,
       boothId: true,
+      parkedById: true,
       expectedArrivalAt: true,
       arrivalDelayMinutes: true,
       parkedAt: true,
@@ -53,14 +53,13 @@ const findSessionView = async (
       expectedPickupAt: true,
       createdAt: true,
       merchant: { select: { name: true } },
-      booth: { select: { name: true } },
     },
   });
 
   if (!session) return null;
 
   const status = session.status as CurrentSession["status"];
-  const { boothId, parkedAt } = session;
+  const { boothId, parkedAt, parkedById } = session;
   const feeBaseTime = status === "PARKED" ? now : session.pickupRequestedAt;
   const needsFee = boothId !== null && parkedAt !== null && feeBaseTime !== null;
 
@@ -69,7 +68,9 @@ const findSessionView = async (
     boothId === null
       ? null
       : prisma.valetSession.count({ where: { boothId, status: "PICKUP_REQUESTED" } }),
-    boothId !== null && isPickupStatus(status) ? findBankAccount(boothId, now) : null,
+    parkedById !== null && isPickupStatus(status)
+      ? findStaffBankAccount(prisma, parkedById, now)
+      : null,
   ]);
 
   const calculatedFee =
@@ -88,7 +89,6 @@ const findSessionView = async (
     plateNumber: session.plateNumber,
     merchantId: session.merchantId,
     merchantName: session.merchant?.name ?? null,
-    boothName: session.booth?.name ?? null,
     arrivalNotifiedAt: toIso(getArrivalNotifiedAt({ ...session, status })),
     expectedArrivalAt: toIso(session.expectedArrivalAt),
     arrivalDelayMinutes: session.arrivalDelayMinutes,

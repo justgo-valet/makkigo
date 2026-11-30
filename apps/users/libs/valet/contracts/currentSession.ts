@@ -31,7 +31,6 @@ const currentSessionSchema = z.object({
   plateNumber: z.string(),
   merchantId: z.number().int().nullable(),
   merchantName: z.string().nullable(),
-  boothName: z.string().nullable(),
   arrivalNotifiedAt: z.iso.datetime().nullable(),
   expectedArrivalAt: z.iso.datetime().nullable(),
   arrivalDelayMinutes: z.number().int().nullable(),

@@ -54,7 +54,7 @@ const toHomeSnapshot = (session: CurrentSession): HomeSnapshot => ({
   status: HOME_STATUS_BY_SESSION_STATUS[session.status],
   ticketNumber: session.ticketNumber,
   merchantId: session.merchantId,
-  merchantName: session.merchantName ?? session.boothName,
+  merchantName: session.merchantName,
   plateNumber: session.plateNumber,
   expectedArrivalAt: toTime(session.expectedArrivalAt),
   arrivalDelayMinutes: session.arrivalDelayMinutes,
