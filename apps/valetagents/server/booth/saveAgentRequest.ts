@@ -113,7 +113,7 @@ const saveInTransaction = async (
     outcome = existing.status === "REJECTED" ? "REOPENED" : "UPDATED";
   } else {
     await transaction.boothAgent.create({
-      data: { boothId, staffId, workStartTime, workEndTime },
+      data: { boothId, staffId, status: "REQUESTED", workStartTime, workEndTime },
       select: { id: true },
     });
     outcome = "CREATED";

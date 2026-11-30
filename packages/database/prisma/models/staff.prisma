@@ -3,6 +3,12 @@ model Staff {
   role      StaffRole?
   name      String?
   phone     String?
+
+  workStartTime          DateTime? @map("work_start_time") @db.Time(0)
+  workEndTime            DateTime? @map("work_end_time") @db.Time(0)
+  notificationsEnabled   Boolean   @default(true) @map("notifications_enabled")
+  notificationsUpdatedAt DateTime  @default(now()) @map("notifications_updated_at") @db.Timestamptz(3)
+
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt DateTime?  @map("deleted_at") @db.Timestamptz(3)
@@ -13,6 +19,7 @@ model Staff {
   pushDevices    PushDevice[]
   notifications  Notification[]
   consents       StaffConsent[]
+  bankAccounts   StaffBankAccount[]
 
   boothMemberships BoothAgent[]
   createdBooths    Booth[]      @relation("BoothCreator")
@@ -86,4 +93,19 @@ model StaffConsent {
 
   @@index([staffId, type])
   @@map("staff_consents")
+}
+
+model StaffBankAccount {
+  id            Int      @id @default(autoincrement())
+  staffId       Int      @map("staff_id")
+  bankName      String   @map("bank_name")
+  accountNumber String   @map("account_number")
+  accountHolder String   @map("account_holder")
+  effectiveFrom DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, effectiveFrom])
+  @@map("staff_bank_accounts")
 }

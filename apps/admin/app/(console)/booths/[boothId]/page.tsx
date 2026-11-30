@@ -27,7 +27,7 @@ export default async function BoothPage({ params }: Readonly<{ params: Promise<{
         description={[booth.address, booth.addressDetail].filter(Boolean).join(" ")}
       />
       <p className="mb-6 text-sm text-(--tertiary-color)">
-        만든 사람 {booth.creator.name ?? "-"} {booth.creator.phone ? `(${booth.creator.phone})` : ""} · {formatDateTime(booth.createdAt)}
+        만든 사람 {booth.creator?.name ?? "-"} {booth.creator?.phone ? `(${booth.creator.phone})` : ""} · {formatDateTime(booth.createdAt)}
       </p>
       <div className="grid gap-6">
         <Card>
@@ -108,7 +108,7 @@ export default async function BoothPage({ params }: Readonly<{ params: Promise<{
                   <TableRow key={agent.id}>
                     <TableCell>
                       {agent.staff.name ?? "-"}
-                      {agent.staff.id === booth.creator.id && (
+                      {agent.staff.id === booth.creator?.id && (
                         <span className="ml-2 text-xs text-(--tertiary-color)">부스 관리자</span>
                       )}
                     </TableCell>

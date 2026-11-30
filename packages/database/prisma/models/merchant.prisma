@@ -18,6 +18,7 @@ model Merchant {
     admins             MerchantAdmin[]
     photos             MerchantPhoto[]
     booths             BoothMerchant[]
+    booth              Booth?
     tickets            Ticket[]
     valetSessions      ValetSession[]
     ticketImageUploads TicketImageUpload[]

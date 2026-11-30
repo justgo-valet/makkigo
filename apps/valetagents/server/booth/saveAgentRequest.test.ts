@@ -68,6 +68,7 @@ describe("saveAgentRequest", () => {
       data: {
         boothId: 3,
         staffId: 7,
+        status: "REQUESTED",
         workStartTime: new Date("1970-01-01T22:00:00.000Z"),
         workEndTime: new Date("1970-01-01T06:00:00.000Z"),
       },
