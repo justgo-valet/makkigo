@@ -21,7 +21,8 @@ export default async function MerchantQrPage({ searchParams }: Readonly<Merchant
   const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   const staffId = token ? await getActiveStaffIdFromAccessToken(token) : null;
   if (!staffId) redirect("/login");
-  await requireProtectedStaff(staffId);
+  const onboarding = await requireProtectedStaff(staffId);
+  if (onboarding.state !== "COMPLETE") redirect("/onboarding");
 
   const merchantId = parsePositiveId((await searchParams).merchant);
   const [qrCodes, menu] = await Promise.all([listMerchantQrCodes(staffId), getStaffMenuAccess(staffId)]);

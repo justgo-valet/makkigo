@@ -18,7 +18,8 @@ export default async function HistoryPage({ searchParams }: Readonly<HistoryPage
   const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   const staffId = token ? await getActiveStaffIdFromAccessToken(token) : null;
   if (!staffId) redirect("/login");
-  await requireProtectedStaff(staffId);
+  const onboarding = await requireProtectedStaff(staffId);
+  if (onboarding.state !== "COMPLETE") redirect("/onboarding");
 
   const query = await searchParams;
   const merchant = typeof query.merchant === "string" ? query.merchant : undefined;

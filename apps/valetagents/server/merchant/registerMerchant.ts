@@ -11,6 +11,8 @@ type RegisterMerchantFailure =
   | "VALET_AGENT_REQUIRED"
   | "MERCHANT_NOT_FOUND"
   | "BANK_ACCOUNT_REQUIRED"
+  | "NAME_REQUIRED"
+  | "WORK_TIME_REQUIRED"
   | "MERCHANT_BLOCKED"
   | "ALREADY_REGISTERED";
 
@@ -31,7 +33,12 @@ const registerMerchant = async (
     await prisma.$transaction(async (tx) => {
       const staff = await tx.staff.findFirst({
         where: { id: staffId, deletedAt: null },
-        select: { role: true, bankAccounts: { select: { id: true }, take: 1 } },
+        select: {
+          role: true,
+          name: true,
+          workStartTime: true,
+          bankAccounts: { select: { id: true }, take: 1 },
+        },
       });
       if (!staff) throw new RegisterMerchantError("AUTH_REQUIRED");
       if (staff.role !== "VALET_AGENT") throw new RegisterMerchantError("VALET_AGENT_REQUIRED");
@@ -44,6 +51,8 @@ const registerMerchant = async (
       if (!bankAccount && staff.bankAccounts.length === 0) {
         throw new RegisterMerchantError("BANK_ACCOUNT_REQUIRED");
       }
+      if (!name && !staff.name) throw new RegisterMerchantError("NAME_REQUIRED");
+      if (!workStartTime && !staff.workStartTime) throw new RegisterMerchantError("WORK_TIME_REQUIRED");
 
       const boothId = await ensureMerchantBooth(tx, merchantId);
       const existing = await tx.boothAgent.findUnique({

@@ -31,7 +31,13 @@ const createMerchant = async (label: string) => {
 const createAgent = async (merchantId: number) => {
   const { id } = await prisma.staff.create({ data: { role: "VALET_AGENT" }, select: { id: true } });
   staffIds.push(id);
-  await m.registerMerchant(id, { merchantId, bankAccount: BANK_ACCOUNT });
+  await m.registerMerchant(id, {
+    merchantId,
+    name: "홍길동",
+    workStartTime: "09:00",
+    workEndTime: "18:00",
+    bankAccount: BANK_ACCOUNT,
+  });
   return id;
 };
 

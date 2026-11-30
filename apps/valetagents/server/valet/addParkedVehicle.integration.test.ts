@@ -43,7 +43,13 @@ describe("addParkedVehicle database integration", () => {
     const first = await createMerchant();
     const second = await createMerchant();
     const foreign = await createMerchant();
-    await registerMerchant(staffId, { merchantId: first, bankAccount: BANK_ACCOUNT });
+    await registerMerchant(staffId, {
+      merchantId: first,
+      name: "홍길동",
+      workStartTime: "09:00",
+      workEndTime: "18:00",
+      bankAccount: BANK_ACCOUNT,
+    });
 
     const auto = await addParkedVehicle(staffId, plate());
     expect(auto.ok).toBe(true);

@@ -45,6 +45,10 @@ describe("registerMerchant database integration", () => {
       ok: false,
       reason: "BANK_ACCOUNT_REQUIRED",
     });
+    await expect(registerMerchant(staffId, { merchantId, bankAccount: BANK_ACCOUNT })).resolves.toEqual({
+      ok: false,
+      reason: "NAME_REQUIRED",
+    });
 
     await expect(
       registerMerchant(staffId, {
