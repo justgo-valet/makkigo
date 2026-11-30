@@ -18,13 +18,18 @@ if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
 
-export { ACTIVE_VALET_SESSION_STATUSES, lockPlateNumber } from "./valetSession";
+export { ACTIVE_VALET_SESSION_STATUSES, lockPlateNumber, PARKED_VALET_SESSION_STATUSES } from "./valetSession";
 export {
   activeAgentWhere,
+  addMerchantBoothPhoto,
+  deleteMerchantBoothPhoto,
   ensureMerchantBooth,
   findLeaveBlocker,
   findStaffBankAccount,
+  hasActiveParkedSession,
   lockMerchantBooths,
+  MAX_BOOTH_PHOTOS,
+  reorderMerchantBoothPhotos,
   saveMerchantFeePolicy,
   usableMerchantWhere,
 } from "./merchantBooth";
