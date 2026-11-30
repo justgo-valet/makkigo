@@ -25,7 +25,6 @@ export const listValetSessions = async ({ status, page }: { status: ValetSession
         completedAt: true,
         cancelledAt: true,
         merchant: { select: { id: true, name: true } },
-        booth: { select: { id: true, name: true } },
       },
     }),
     prisma.valetSession.count({ where }),
