@@ -45,7 +45,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
       <SearchForm query={query} placeholder="업체 이름으로 검색">
         <label className="flex shrink-0 items-center gap-2 text-sm">
           <input type="checkbox" name="linked" value="1" defaultChecked={linkedOnly} className="size-4 accent-primary" />
-          부스 연결된 업체만
+          요원이 있는 업체만
         </label>
       </SearchForm>
       <div className="rounded-xl border bg-white px-2">
@@ -57,7 +57,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
               <TableHead>출처</TableHead>
               <TableHead>주소</TableHead>
               <TableHead>전화번호</TableHead>
-              <TableHead className="text-right">연결된 부스</TableHead>
+              <TableHead className="text-right">등록 요원</TableHead>
               <TableHead className="text-right">관리자</TableHead>
               <TableHead>등록한 날</TableHead>
             </TableRow>
@@ -81,7 +81,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
                 <TableCell>{merchant.publicDataId ? "공공데이터" : "수동"}</TableCell>
                 <TableCell className="max-w-80 truncate">{merchant.address}</TableCell>
                 <TableCell>{merchant.phone ?? "-"}</TableCell>
-                <TableCell className="text-right tabular-nums">{merchant.booths.length}</TableCell>
+                <TableCell className="text-right tabular-nums">{merchant.booth?._count.agents ?? 0}</TableCell>
                 <TableCell className="text-right tabular-nums">{merchant._count.admins}</TableCell>
                 <TableCell>{formatDateTime(merchant.createdAt)}</TableCell>
               </TableRow>

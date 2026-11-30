@@ -8,15 +8,23 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { apiClient } from "@/libs/common/apiClient";
-import { MAX_MERCHANT_PHOTOS, merchantPhotoMimeTypes } from "@/libs/merchant/contracts";
+import { MAX_BOOTH_PHOTOS, MAX_MERCHANT_PHOTOS, merchantPhotoMimeTypes } from "@/libs/merchant/contracts";
 
 import { uploadMerchantPhoto } from "./apis/uploadMerchantPhoto";
 
 export default function MerchantPhotos({
   merchantId,
   photos,
-}: Readonly<{ merchantId: number; photos: { id: number; url: string }[] }>) {
+  resource = "photos",
+  label = "업체 사진",
+}: Readonly<{
+  merchantId: number;
+  photos: { id: number; url: string }[];
+  resource?: "photos" | "booth-photos";
+  label?: string;
+}>) {
   const router = useRouter();
+  const maxPhotos = resource === "photos" ? MAX_MERCHANT_PHOTOS : MAX_BOOTH_PHOTOS;
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +45,7 @@ export default function MerchantPhotos({
   const move = (index: number, offset: number) => {
     const photoIds = photos.map(({ id }) => id);
     [photoIds[index], photoIds[index + offset]] = [photoIds[index + offset]!, photoIds[index]!];
-    return run(() => apiClient.put(`merchants/${merchantId}/photos`, { json: { photoIds } }), "사진 순서를 바꾸지 못했어요.");
+    return run(() => apiClient.put(`merchants/${merchantId}/${resource}`, { json: { photoIds } }), "사진 순서를 바꾸지 못했어요.");
   };
 
   return (
@@ -46,7 +54,7 @@ export default function MerchantPhotos({
         {photos.map((photo, index) => (
           <li key={photo.id} className="overflow-hidden rounded-lg border bg-white">
             <div className="relative aspect-[4/3]">
-              <Image src={photo.url} alt={`업체 사진 ${index + 1}`} fill unoptimized className="object-cover" />
+              <Image src={photo.url} alt={`${label} ${index + 1}`} fill unoptimized className="object-cover" />
             </div>
             <div className="flex items-center justify-between p-1.5">
               <div className="flex">
@@ -79,7 +87,7 @@ export default function MerchantPhotos({
                 disabled={pending}
                 onClick={() => {
                   if (!window.confirm("이 사진을 삭제할까요?")) return;
-                  void run(() => apiClient.delete(`merchants/${merchantId}/photos/${photo.id}`), "사진을 삭제하지 못했어요.");
+                  void run(() => apiClient.delete(`merchants/${merchantId}/${resource}/${photo.id}`), "사진을 삭제하지 못했어요.");
                 }}
               >
                 <Trash2 className="text-destructive" />
@@ -87,7 +95,7 @@ export default function MerchantPhotos({
             </div>
           </li>
         ))}
-        {photos.length < MAX_MERCHANT_PHOTOS && (
+        {photos.length < maxPhotos && (
           <li>
             <button
               type="button"
@@ -109,11 +117,11 @@ export default function MerchantPhotos({
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void run(() => uploadMerchantPhoto(merchantId, file), "사진을 올리지 못했어요.");
+          if (file) void run(() => uploadMerchantPhoto(merchantId, file, resource), "사진을 올리지 못했어요.");
         }}
       />
       <p className="text-xs text-(--tertiary-color)">
-        JPEG · PNG · WebP, 5MB 이하, {MAX_MERCHANT_PHOTOS}장까지.
+        JPEG · PNG · WebP, 5MB 이하, {maxPhotos}장까지.
       </p>
       {error && <FieldError>{error}</FieldError>}
     </div>

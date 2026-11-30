@@ -1,17 +1,16 @@
 "use client";
 
-import { Badge, Button } from "@makkigo/ui";
+import { Button } from "@makkigo/ui";
 import Image from "next/image";
 
 import { useIsInApp } from "@/libs/common/useIsInApp";
 
+import BoothPhotos from "./BoothPhotos";
+import FeePolicyForm from "./FeePolicyForm";
+
 import type { MerchantProfile } from "@/server/merchant/getMerchantProfile";
 
-const BOOTH_STATUS = {
-  APPROVED: { label: "연결됨", tone: "success" },
-  PENDING: { label: "승인 대기", tone: "warning" },
-  REJECTED: { label: "거절됨", tone: "danger" },
-} as const;
+const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
 
 export default function MerchantProfileView({ profile }: Readonly<{ profile: MerchantProfile }>) {
   const address = [profile.address, profile.addressDetail].filter(Boolean).join(" ");
@@ -55,18 +54,31 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
           </section>
 
           <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
-            <h2 className="font-bold">연결된 부스</h2>
-            {profile.booths.length === 0 ? (
-              <p className="mt-3 text-sm text-(--tertiary-color)">연결된 부스가 없어요.</p>
+            <h2 className="font-bold">발렛 요금표</h2>
+            <p className="mt-1 text-sm text-(--tertiary-color)">고객 앱과 요원 앱에 보이는 기준 요금이에요.</p>
+            <div className="mt-4">
+              <FeePolicyForm feePolicy={profile.feePolicy} />
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
+            <h2 className="font-bold">부스 위치 사진</h2>
+            <p className="mt-1 text-sm text-(--tertiary-color)">고객이 차를 맡기는 곳을 찾을 수 있게 고객 앱에 보여 줘요.</p>
+            <div className="mt-4">
+              <BoothPhotos photos={profile.boothPhotos} />
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
+            <h2 className="font-bold">등록 요원</h2>
+            {profile.agents.length === 0 ? (
+              <p className="mt-3 text-sm text-(--tertiary-color)">등록된 요원이 없어요.</p>
             ) : (
               <ul className="mt-2 divide-y divide-black/5">
-                {profile.booths.map((booth) => (
-                  <li key={booth.id} className="flex items-center justify-between gap-4 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{booth.name}</p>
-                      <p className="truncate text-xs text-(--tertiary-color)">{booth.address}</p>
-                    </div>
-                    <Badge tone={BOOTH_STATUS[booth.status].tone}>{BOOTH_STATUS[booth.status].label}</Badge>
+                {profile.agents.map((agent) => (
+                  <li key={agent.id} className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <p className="truncate font-semibold">{agent.name ?? "이름 없음"}</p>
+                    <p className="shrink-0 text-(--tertiary-color)">{dateFormat.format(agent.createdAt)} 등록</p>
                   </li>
                 ))}
               </ul>
@@ -110,7 +122,7 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
               )}
             </>
           ) : (
-            <p className="mt-3 text-sm text-(--tertiary-color)">부스 연결이 승인되면 QR 을 쓸 수 있어요.</p>
+            <p className="mt-3 text-sm text-(--tertiary-color)">등록된 요원이 생기면 QR 을 쓸 수 있어요.</p>
           )}
         </section>
       </div>

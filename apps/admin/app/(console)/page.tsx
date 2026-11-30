@@ -15,12 +15,11 @@ export default async function DashboardPage() {
   const stats = [
     { label: "업체", value: counts.merchants, href: "/merchants" },
     { label: "업체 관리자 (사용 중)", value: counts.merchantAdmins, href: "/merchant-admins" },
-    { label: "부스", value: counts.booths, href: "/booths" },
-    { label: "승인된 요원", value: counts.approvedAgents, href: "/booths" },
+    { label: "등록 요원", value: counts.registeredAgents },
+    { label: "요원이 있는 업체", value: counts.merchantsWithAgents, href: "/merchants?linked=1" },
     { label: "고객", value: counts.users },
     { label: "오늘 발렛 세션", value: counts.todaySessions, href: "/valet-sessions" },
     { label: "진행 중 세션", value: counts.activeSessions, href: "/valet-sessions" },
-    { label: "부스 연결 대기", value: counts.pendingRequests, href: "/booths" },
     { label: "계정 요청 대기", value: counts.pendingAccountRequests, href: "/merchant-account-requests" },
   ];
 
@@ -60,7 +59,6 @@ export default async function DashboardPage() {
                   <TableHead>번호</TableHead>
                   <TableHead>차량 번호</TableHead>
                   <TableHead>업체</TableHead>
-                  <TableHead>부스</TableHead>
                   <TableHead>상태</TableHead>
                   <TableHead>시작</TableHead>
                 </TableRow>
@@ -71,7 +69,6 @@ export default async function DashboardPage() {
                     <TableCell className="tabular-nums">{session.id}</TableCell>
                     <TableCell>{session.plateNumber}</TableCell>
                     <TableCell>{session.merchant?.name ?? "-"}</TableCell>
-                    <TableCell>{session.booth?.name ?? "-"}</TableCell>
                     <TableCell>
                       <StatusBadge {...VALET_SESSION_STATUS[session.status]} />
                     </TableCell>
