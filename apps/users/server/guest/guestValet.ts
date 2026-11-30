@@ -1,6 +1,11 @@
 import "server-only";
 import { ticketDesignSchema } from "@makkigo/ticket-design";
-import { ACTIVE_VALET_SESSION_STATUSES, findLatestTicketVersionId, prisma } from "database";
+import {
+  ACTIVE_VALET_SESSION_STATUSES,
+  findLatestTicketVersionId,
+  prisma,
+  usableMerchantWhere,
+} from "database";
 
 import { findSessionView } from "@/server/valet/getCurrentSession";
 import { requestPickupWhere } from "@/server/valet/requestPickup";
@@ -16,11 +21,7 @@ const GUEST_CONSENT_TYPES = ["TERMS_OF_SERVICE", "PRIVACY_THIRD_PARTY"] as const
 
 const findGuestMerchant = (merchantId: number) =>
   prisma.merchant.findFirst({
-    where: {
-      id: merchantId,
-      deletedAt: null,
-      booths: { some: { status: "APPROVED", booth: { deletedAt: null } } },
-    },
+    where: { id: merchantId, ...usableMerchantWhere },
     select: { id: true, name: true },
   });
 
@@ -30,10 +31,7 @@ const guestSessionWhere = (
 ): Prisma.ValetSessionWhereInput => ({
   plateNumber,
   status: { in: [...ACTIVE_VALET_SESSION_STATUSES] },
-  OR: [
-    { merchantId },
-    { booth: { deletedAt: null, merchants: { some: { merchantId, status: "APPROVED" } } } },
-  ],
+  merchantId,
 });
 
 const findTicketDesign = async (ticketVersionId: number | null) => {
@@ -64,16 +62,14 @@ const getGuestSession = async (
   const session = await findSessionView(guestSessionWhere(merchantId, plateNumber), now);
   if (!session) return null;
 
-  const linked = await prisma.valetSession.findUniqueOrThrow({
+  const { ticketVersionId } = await prisma.valetSession.findUniqueOrThrow({
     where: { id: session.id },
-    select: { ticketVersionId: true, merchantId: true },
+    select: { ticketVersionId: true },
   });
   const ticket =
-    linked.ticketVersionId !== null
-      ? await findTicketDesign(linked.ticketVersionId)
-      : linked.merchantId === null || linked.merchantId === merchantId
-        ? await findLatestTicketDesign(merchantId)
-        : null;
+    ticketVersionId !== null
+      ? await findTicketDesign(ticketVersionId)
+      : await findLatestTicketDesign(merchantId);
 
   return { session, ticket };
 };
@@ -85,7 +81,6 @@ const requestGuestPickup = async (
 ) => {
   if (!(await findGuestMerchant(merchantId))) return null;
   return requestPickupWhere(guestSessionWhere(merchantId, plateNumber), now, {
-    merchantId,
     consents: GUEST_CONSENT_TYPES.map((type) => ({ type, documentVersion })),
   });
 };

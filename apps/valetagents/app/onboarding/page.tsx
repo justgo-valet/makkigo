@@ -8,12 +8,9 @@ import OnboardingShell from "@/features/onboarding/components/OnboardingShell";
 import { getOnboardingMenu } from "@/libs/auth/menuItems";
 import { ACCESS_TOKEN_COOKIE } from "@/server/auth/authCookies";
 import { getStaffOnboardingState } from "@/server/onboarding/getStaffOnboardingState";
+import { getStaffSettings } from "@/server/staff/staffSettings";
 
-interface OnboardingPageProps {
-  searchParams: Promise<{ view?: string | string[] }>;
-}
-
-export default async function OnboardingPage({ searchParams }: Readonly<OnboardingPageProps>) {
+export default async function OnboardingPage() {
   const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   const staffId = token ? await getActiveStaffIdFromAccessToken(token) : null;
   if (!staffId) redirect("/login");
@@ -30,18 +27,12 @@ export default async function OnboardingPage({ searchParams }: Readonly<Onboardi
     );
   }
 
-  const requestedView = (await searchParams).view;
-  const initialView = requestedView === "search" ? "search" : null;
+  const settings = await getStaffSettings(staffId);
+  if (!settings) redirect("/login");
 
   return (
     <QueryProvider sessionKey={staffId}>
-      <OnboardingShell
-        staffId={staffId}
-        menu={menu}
-        initialStatus={initialStatus}
-        initialView={initialView}
-        kakaoMapAppKey={process.env.KAKAO_MAP_APP_KEY ?? ""}
-      />
+      <OnboardingShell staffId={staffId} menu={menu} profile={settings} />
     </QueryProvider>
   );
 }

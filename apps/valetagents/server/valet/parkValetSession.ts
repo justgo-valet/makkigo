@@ -1,58 +1,63 @@
 import "server-only";
 
-import { findLatestTicketVersionId, nextTicketNumber, prisma } from "database";
+import {
+  activeAgentWhere,
+  findLatestTicketVersionId,
+  lockMerchantBooths,
+  nextTicketNumber,
+  prisma,
+} from "database";
 
-import { getBoothAgentFailure } from "@/server/booth/boothAgent";
-
+import { myMerchantWhere } from "@/server/merchant/myMerchants";
 
 import type { ParkedNotice } from "./notifyParked";
-import type { BoothAgentFailure } from "@/server/booth/boothAgent";
 
 type ParkValetSessionResult =
   | { ok: true; notice: ParkedNotice | null }
-  | { ok: false; reason: BoothAgentFailure | "SESSION_NOT_FOUND" | "NOT_PARKABLE" };
+  | { ok: false; reason: "SESSION_NOT_FOUND" | "NOT_PARKABLE" };
 
 const parkValetSession = async (
   staffId: number,
-  boothId: number,
   valetSessionId: number,
   now = new Date(),
 ): Promise<ParkValetSessionResult> => {
-  const failure = await getBoothAgentFailure(staffId, boothId);
-  if (failure) return { ok: false, reason: failure };
-
   const session = await prisma.valetSession.findFirst({
-    where: {
-      id: valetSessionId,
-      merchant: { booths: { some: { boothId, status: "APPROVED" } } },
-    },
+    where: { id: valetSessionId, merchant: myMerchantWhere(staffId) },
     select: {
       status: true,
       plateNumber: true,
       user: { select: { id: true, deletedAt: true } },
-      merchant: { select: { id: true, name: true } },
+      merchant: { select: { id: true, name: true, booth: { select: { id: true } } } },
     },
   });
 
-  if (!session?.merchant) return { ok: false, reason: "SESSION_NOT_FOUND" };
+  const boothId = session?.merchant?.booth?.id;
+  if (!session?.merchant || !boothId) return { ok: false, reason: "SESSION_NOT_FOUND" };
   if (session.status !== "ARRIVING") return { ok: false, reason: "NOT_PARKABLE" };
 
   const merchantId = session.merchant.id;
   const ticketVersionId = await findLatestTicketVersionId(prisma, merchantId);
   const parked = await prisma.$transaction(async (tx) => {
+    await lockMerchantBooths(tx, [merchantId], "SHARE");
+    const membership = await tx.boothAgent.findFirst({
+      where: { staffId, ...activeAgentWhere, booth: { merchantId } },
+      select: { id: true },
+    });
+    if (!membership) return "SESSION_NOT_FOUND";
+
     const { count } = await tx.valetSession.updateMany({
       where: { id: valetSessionId, status: "ARRIVING" },
       data: { status: "PARKED", boothId, parkedAt: now, parkedById: staffId, ticketVersionId },
     });
-    if (count === 0) return false;
+    if (count === 0) return "NOT_PARKABLE";
     await tx.valetSession.update({
       where: { id: valetSessionId },
       data: { ticketNumber: await nextTicketNumber(tx, merchantId, now) },
     });
-    return true;
+    return null;
   });
 
-  if (!parked) return { ok: false, reason: "NOT_PARKABLE" };
+  if (parked) return { ok: false, reason: parked };
 
   return {
     ok: true,

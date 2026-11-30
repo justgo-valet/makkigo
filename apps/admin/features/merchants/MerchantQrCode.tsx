@@ -20,7 +20,7 @@ export default function MerchantQrCode({
       />
       <div className="flex min-w-0 flex-col gap-3">
         <p className={usable ? "text-sm font-medium text-emerald-700" : "text-sm font-medium text-amber-700"}>
-          {usable ? "사용할 수 있는 QR 이에요." : "승인된 부스 연결이 없어 고객이 이 QR 을 쓸 수 없어요."}
+          {usable ? "사용할 수 있는 QR 이에요." : "등록된 요원이 없어 고객이 이 QR 을 쓸 수 없어요."}
         </p>
         <p className="break-all text-xs text-(--tertiary-color)">{qrCode.url}</p>
         <a

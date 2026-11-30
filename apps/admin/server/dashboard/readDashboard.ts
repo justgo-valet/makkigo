@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ACTIVE_VALET_SESSION_STATUSES, prisma } from "database";
+import { ACTIVE_VALET_SESSION_STATUSES, prisma, usableMerchantWhere } from "database";
 
 const startOfSeoulDay = (now: Date) => {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
@@ -8,18 +8,17 @@ const startOfSeoulDay = (now: Date) => {
 };
 
 export const readDashboard = async () => {
-  const [merchants, merchantAdmins, booths, approvedAgents, users, todaySessions, activeSessions, pendingRequests, pendingAccountRequests, recentSessions] =
+  const [merchants, merchantAdmins, registeredAgents, merchantsWithAgents, users, todaySessions, activeSessions, pendingAccountRequests, recentSessions] =
     await prisma.$transaction([
       prisma.merchant.count({ where: { deletedAt: null } }),
       prisma.merchantAdmin.count({ where: { disabledAt: null } }),
-      prisma.booth.count({ where: { deletedAt: null } }),
       prisma.staff.count({
-        where: { deletedAt: null, boothMemberships: { some: { status: "APPROVED", booth: { deletedAt: null } } } },
+        where: { deletedAt: null, boothMemberships: { some: { blockedAt: null, booth: { merchant: { deletedAt: null } } } } },
       }),
+      prisma.merchant.count({ where: usableMerchantWhere }),
       prisma.user.count({ where: { deletedAt: null } }),
       prisma.valetSession.count({ where: { createdAt: { gte: startOfSeoulDay(new Date()) } } }),
       prisma.valetSession.count({ where: { status: { in: [...ACTIVE_VALET_SESSION_STATUSES] } } }),
-      prisma.boothMerchant.count({ where: { status: "PENDING", booth: { deletedAt: null }, merchant: { deletedAt: null } } }),
       prisma.merchantAccountRequest.count({ where: { status: "PENDING" } }),
       prisma.valetSession.findMany({
         orderBy: { id: "desc" },
@@ -30,12 +29,11 @@ export const readDashboard = async () => {
           plateNumber: true,
           createdAt: true,
           merchant: { select: { name: true } },
-          booth: { select: { name: true } },
         },
       }),
     ]);
   return {
-    counts: { merchants, merchantAdmins, booths, approvedAgents, users, todaySessions, activeSessions, pendingRequests, pendingAccountRequests },
+    counts: { merchants, merchantAdmins, registeredAgents, merchantsWithAgents, users, todaySessions, activeSessions, pendingAccountRequests },
     recentSessions,
   };
 };

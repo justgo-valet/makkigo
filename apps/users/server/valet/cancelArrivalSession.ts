@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "database";
+import { activeAgentWhere, prisma } from "database";
 
 import type { CancelArrivalErrorCode } from "@/libs/valet/contracts/arrival";
 
@@ -14,7 +14,12 @@ const cancelArrivalSession = async (
   prisma.$transaction(async (tx) => {
     const session = await tx.valetSession.findFirst({
       where: { id: valetSessionId, userId },
-      select: { status: true, plateNumber: true, merchant: { select: { name: true } } },
+      select: {
+        status: true,
+        plateNumber: true,
+        merchantId: true,
+        merchant: { select: { name: true } },
+      },
     });
 
     if (!session) return { ok: false, reason: "SESSION_NOT_FOUND" } as const;
@@ -27,7 +32,15 @@ const cancelArrivalSession = async (
     if (count === 0) return { ok: false, reason: "NOT_CANCELLABLE" } as const;
 
     const recipients = await tx.notification.findMany({
-      where: { valetSessionId, type: "ARRIVAL", staffId: { not: null } },
+      where: {
+        valetSessionId,
+        type: "ARRIVAL",
+        staff: {
+          boothMemberships: {
+            some: { ...activeAgentWhere, booth: { merchantId: session.merchantId } },
+          },
+        },
+      },
       select: { staffId: true },
       distinct: ["staffId"],
     });

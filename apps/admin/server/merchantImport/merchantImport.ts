@@ -1,6 +1,6 @@
 import "server-only";
 
-import { prisma } from "database";
+import { activeAgentWhere, prisma } from "database";
 import { z } from "zod";
 
 import { logError } from "@/server/common/logError";
@@ -46,8 +46,9 @@ const existingSelect = {
   publicDataId: true,
   importTargetId: true,
   deletedAt: true,
+  booth: { select: { _count: { select: { agents: { where: activeAgentWhere } } } } },
   _count: {
-    select: { booths: true, admins: true, valetSessions: true, accountRequests: { where: { status: "PENDING" } } },
+    select: { admins: true, valetSessions: true, accountRequests: { where: { status: "PENDING" } } },
   },
 } as const;
 
@@ -89,11 +90,12 @@ const loadExistingMerchants = async (targetId: number, stores: ImportStore[]): P
   ];
   const merchants = new Map<number, ExistingMerchant>();
   for (const rows of await Promise.all(queries)) {
-    for (const { _count, deletedAt, ...merchant } of rows) {
+    for (const { _count, booth, deletedAt, ...merchant } of rows) {
       merchants.set(merchant.id, {
         ...merchant,
         deleted: deletedAt !== null,
-        linked: _count.booths > 0 || _count.admins > 0 || _count.valetSessions > 0 || _count.accountRequests > 0,
+        linked:
+          (booth?._count.agents ?? 0) > 0 || _count.admins > 0 || _count.valetSessions > 0 || _count.accountRequests > 0,
       });
     }
   }
@@ -138,7 +140,7 @@ const importTarget = async (target: { id: number; signguCode: string; industryCo
         id: { in: ids },
         importTargetId: target.id,
         deletedAt: null,
-        booths: { none: {} },
+        NOT: { booth: { agents: { some: activeAgentWhere } } },
         admins: { none: {} },
         valetSessions: { none: {} },
         accountRequests: { none: { status: "PENDING" } },

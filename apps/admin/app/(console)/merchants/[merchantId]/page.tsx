@@ -6,11 +6,12 @@ import { notFound } from "next/navigation";
 import { formatDateTime } from "@/features/common/formatters";
 import PageHeader from "@/features/common/PageHeader";
 import StatusBadge from "@/features/common/StatusBadge";
-import { BOOTH_MERCHANT_STATUS } from "@/features/common/statusLabels";
 import DeleteMerchantButton from "@/features/merchants/DeleteMerchantButton";
+import FeePolicyForm from "@/features/merchants/FeePolicyForm";
 import MerchantForm from "@/features/merchants/MerchantForm";
 import MerchantPhotos from "@/features/merchants/MerchantPhotos";
 import MerchantQrCode from "@/features/merchants/MerchantQrCode";
+import RemoveAgentButton from "@/features/merchants/RemoveAgentButton";
 import { requireAdminPage } from "@/server/auth/adminSession";
 import { toImageUrl } from "@/server/common/imageUrl";
 import { parseId } from "@/server/common/parseId";
@@ -24,7 +25,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
   const merchant = merchantId ? await readMerchant(merchantId) : null;
   if (!merchant) notFound();
   const qrCode = await createMerchantQrCode(merchant.id);
-  const usable = merchant.booths.some(({ status }) => status === "APPROVED");
+  const usable = merchant.agents.length > 0;
 
   return (
     <>
@@ -75,42 +76,61 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>연결된 부스</CardTitle>
+            <CardTitle>등록 요원</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>부스</TableHead>
-                  <TableHead>주소</TableHead>
-                  <TableHead>상태</TableHead>
-                  <TableHead>바뀐 때</TableHead>
+                  <TableHead>이름</TableHead>
+                  <TableHead>등록일</TableHead>
+                  <TableHead className="w-28" />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {merchant.booths.length === 0 && (
+                {merchant.agents.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-(--tertiary-color)">
-                      연결된 부스가 없어요. 부스 화면에서 연결 요청을 보내세요.
+                    <TableCell colSpan={3} className="py-8 text-center text-(--tertiary-color)">
+                      등록된 요원이 없어요. 요원이 앱에서 이 업체를 고르면 바로 등록돼요.
                     </TableCell>
                   </TableRow>
                 )}
-                {merchant.booths.map(({ booth, status, updatedAt }) => (
-                  <TableRow key={booth.id}>
-                    <TableCell>
-                      <Link href={`/booths/${booth.id}`} className="font-medium text-primary hover:underline">
-                        {booth.name}
-                      </Link>
+                {merchant.agents.map((agent) => (
+                  <TableRow key={agent.staffId}>
+                    <TableCell className="font-medium">{agent.name ?? "이름 없음"}</TableCell>
+                    <TableCell>{formatDateTime(agent.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <RemoveAgentButton
+                        merchantId={merchant.id}
+                        staffId={agent.staffId}
+                        agentName={agent.name ?? "이름 없는"}
+                      />
                     </TableCell>
-                    <TableCell className="max-w-80 truncate">{booth.address}</TableCell>
-                    <TableCell>
-                      <StatusBadge {...BOOTH_MERCHANT_STATUS[status]} />
-                    </TableCell>
-                    <TableCell>{formatDateTime(updatedAt)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>발렛 요금표</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FeePolicyForm merchantId={merchant.id} feePolicy={merchant.feePolicy} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>부스 위치 사진</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MerchantPhotos
+              merchantId={merchant.id}
+              resource="booth-photos"
+              label="부스 위치 사진"
+              photos={merchant.boothPhotos.map(({ id, path }) => ({ id, url: toImageUrl(path) }))}
+            />
           </CardContent>
         </Card>
         <Card>

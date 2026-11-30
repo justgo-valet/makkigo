@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "마끼고 관리자",
-  description: "마끼고 업체 · 업체 관리자 · 부스 · 발렛 세션을 관리합니다.",
+  description: "마끼고 업체 · 업체 관리자 · 발렛 세션을 관리합니다.",
   robots: { index: false, follow: false },
 };
 

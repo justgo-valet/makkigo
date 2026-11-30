@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { BANK_ACCOUNT_UNAVAILABLE_MESSAGE } from "@/features/valet/bankAccountNotice";
 import BankTransferButton from "@/features/valet/components/BankTransferButton";
 import ValetFeeBreakdown from "@/features/valet/components/ValetFeeBreakdown";
 
@@ -11,6 +12,7 @@ interface PickupAcceptedContentProps {
   fee: ValetFeeView | null;
   isFeeExpanded: boolean;
   accountLabel: string | null;
+  isAccountUnavailable: boolean;
   transfer: BankTransfer;
   onToggleFee: () => void;
 }
@@ -20,6 +22,7 @@ export default function PickupAcceptedContent({
   fee,
   isFeeExpanded,
   accountLabel,
+  isAccountUnavailable,
   transfer,
   onToggleFee,
 }: Readonly<PickupAcceptedContentProps>) {
@@ -75,6 +78,11 @@ export default function PickupAcceptedContent({
           </p>
           <BankTransferButton transfer={transfer} />
         </div>
+      )}
+      {isAccountUnavailable && (
+        <p className="rounded-xl border px-4 py-3 text-sm break-keep text-(--tertiary-color)">
+          {BANK_ACCOUNT_UNAVAILABLE_MESSAGE}
+        </p>
       )}
     </div>
   );

@@ -126,6 +126,7 @@ const useGuestValet = (merchantId: number) => {
     fee: session?.fee ? toValetFeeView(session.fee) : null,
     isFeeExpanded,
     bankTransfer,
+    isAccountUnavailable: session?.bankAccountUnavailable ?? false,
     openedDocument: openedDocumentType ? GUEST_LEGAL_DOCUMENTS[openedDocumentType] : null,
     changeInput: (event: ChangeEvent<HTMLInputElement>) =>
       setInput(event.target.value.slice(0, 12)),

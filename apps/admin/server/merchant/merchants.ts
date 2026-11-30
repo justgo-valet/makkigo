@@ -1,24 +1,32 @@
 import "server-only";
 
-import { ACTIVE_VALET_SESSION_STATUSES, Prisma, prisma } from "database";
+import {
+  ACTIVE_VALET_SESSION_STATUSES,
+  Prisma,
+  activeAgentWhere,
+  findFeePolicy,
+  findLeaveBlocker,
+  lockMerchantBooths,
+  prisma,
+  saveMerchantFeePolicy,
+  usableMerchantWhere,
+} from "database";
 
 import { pageArgs } from "@/server/common/pagination";
 
 import type { z } from "zod";
-import type { merchantBodySchema } from "@/libs/merchant/contracts";
+import type { FeePolicy, merchantBodySchema } from "@/libs/merchant/contracts";
 
 type MerchantInput = z.output<typeof merchantBodySchema>;
 
 const nameFilter = (query: string) =>
   query ? { name: { contains: query, mode: "insensitive" as const } } : {};
 
-const approvedBoothFilter = { status: "APPROVED" as const, booth: { deletedAt: null } };
-
 const listMerchants = async ({ query, page, linkedOnly }: { query: string; page: number; linkedOnly: boolean }) => {
   const where = {
     deletedAt: null,
     ...nameFilter(query),
-    ...(linkedOnly ? { booths: { some: approvedBoothFilter } } : {}),
+    ...(linkedOnly ? usableMerchantWhere : {}),
   };
   const [merchants, total] = await prisma.$transaction([
     prisma.merchant.findMany({
@@ -34,7 +42,7 @@ const listMerchants = async ({ query, page, linkedOnly }: { query: string; page:
         publicDataId: true,
         createdAt: true,
         _count: { select: { admins: { where: { disabledAt: null } } } },
-        booths: { where: approvedBoothFilter, select: { boothId: true } },
+        booth: { select: { _count: { select: { agents: { where: activeAgentWhere } } } } },
       },
     }),
     prisma.merchant.count({ where }),
@@ -50,8 +58,8 @@ const searchMerchantOptions = (query: string) =>
     select: { id: true, name: true, address: true },
   });
 
-const readMerchant = (merchantId: number) =>
-  prisma.merchant.findFirst({
+const readMerchant = async (merchantId: number) => {
+  const merchant = await prisma.merchant.findFirst({
     where: { id: merchantId, deletedAt: null },
     select: {
       id: true,
@@ -65,10 +73,16 @@ const readMerchant = (merchantId: number) =>
       kakaoPlaceId: true,
       createdAt: true,
       photos: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, path: true } },
-      booths: {
-        where: { booth: { deletedAt: null } },
-        orderBy: { createdAt: "asc" },
-        select: { status: true, updatedAt: true, booth: { select: { id: true, name: true, address: true } } },
+      booth: {
+        select: {
+          id: true,
+          photos: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, path: true } },
+          agents: {
+            where: activeAgentWhere,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: { createdAt: true, staff: { select: { id: true, name: true } } },
+          },
+        },
       },
       admins: {
         orderBy: { id: "asc" },
@@ -76,6 +90,15 @@ const readMerchant = (merchantId: number) =>
       },
     },
   });
+  if (!merchant) return null;
+  const { booth, ...rest } = merchant;
+  return {
+    ...rest,
+    agents: booth?.agents.map(({ createdAt, staff }) => ({ staffId: staff.id, name: staff.name, createdAt })) ?? [],
+    boothPhotos: booth?.photos ?? [],
+    feePolicy: booth ? await findFeePolicy(prisma, booth.id, new Date()) : null,
+  };
+};
 
 const isDuplicatePlace = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -113,5 +136,33 @@ const deleteMerchant = (merchantId: number) =>
     return "OK" as const;
   });
 
-export { createMerchant, deleteMerchant, listMerchants, readMerchant, searchMerchantOptions, updateMerchant };
+const saveFeePolicy = (merchantId: number, policy: FeePolicy) =>
+  prisma.$transaction(async (tx) => {
+    const merchant = await tx.merchant.findFirst({ where: { id: merchantId, deletedAt: null }, select: { id: true } });
+    if (!merchant) return false;
+    await saveMerchantFeePolicy(tx, merchantId, policy);
+    return true;
+  });
+
+const removeMerchantAgent = (merchantId: number, staffId: number) =>
+  prisma.$transaction(async (tx) => {
+    const [boothId] = await lockMerchantBooths(tx, [merchantId], "UPDATE");
+    if (!boothId) return "NOT_FOUND" as const;
+    const agent = await tx.boothAgent.findFirst({ where: { boothId, staffId, ...activeAgentWhere }, select: { id: true } });
+    if (!agent) return "NOT_FOUND" as const;
+    const warning = await findLeaveBlocker(tx, staffId, merchantId);
+    await tx.boothAgent.update({ where: { id: agent.id }, data: { blockedAt: new Date() } });
+    return { warning };
+  });
+
+export {
+  createMerchant,
+  deleteMerchant,
+  listMerchants,
+  readMerchant,
+  removeMerchantAgent,
+  saveFeePolicy,
+  searchMerchantOptions,
+  updateMerchant,
+};
 export type { MerchantInput };

@@ -1,6 +1,7 @@
 import { Separator } from "@makkigo/ui";
 import Image from "next/image";
 
+import { BANK_ACCOUNT_UNAVAILABLE_MESSAGE } from "@/features/valet/bankAccountNotice";
 import BankTransferButton from "@/features/valet/components/BankTransferButton";
 
 import type { ExitSummary } from "@/features/home/hooks/useHome";
@@ -56,6 +57,14 @@ export default function ExitSummaryCard({
             <p className="min-w-0 text-sm break-all text-(--base-color)">{summary.accountLabel}</p>
             <BankTransferButton transfer={transfer} />
           </div>
+        </>
+      )}
+      {summary.isAccountUnavailable && (
+        <>
+          <Separator />
+          <p className="py-3 text-sm break-keep text-(--tertiary-color) compact:py-2">
+            {BANK_ACCOUNT_UNAVAILABLE_MESSAGE}
+          </p>
         </>
       )}
     </div>

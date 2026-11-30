@@ -18,7 +18,7 @@ const useMerchantDetail = (merchantId: number | null) => {
 
   const choose = (onChoose: (merchant: Merchant) => void) => {
     if (!data) return;
-    if (data.booths.length === 0) {
+    if (!data.available) {
       setIsNoBoothNoticeVisible(true);
       return;
     }

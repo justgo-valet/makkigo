@@ -14,8 +14,6 @@ import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contrac
 
 import type { AddVehicleInput } from "../apis/addVehicle";
 
-
-const NO_MERCHANT = "none";
 const LABEL_CLASS = "gap-1 text-sm font-semibold text-(--base-color)";
 
 interface AddVehicleFormProps {
@@ -34,14 +32,14 @@ function AddVehicleForm({
   onClose,
 }: Readonly<AddVehicleFormProps>) {
   const [value, setValue] = useState("");
-  const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : NO_MERCHANT);
+  const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : "");
   const plateNumber = normalizePlateNumber(value);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        onAdd({ plateNumber, merchantId: merchantId === NO_MERCHANT ? null : Number(merchantId) });
+        onAdd({ plateNumber, merchantId: merchantId ? Number(merchantId) : undefined });
       }}
     >
       <BottomSheetHeader title="차량 추가" description="직접 주차된 차량을 추가해요" />
@@ -62,17 +60,19 @@ function AddVehicleForm({
           aria-invalid={errorMessage !== null}
           className="h-14 bg-white text-right text-2xl tabular-nums text-(--base-color) md:text-2xl"
         />
-        {merchants.length > 0 && (
+        {merchants.length > 1 && (
           <>
             <FieldLabel htmlFor="add-vehicle-merchant" className={cn(LABEL_CLASS, "mt-3")}>
               업체
+              <span aria-hidden className="text-destructive">
+                *
+              </span>
             </FieldLabel>
             <Select value={merchantId} onValueChange={setMerchantId}>
               <SelectTrigger id="add-vehicle-merchant">
-                <SelectValue />
+                <SelectValue placeholder="업체를 골라 주세요" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_MERCHANT}>선택 안 함</SelectItem>
                 {merchants.map(({ id, name }) => (
                   <SelectItem key={id} value={String(id)}>
                     {name}
@@ -98,7 +98,7 @@ function AddVehicleForm({
           type="submit"
           size="xl"
           className="flex-1"
-          disabled={isAdding || !PLATE_NUMBER_PATTERN.test(plateNumber)}
+          disabled={isAdding || !merchantId || !PLATE_NUMBER_PATTERN.test(plateNumber)}
         >
           추가하기
         </Button>
