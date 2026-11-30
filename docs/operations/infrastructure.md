@@ -69,7 +69,7 @@ GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
 |---|---|---|
 | `postgres/` | 3 | `POSTGRES_USER` `POSTGRES_PASSWORD` `POSTGRES_DB` |
 | `users/` | 15 | `DATABASE_URL` `AUTH_JWT_SECRET` `PUBLIC_URL` `IMAGE_BASE_URL` `FIREBASE_SERVICE_ACCOUNT_JSON` `KAKAO_MAP_APP_KEY` `USERS_INTERNAL_JOB_TOKEN` `KAKAO_REST_API_KEY` `KAKAO_CLIENT_SECRET` `GOOGLE_CLIENT_ID` `GOOGLE_CLIENT_SECRET` `APPLE_SERVICES_ID` `APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY` |
-| `valetagents/` | 23 | `DATABASE_URL` `AUTH_JWT_SECRET` `PUBLIC_URL` `OAUTH_CALLBACK_ORIGIN` `APP_CALLBACK_URL` `AUTH_COOKIE_DOMAIN` + 소셜 5개 + 애플 키 3개(`APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY`, 고객 앱과 같은 값) + `KAKAO_MAP_APP_KEY` + 업체 · 부스 · 티켓 이미지/cleanup 6개(`AWS_REGION` `S3_IMAGE_BUCKET` `IMAGE_BASE_URL` `MERCHANT_UPLOAD_CLEANUP_TOKEN` `MERCHANT_UPLOAD_CLEANUP_ENABLED` `MERCHANT_UPLOAD_CLEANUP_ALERT_WEBHOOK_URL`) + 알림 2개(`FIREBASE_SERVICE_ACCOUNT_JSON` `AGENT_NOTIFICATION_SYNC_TOKEN`) |
+| `valetagents/` | 23 | `DATABASE_URL` `AUTH_JWT_SECRET` `PUBLIC_URL` `OAUTH_CALLBACK_ORIGIN` `APP_CALLBACK_URL` `AUTH_COOKIE_DOMAIN` + 소셜 5개 + 애플 키 3개(`APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY`, 고객 앱과 같은 값) + `KAKAO_MAP_APP_KEY`(2026-11-30 부터 앱이 읽지 않음, 지우는 것은 운영 작업) + 업체 · 티켓 이미지/cleanup 6개(`AWS_REGION` `S3_IMAGE_BUCKET` `IMAGE_BASE_URL` `MERCHANT_UPLOAD_CLEANUP_TOKEN` `MERCHANT_UPLOAD_CLEANUP_ENABLED` `MERCHANT_UPLOAD_CLEANUP_ALERT_WEBHOOK_URL`) + 알림 2개(`FIREBASE_SERVICE_ACCOUNT_JSON` `AGENT_NOTIFICATION_SYNC_TOKEN`) |
 | `deploy/` | 2 | `GHCR_USERNAME` `GHCR_TOKEN` (`read:packages` 만 있는 GitHub 토큰) |
 
 ### 이미지 CDN
@@ -87,7 +87,7 @@ DB 에는 전체 주소가 아니라 **경로만** 저장하고, 서버가 `IMAG
 | 항목 | 상태 |
 |---|---|
 | 버킷 CORS (POST) | 적용됨 — `http://localhost:3000` · `http://localhost:3002` · `http://localhost:3003` · `https://valet.makkigo.com` · `https://app.makkigo.com` · `https://tickets.makkigo.com` · `https://admin.makkigo.com` 의 POST 허용(admin 은 2026-11-19 추가). GET · HEAD 규칙에도 `https://tickets.makkigo.com` (티켓 편집기가 이미지를 캔버스에 그림) |
-| EC2 역할의 S3 권한 | 적용됨 — 운영 역할 정책이 `booths/staging/*` · `booths/final/*` 쓰기를 허용하는 것을 확인. `deploy/aws/setup-iam.sh` 는 업체 · 부스 · 티켓 경로를 포함 |
+| EC2 역할의 S3 권한 | 적용됨 — 운영 역할 정책이 `booths/staging/*` · `booths/final/*` 쓰기를 허용하는 것을 확인. `deploy/aws/setup-iam.sh` 는 업체 · 부스 · 티켓 경로를 포함. 역할이 EC2 하나라 2026-11-30 부터 부스 사진을 쓰는 admin · tickets 컨테이너도 같은 권한(새 경로 `booths/*/merchants/…` 도 위 prefix 안) |
 | CloudFront staging 차단 | 업체 · 부스 staging 은 403 확인됨. **티켓 staging 은 미검증** — 공개 전 `tickets/staging/*` Deny 적용 및 URL 403 확인 필요 (아래 "staging 비공개") |
 | 부스 staging lifecycle | 활성화됨 — `booths/staging/` 객체는 업로드 후 1일 만료 |
 | 업체 staging lifecycle | 활성화됨(2026-11-19) — `merchants/staging/` 객체는 업로드 후 1일 만료 (`ExpireAbandonedMerchantStagingUpload`) |
@@ -114,7 +114,7 @@ EC2 실행 역할에 정적 access key를 넣지 않고 default credential chain
 ```
 
 - 브라우저 presigned POST는 `merchants/staging/{uuid}.{확장자}`(슈퍼 어드민, 2026-11-19) 또는
-  `booths/staging/{staffId}/{uploadId}...` 또는 `tickets/staging/{staffId}/{merchantId}/...` 에만 발급합니다. 검증된 티켓 이미지는 `tickets/final/...`로 복사합니다.
+  `booths/staging/merchants/{merchantId}/{uuid}.{확장자}`(부스 위치 사진, 슈퍼 어드민 · 업체 관리자 포털, 2026-11-30) 또는 `tickets/staging/{staffId}/{merchantId}/...` 에만 발급합니다. 부스 위치 사진은 완료 요청 때 검사 뒤 `booths/final/merchants/{merchantId}/` 로 복사합니다. 요원 앱은 2026-11-30 부터 부스 사진을 올리지 않습니다(옛 `booths/staging/{staffId}/…` 발급은 없앰). 검증된 티켓 이미지는 `tickets/final/...`로 복사합니다.
 - final write는 서버 conditional CopyObject만 허용합니다. 브라우저/IAM에 final PutObject를
   허용하지 않는 별도 bucket policy 검증이 release gate입니다.
 - 앱은 Head/Get range 검증과 조건부 copy, 삭제에 같은 `s3:GetObject`/`DeleteObject` 권한을

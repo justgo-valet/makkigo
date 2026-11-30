@@ -22,7 +22,6 @@ model Staff {
   bankAccounts   StaffBankAccount[]
 
   boothMemberships BoothAgent[]
-  createdBooths    Booth[]      @relation("BoothCreator")
 
   parkedSessions    ValetSession[] @relation("SessionParkedBy")
   respondedSessions ValetSession[] @relation("SessionRespondedBy")

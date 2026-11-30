@@ -30,6 +30,7 @@ const cancelArrivalSession = async (
     });
 
     if (count === 0) return { ok: false, reason: "NOT_CANCELLABLE" } as const;
+    if (session.merchantId === null) return { ok: true, notificationIds: [] } as const;
 
     const recipients = await tx.notification.findMany({
       where: {

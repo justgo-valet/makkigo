@@ -17,7 +17,6 @@ model Merchant {
 
     admins             MerchantAdmin[]
     photos             MerchantPhoto[]
-    booths             BoothMerchant[]
     booth              Booth?
     tickets            Ticket[]
     valetSessions      ValetSession[]
@@ -42,19 +41,4 @@ model MerchantPhoto {
 
     @@index([merchantId, sortOrder])
     @@map("merchant_photos")
-}
-
-model BoothMerchant {
-    boothId    Int                 @map("booth_id")
-    merchantId Int                 @map("merchant_id")
-    status     BoothMerchantStatus @default(PENDING)
-    createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-    updatedAt  DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-    booth    Booth    @relation(fields: [boothId], references: [id], onDelete: Cascade)
-    merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-
-    @@id([boothId, merchantId])
-    @@index([merchantId, status])
-    @@map("booth_merchants")
 }
