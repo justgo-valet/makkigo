@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const BOOTH_VALET_SESSION_STATUSES = [
+const VALET_SESSION_STATUSES = [
   "ARRIVING",
   "PARKED",
   "PICKUP_REQUESTED",
@@ -9,7 +9,7 @@ const BOOTH_VALET_SESSION_STATUSES = [
 
 const valetSessionSchema = z.object({
   id: z.number().int().positive(),
-  status: z.enum(BOOTH_VALET_SESSION_STATUSES),
+  status: z.enum(VALET_SESSION_STATUSES),
   plateNumber: z.string(),
   ticketNumber: z.number().int().positive().nullable(),
   merchantName: z.string().nullable(),
@@ -28,7 +28,7 @@ const valetSessionListResponseSchema = z.object({
 });
 
 export {
-  BOOTH_VALET_SESSION_STATUSES,
+  VALET_SESSION_STATUSES,
   valetSessionListResponseSchema,
   valetSessionSchema,
 };

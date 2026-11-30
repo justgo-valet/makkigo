@@ -1,6 +1,6 @@
 import "server-only";
 
-import { calculateValetFee, findFeePolicy, prisma } from "database";
+import { calculateValetFee, findFeePolicy, PARKED_VALET_SESSION_STATUSES, prisma } from "database";
 
 import { myBoothWhere } from "@/server/merchant/myMerchants";
 
@@ -9,8 +9,6 @@ import type { PickupCompletedNotice } from "./notifyPickupCompleted";
 type CompletePickupResult =
   | { ok: true; notice: PickupCompletedNotice | null }
   | { ok: false; reason: "SESSION_NOT_FOUND" | "NOT_COMPLETABLE" };
-
-const COMPLETABLE_STATUSES = ["PARKED", "PICKUP_REQUESTED", "PICKUP_PREPARING"] as const;
 
 const feeUntil = async (boothId: number, parkedAt: Date | null, now: Date) => {
   const feePolicy = parkedAt ? await findFeePolicy(prisma, boothId, now) : null;
@@ -36,7 +34,7 @@ const completePickup = async (
 
   const boothId = session?.boothId;
   if (!session || !boothId) return { ok: false, reason: "SESSION_NOT_FOUND" };
-  if (!COMPLETABLE_STATUSES.some((status) => status === session.status)) {
+  if (!PARKED_VALET_SESSION_STATUSES.some((status) => status === session.status)) {
     return { ok: false, reason: "NOT_COMPLETABLE" };
   }
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { findLeaveBlocker, lockMerchantBooths, prisma } from "database";
+import { findLeaveBlocker, hasActiveParkedSession, lockMerchantBooths, prisma } from "database";
 
 import { revokeAppleTokens } from "@/server/auth/revokeAppleTokens";
 
@@ -18,14 +18,18 @@ const withdrawStaff = async (staffId: number): Promise<WithdrawStaffResult> => {
 
   try {
     await prisma.$transaction(async (tx) => {
-      const memberships = await tx.boothAgent.findMany({
-        where: { staffId },
-        select: { booth: { select: { merchantId: true } } },
-      });
-      const merchantIds = memberships.flatMap(({ booth }) => (booth.merchantId ? [booth.merchantId] : []));
-      await lockMerchantBooths(tx, merchantIds, "UPDATE");
+      if (await hasActiveParkedSession(tx, staffId)) throw new ActiveValetSessionError();
 
-      for (const merchantId of merchantIds) {
+      const readMerchantIds = async () => {
+        const memberships = await tx.boothAgent.findMany({
+          where: { staffId },
+          select: { booth: { select: { merchantId: true } } },
+        });
+        return memberships.flatMap(({ booth }) => (booth.merchantId ? [booth.merchantId] : []));
+      };
+      await lockMerchantBooths(tx, await readMerchantIds(), "UPDATE");
+
+      for (const merchantId of await readMerchantIds()) {
         if (await findLeaveBlocker(tx, staffId, merchantId)) throw new ActiveValetSessionError();
       }
 

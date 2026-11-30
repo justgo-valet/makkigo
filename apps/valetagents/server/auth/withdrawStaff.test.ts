@@ -19,12 +19,14 @@ const db = vi.hoisted(() => {
       $transaction: vi.fn((run: (client: typeof tx) => unknown) => run(tx)),
     },
     findLeaveBlocker: vi.fn(),
+    hasActiveParkedSession: vi.fn(),
     revokeAppleRefreshToken: vi.fn(),
   };
 });
 
 vi.mock("database", () => ({
   findLeaveBlocker: db.findLeaveBlocker,
+  hasActiveParkedSession: db.hasActiveParkedSession,
   lockMerchantBooths: vi.fn(),
   prisma: db.prisma,
 }));
@@ -39,6 +41,7 @@ describe("withdrawStaff Apple token revoke", () => {
     vi.clearAllMocks();
     db.tx.boothAgent.findMany.mockResolvedValue([{ booth: { merchantId: 3 } }]);
     db.findLeaveBlocker.mockResolvedValue(null);
+    db.hasActiveParkedSession.mockResolvedValue(false);
     db.prisma.staffSocialAccount.findMany.mockResolvedValue([APPLE_ACCOUNT]);
     db.revokeAppleRefreshToken.mockResolvedValue(true);
   });
