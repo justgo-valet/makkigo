@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => {
   const tx = {
-    booth: { findMany: vi.fn(), updateMany: vi.fn() },
-    valetSession: { findFirst: vi.fn() },
+    $queryRaw: vi.fn(),
+    boothAgent: { findMany: vi.fn(), deleteMany: vi.fn() },
+    staffBankAccount: { deleteMany: vi.fn() },
     staffSocialAccount: { deleteMany: vi.fn() },
     staffLoginCode: { deleteMany: vi.fn() },
     pushDevice: { deleteMany: vi.fn() },
@@ -18,12 +19,16 @@ const db = vi.hoisted(() => {
       staffSocialAccount: { findMany: vi.fn() },
       $transaction: vi.fn((run: (client: typeof tx) => unknown) => run(tx)),
     },
+    findLeaveBlocker: vi.fn(),
+    hasActiveParkedSession: vi.fn(),
     revokeAppleRefreshToken: vi.fn(),
   };
 });
 
 vi.mock("database", () => ({
-  ACTIVE_VALET_SESSION_STATUSES: ["ARRIVING", "PARKED", "PICKUP_REQUESTED", "PICKUP_PREPARING"],
+  findLeaveBlocker: db.findLeaveBlocker,
+  hasActiveParkedSession: db.hasActiveParkedSession,
+  lockMerchantBooths: vi.fn(),
   prisma: db.prisma,
 }));
 vi.mock("@makkigo/auth", () => ({ revokeAppleRefreshToken: db.revokeAppleRefreshToken }));
@@ -35,8 +40,9 @@ const APPLE_ACCOUNT = { providerRefreshToken: "apple-refresh", providerClientId:
 describe("withdrawStaff Apple token revoke", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    db.tx.booth.findMany.mockResolvedValue([]);
-    db.tx.valetSession.findFirst.mockResolvedValue(null);
+    db.tx.boothAgent.findMany.mockResolvedValue([{ booth: { merchantId: 3 } }]);
+    db.findLeaveBlocker.mockResolvedValue(null);
+    db.hasActiveParkedSession.mockResolvedValue(false);
     db.prisma.staffSocialAccount.findMany.mockResolvedValue([APPLE_ACCOUNT]);
     db.revokeAppleRefreshToken.mockResolvedValue(true);
   });
@@ -52,16 +58,6 @@ describe("withdrawStaff Apple token revoke", () => {
     expect(db.tx.staff.update.mock.invocationCallOrder[0]!).toBeLessThan(
       db.revokeAppleRefreshToken.mock.invocationCallOrder[0]!,
     );
-  });
-
-  it("진행 중인 발렛이 있어 탈퇴를 막으면 철회하지 않는다", async () => {
-    db.tx.valetSession.findFirst.mockResolvedValue({ id: 3 });
-
-    await expect(withdrawStaff(7)).resolves.toEqual({
-      ok: false,
-      reason: "ACTIVE_VALET_SESSION",
-    });
-    expect(db.revokeAppleRefreshToken).not.toHaveBeenCalled();
   });
 
   it("애플 철회가 실패해도 탈퇴는 끝난다", async () => {

@@ -8,10 +8,10 @@ import AppHeader from "@/components/layouts/AppHeader";
 import NotificationSheet from "@/features/notification/NotificationSheet";
 
 import { useAddVehicle } from "../hooks/useAddVehicle";
-import { useBoothValetSessions } from "../hooks/useBoothValetSessions";
 import { useCompletePickup } from "../hooks/useCompletePickup";
 import { useNotificationToggle } from "../hooks/useNotificationToggle";
 import { useParkValetSession } from "../hooks/useParkValetSession";
+import { useValetSessions } from "../hooks/useValetSessions";
 
 import AddVehicleSheet from "./AddVehicleSheet";
 import EarlyPickupDialog from "./EarlyPickupDialog";
@@ -19,12 +19,11 @@ import PlateConfirmSheet from "./PlateConfirmSheet";
 import VehicleBoard from "./VehicleBoard";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
-import type { BoothValetSession, BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSession, ValetSessionListResponse } from "../schemas/sessions";
 
 interface VehicleManagementProps {
   staffId: number;
-  boothId: number;
-  initialData: BoothValetSessionListResponse;
+  initialData: ValetSessionListResponse;
   initialDataUpdatedAt: number;
   hasWorkTime: boolean;
   merchants: { id: number; name: string }[];
@@ -33,44 +32,40 @@ interface VehicleManagementProps {
 
 export default function VehicleManagement({
   staffId,
-  boothId,
   initialData,
   initialDataUpdatedAt,
   hasWorkTime,
   merchants,
   menu,
 }: Readonly<VehicleManagementProps>) {
-  const { sessions, completedCount, notificationsEnabled, updatedAt, errorMessage } = useBoothValetSessions({
+  const { sessions, completedCount, notificationsEnabled, updatedAt, errorMessage } = useValetSessions({
     staffId,
-    boothId,
     initialData,
     initialDataUpdatedAt,
   });
   const pickupRequest = sessions.find(({ status }) => status === "PICKUP_REQUESTED");
-  const [parkTarget, setParkTarget] = useState<BoothValetSession | null>(null);
+  const [parkTarget, setParkTarget] = useState<ValetSession | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const parking = useParkValetSession({ staffId, boothId, onParked: () => setParkTarget(null) });
+  const parking = useParkValetSession({ staffId, onParked: () => setParkTarget(null) });
   const router = useRouter();
   const adding = useAddVehicle({
     staffId,
-    boothId,
-    onAdded: ({ merchantId }) => {
+    onAdded: ({ merchantId = merchants[0]?.id }) => {
       setAddOpen(false);
-      if (merchantId !== null) router.push(`/booths/${boothId}/merchant-qr?merchant=${merchantId}`);
+      if (merchantId !== undefined) router.push(`/merchant-qr?merchant=${merchantId}`);
     },
   });
 
-  const notifications = useNotificationToggle({ staffId, boothId });
-  const [completeTarget, setCompleteTarget] = useState<BoothValetSession | null>(null);
+  const notifications = useNotificationToggle({ staffId });
+  const [completeTarget, setCompleteTarget] = useState<ValetSession | null>(null);
   const completing = useCompletePickup({
     staffId,
-    boothId,
     onCompleted: () => setCompleteTarget(null),
   });
   const isEarlyPickup = completeTarget?.status === "PARKED";
   const closeComplete = () => !completing.isCompleting && setCompleteTarget(null);
 
-  const selectSession = (session: BoothValetSession) => {
+  const selectSession = (session: ValetSession) => {
     if (session.status === "ARRIVING") {
       parking.resetError();
       setParkTarget(session);
@@ -92,7 +87,7 @@ export default function VehicleManagement({
         home
         notificationsEnabled={notificationsEnabled}
         onBellClick={notifications.openSheet}
-        qrHref={`/booths/${boothId}/merchant-qr`}
+        qrHref="/merchant-qr"
       />
 
       <VehicleBoard

@@ -12,7 +12,7 @@ const snapshot = (status: HomeStatus, merchantId: number | null = 3) => ({
   merchantId,
 });
 
-const merchant = (photoCounts: number[]): MerchantDetail => ({
+const merchant = (booth: MerchantDetail["booth"]): MerchantDetail => ({
   id: 3,
   name: "업체",
   address: "서울",
@@ -20,13 +20,11 @@ const merchant = (photoCounts: number[]): MerchantDetail => ({
   latitude: null,
   longitude: null,
   photoUrls: [],
-  booths: photoCounts.map((count, index) => ({
-    id: index + 1,
-    name: `부스 ${index + 1}`,
-    photoUrls: Array.from({ length: count }, (_, photo) => `https://img/${index}-${photo}.jpg`),
-    feePolicy: { baseMinutes: 60, baseFee: 5000, extraUnitMinutes: 10, extraUnitFee: 1000 },
-  })),
+  available: true,
+  booth,
 });
+
+const feePolicy = { baseMinutes: 60, baseFee: 5000, extraUnitMinutes: 10, extraUnitFee: 1000 };
 
 describe("getBoothLocationMerchantId", () => {
   it("도착 예정일 때만 세션의 업체를 고른다", () => {
@@ -47,9 +45,10 @@ describe("getBoothLocationMerchantId", () => {
 });
 
 describe("hasBoothPhotos", () => {
-  it("사진을 올린 부스가 하나라도 있어야 보여 준다", () => {
-    expect(hasBoothPhotos(merchant([0, 2]))).toBe(true);
-    expect(hasBoothPhotos(merchant([0, 0]))).toBe(false);
+  it("업체 부스에 사진이 있어야 보여 준다", () => {
+    expect(hasBoothPhotos(merchant({ photoUrls: ["https://img/0.jpg"], feePolicy }))).toBe(true);
+    expect(hasBoothPhotos(merchant({ photoUrls: [], feePolicy }))).toBe(false);
+    expect(hasBoothPhotos(merchant(null))).toBe(false);
     expect(hasBoothPhotos(null)).toBe(false);
   });
 });

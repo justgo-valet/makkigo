@@ -13,7 +13,7 @@ const useBoothLocation = (snapshot: HomeSnapshot) => {
   return {
     isVisible,
     isOpen: isOpen && isVisible,
-    booths: merchant?.booths ?? [],
+    photoUrls: merchant?.booth?.photoUrls ?? [],
     open: () => setIsOpen(true),
     close: () => setIsOpen(false),
   };

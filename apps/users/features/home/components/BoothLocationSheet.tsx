@@ -23,7 +23,7 @@ export default function BoothLocationSheet({ location }: Readonly<{ location: Bo
             className="pt-5 pb-0"
           />
           <div className="px-5 pt-5">
-            <BoothLocationPhotos booths={location.booths} />
+            <BoothLocationPhotos urls={location.photoUrls} />
           </div>
         </div>
         <BottomSheetFooter className="pt-5 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">

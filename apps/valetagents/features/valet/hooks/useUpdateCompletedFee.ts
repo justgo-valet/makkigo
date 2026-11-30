@@ -8,14 +8,13 @@ import { updateCompletedFee } from "../apis/updateCompletedFee";
 const UPDATE_ERROR_MESSAGE = "금액을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 interface UseUpdateCompletedFeeOptions {
-  boothId: number;
   onUpdated: () => void;
 }
 
-const useUpdateCompletedFee = ({ boothId, onUpdated }: UseUpdateCompletedFeeOptions) => {
+const useUpdateCompletedFee = ({ onUpdated }: UseUpdateCompletedFeeOptions) => {
   const mutation = useMutation({
     mutationFn: ({ sessionId, fee }: { sessionId: number; fee: number }) =>
-      updateCompletedFee(boothId, sessionId, fee),
+      updateCompletedFee(sessionId, fee),
     retry: false,
     networkMode: "always",
     onSuccess: onUpdated,

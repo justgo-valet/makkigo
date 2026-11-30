@@ -1,0 +1,55 @@
+import "server-only";
+
+import { findStaffBankAccount, prisma } from "database";
+
+import { parseWorkTime, serializeWorkTime } from "./workTime";
+
+import type { BankAccount, WorkTimeBody } from "@/libs/staff/contracts/settings";
+
+const getStaffSettings = async (staffId: number, now = new Date()) => {
+  const [staff, bankAccount] = await Promise.all([
+    prisma.staff.findFirst({
+      where: { id: staffId, deletedAt: null },
+      select: { name: true, workStartTime: true, workEndTime: true, notificationsEnabled: true },
+    }),
+    findStaffBankAccount(prisma, staffId, now),
+  ]);
+  if (!staff) return null;
+
+  return {
+    name: staff.name,
+    workStartTime: serializeWorkTime(staff.workStartTime),
+    workEndTime: serializeWorkTime(staff.workEndTime),
+    notificationsEnabled: staff.notificationsEnabled,
+    bankAccount,
+  };
+};
+
+const updateWorkTime = async (staffId: number, { workStartTime, workEndTime }: WorkTimeBody) => {
+  const { count } = await prisma.staff.updateMany({
+    where: { id: staffId, deletedAt: null },
+    data: {
+      workStartTime: parseWorkTime(workStartTime),
+      workEndTime: parseWorkTime(workEndTime),
+      notificationsUpdatedAt: new Date(),
+    },
+  });
+  return count === 1;
+};
+
+const setNotificationsEnabled = async (staffId: number, enabled: boolean) => {
+  const { count } = await prisma.staff.updateMany({
+    where: { id: staffId, deletedAt: null },
+    data: { notificationsEnabled: enabled, notificationsUpdatedAt: new Date() },
+  });
+  return count === 1;
+};
+
+const addBankAccount = async (staffId: number, bankAccount: BankAccount) => {
+  const staff = await prisma.staff.findFirst({ where: { id: staffId, deletedAt: null }, select: { id: true } });
+  if (!staff) return false;
+  await prisma.staffBankAccount.create({ data: { staffId, ...bankAccount }, select: { id: true } });
+  return true;
+};
+
+export { addBankAccount, getStaffSettings, setNotificationsEnabled, updateWorkTime };

@@ -1,5 +1,5 @@
 import "server-only";
-import { calculateValetFee, findFeePolicy, findLatestTicketVersionId, prisma } from "database";
+import { activeAgentWhere, calculateValetFee, findFeePolicy, prisma } from "database";
 
 import type { PickupRequestErrorCode } from "@/libs/valet/contracts/pickupRequest";
 import type { ConsentType, Prisma } from "database";
@@ -9,7 +9,6 @@ type RequestPickupResult =
   | { ok: false; reason: PickupRequestErrorCode };
 
 interface GuestPickup {
-  merchantId: number;
   consents: { type: ConsentType; documentVersion: string }[];
 }
 
@@ -40,7 +39,6 @@ const requestPickupWhere = (
         plateNumber: true,
         boothId: true,
         parkedAt: true,
-        merchantId: true,
         merchant: { select: { name: true } },
       },
     });
@@ -57,7 +55,6 @@ const requestPickupWhere = (
     const feePolicy = await findFeePolicy(tx, boothId, now);
     const baseFee =
       feePolicy && parkedAt ? calculateValetFee(feePolicy, parkedAt, now).total : null;
-    const connectsMerchant = guest !== undefined && session.merchantId === null;
 
     const { count } = await tx.valetSession.updateMany({
       where: { id: valetSessionId, status: "PARKED" },
@@ -65,10 +62,6 @@ const requestPickupWhere = (
         status: "PICKUP_REQUESTED",
         pickupRequestedAt: now,
         baseFee,
-        ...(connectsMerchant && {
-          merchantId: guest.merchantId,
-          ticketVersionId: await findLatestTicketVersionId(tx, guest.merchantId),
-        }),
       },
     });
 
@@ -80,21 +73,15 @@ const requestPickupWhere = (
       });
     }
 
-    const merchantName = connectsMerchant
-      ? (await tx.merchant.findUnique({ where: { id: guest.merchantId }, select: { name: true } }))
-          ?.name
-      : session.merchant?.name;
-
     const agents = await tx.boothAgent.findMany({
       where: {
+        ...activeAgentWhere,
         boothId,
-        status: "APPROVED",
-        notificationsEnabled: true,
-        staff: { deletedAt: null },
+        staff: { ...activeAgentWhere.staff, notificationsEnabled: true },
       },
       select: { staffId: true },
     });
-    const place = merchantName ? `${merchantName} · ` : "";
+    const place = session.merchant ? `${session.merchant.name} · ` : "";
 
     const notifications = await tx.notification.createManyAndReturn({
       data: agents.map(({ staffId }) => ({

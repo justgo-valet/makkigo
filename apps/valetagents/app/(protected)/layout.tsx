@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import AppSessionBridge from "@/features/auth/components/AppSessionBridge";
 import StaffPushRegistration from "@/features/push/components/StaffPushRegistration";
 import { ACCESS_TOKEN_COOKIE } from "@/server/auth/authCookies";
-import { findApprovedMembership } from "@/server/booth/boothAgent";
 import { requireProtectedStaff } from "@/server/onboarding/requireProtectedStaff";
 
 import type { ReactNode } from "react";
@@ -16,8 +15,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   if (!staffId) redirect("/login");
 
   const onboarding = await requireProtectedStaff(staffId);
-  const requestPermission = onboarding.role === "VALET_AGENT" &&
-    (await findApprovedMembership(staffId)) !== null;
+  const requestPermission = onboarding.role === "VALET_AGENT" && onboarding.state === "COMPLETE";
   return (
     <>
       <AppSessionBridge authenticated />

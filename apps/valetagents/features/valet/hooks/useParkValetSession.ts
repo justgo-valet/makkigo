@@ -4,25 +4,24 @@ import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { parkValetSession } from "../apis/parkValetSession";
-import { boothValetSessionsQueryKey } from "./useBoothValetSessions";
+import { valetSessionsQueryKey } from "./useValetSessions";
 
 const PARK_ERROR_MESSAGE = "주차 처리하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 interface UseParkValetSessionOptions {
   staffId: number;
-  boothId: number;
   onParked: () => void;
 }
 
-const useParkValetSession = ({ staffId, boothId, onParked }: UseParkValetSessionOptions) => {
+const useParkValetSession = ({ staffId, onParked }: UseParkValetSessionOptions) => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (sessionId: number) => parkValetSession(boothId, sessionId),
+    mutationFn: (sessionId: number) => parkValetSession(sessionId),
     retry: false,
     networkMode: "always",
     onSuccess: onParked,
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: boothValetSessionsQueryKey(staffId, boothId) }),
+      queryClient.invalidateQueries({ queryKey: valetSessionsQueryKey(staffId) }),
   });
 
   return {

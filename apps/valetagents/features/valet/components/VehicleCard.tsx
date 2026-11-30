@@ -8,9 +8,9 @@ import { useLayoutEffect, useRef } from "react";
 
 import { formatPlateNumber } from "../formatters";
 
-import type { BoothValetSession } from "../schemas/sessions";
+import type { ValetSession } from "../schemas/sessions";
 
-type VehicleStatus = BoothValetSession["status"];
+type VehicleStatus = ValetSession["status"];
 
 const STATUS_STYLES: Record<VehicleStatus, { title: string; className: string }> = {
   PICKUP_REQUESTED: { title: "출차 요청", className: "bg-(--pickup-blink)" },
@@ -60,6 +60,7 @@ interface VehicleCardContentProps {
   imageUrl: string;
   plateNumber: string;
   ticketNumber: number | null;
+  merchantName?: string | null;
   label: string;
   fee?: string;
 }
@@ -69,9 +70,14 @@ function VehicleCardContent({
   imageUrl,
   plateNumber,
   ticketNumber,
+  merchantName,
   label,
   fee,
 }: Readonly<VehicleCardContentProps>) {
+  const caption = [merchantName, ticketNumber !== null && `티켓 ${formatTicketNumber(ticketNumber)}`]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
       <span className="sr-only">{STATUS_STYLES[status].title}</span>
@@ -81,10 +87,8 @@ function VehicleCardContent({
           {status === "ARRIVING" && <SpinningWheels sideView={imageUrl.endsWith("/cars/_default.png")} />}
         </span>
       </span>
-      {ticketNumber !== null && (
-        <FitLine className="text-[13px] leading-[18px] font-semibold tabular-nums">
-          {`티켓 ${formatTicketNumber(ticketNumber)}`}
-        </FitLine>
+      {caption && (
+        <FitLine className="text-[13px] leading-[18px] font-semibold tabular-nums">{caption}</FitLine>
       )}
       <FitLine className="text-[19px] leading-[27px] font-bold tabular-nums">
         {formatPlateNumber(plateNumber)}

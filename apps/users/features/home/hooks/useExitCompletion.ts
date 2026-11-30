@@ -38,7 +38,7 @@ const useExitCompletion = () => {
 
     watchExit({
       sessionId: session.id,
-      merchantName: session.merchantName ?? session.boothName,
+      merchantName: session.merchantName,
       plateNumber: session.plateNumber,
     });
   }, [session, watchedExit, watchExit]);

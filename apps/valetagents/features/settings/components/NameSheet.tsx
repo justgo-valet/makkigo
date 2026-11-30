@@ -26,7 +26,7 @@ export default function NameSheet({ form }: Readonly<{ form: ReturnType<typeof u
           <SheetHeader className="gap-1 px-5 pt-4">
             <SheetTitle className="text-lg font-bold text-(--base-color)">이름 변경</SheetTitle>
             <SheetDescription className="text-sm text-(--tertiary-color)">
-              부스 관리자와 요원 관리 화면에 보이는 이름이에요
+              업체 관리자에게 보이는 이름이에요
             </SheetDescription>
           </SheetHeader>
           <div className="px-5 pt-2">
