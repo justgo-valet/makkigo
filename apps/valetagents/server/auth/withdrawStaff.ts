@@ -18,11 +18,12 @@ const withdrawStaff = async (staffId: number): Promise<WithdrawStaffResult> => {
 
   try {
     await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${staffId} FOR UPDATE`;
       if (await hasActiveParkedSession(tx, staffId)) throw new ActiveValetSessionError();
 
       const readMerchantIds = async () => {
         const memberships = await tx.boothAgent.findMany({
-          where: { staffId },
+          where: { staffId, blockedAt: null },
           select: { booth: { select: { merchantId: true } } },
         });
         return memberships.flatMap(({ booth }) => (booth.merchantId ? [booth.merchantId] : []));

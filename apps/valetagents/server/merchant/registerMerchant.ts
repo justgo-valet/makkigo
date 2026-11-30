@@ -31,6 +31,7 @@ const registerMerchant = async (
 ): Promise<RegisterMerchantResult> => {
   try {
     await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${staffId} FOR UPDATE`;
       const staff = await tx.staff.findFirst({
         where: { id: staffId, deletedAt: null },
         select: {

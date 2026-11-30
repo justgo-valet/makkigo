@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => {
   const tx = {
+    $queryRaw: vi.fn(),
     boothAgent: { findMany: vi.fn(), deleteMany: vi.fn() },
     staffBankAccount: { deleteMany: vi.fn() },
     staffSocialAccount: { deleteMany: vi.fn() },
