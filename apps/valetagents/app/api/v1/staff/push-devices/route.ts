@@ -22,6 +22,7 @@ import {
   setStaffPushCleanupCookie,
 } from "@/server/auth/pushCleanupCookie";
 import { apiError, NO_STORE_HEADERS } from "@/server/common/apiResponse";
+import { isSameOrigin } from "@/server/common/isSameOrigin";
 
 import type { NextRequest } from "next/server";
 
@@ -49,6 +50,7 @@ const cleanupDevice = async (request: NextRequest, installationSecret?: string) 
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
     if (!staffId) return apiError("AUTH_REQUIRED", "로그인이 필요합니다.", 401);
     const body = pushDeviceRequestSchema.safeParse(await request.json().catch(() => null));
@@ -83,6 +85,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
     if (!staffId) return apiError("AUTH_REQUIRED", "로그인이 필요합니다.", 401);
     const body = pushDeviceCleanupRequestSchema.safeParse(await request.json().catch(() => null));

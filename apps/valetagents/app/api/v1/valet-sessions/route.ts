@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { addVehicleRequestSchema } from "@/libs/valet/contracts/add-vehicle";
 import { getCurrentStaffId } from "@/server/auth/getCurrentStaffId";
 import { apiError, privateJson } from "@/server/common/apiResponse";
+import { isSameOrigin } from "@/server/common/isSameOrigin";
 import { addParkedVehicle } from "@/server/valet/addParkedVehicle";
 import { listValetSessions } from "@/server/valet/listValetSessions";
 import { notifyParked } from "@/server/valet/notifyParked";
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
     if (!staffId) return apiError("AUTH_REQUIRED", "로그인이 필요합니다.", 401);
 

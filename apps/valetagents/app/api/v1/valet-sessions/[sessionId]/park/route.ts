@@ -2,6 +2,7 @@ import { after } from "next/server";
 
 import { getCurrentStaffId } from "@/server/auth/getCurrentStaffId";
 import { apiError, NO_STORE_HEADERS } from "@/server/common/apiResponse";
+import { isSameOrigin } from "@/server/common/isSameOrigin";
 import { notifyParked } from "@/server/valet/notifyParked";
 import { parkValetSession } from "@/server/valet/parkValetSession";
 
@@ -23,6 +24,7 @@ export async function POST(
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
     if (!staffId) return apiError("AUTH_REQUIRED", "로그인이 필요합니다.", 401);
 

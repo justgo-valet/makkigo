@@ -1,6 +1,12 @@
 import "server-only";
 
-import { findLatestTicketVersionId, nextTicketNumber, prisma } from "database";
+import {
+  activeAgentWhere,
+  findLatestTicketVersionId,
+  lockMerchantBooths,
+  nextTicketNumber,
+  prisma,
+} from "database";
 
 import { myMerchantWhere } from "@/server/merchant/myMerchants";
 
@@ -32,19 +38,26 @@ const parkValetSession = async (
   const merchantId = session.merchant.id;
   const ticketVersionId = await findLatestTicketVersionId(prisma, merchantId);
   const parked = await prisma.$transaction(async (tx) => {
+    await lockMerchantBooths(tx, [merchantId], "SHARE");
+    const membership = await tx.boothAgent.findFirst({
+      where: { staffId, ...activeAgentWhere, booth: { merchantId } },
+      select: { id: true },
+    });
+    if (!membership) return "SESSION_NOT_FOUND";
+
     const { count } = await tx.valetSession.updateMany({
       where: { id: valetSessionId, status: "ARRIVING" },
       data: { status: "PARKED", boothId, parkedAt: now, parkedById: staffId, ticketVersionId },
     });
-    if (count === 0) return false;
+    if (count === 0) return "NOT_PARKABLE";
     await tx.valetSession.update({
       where: { id: valetSessionId },
       data: { ticketNumber: await nextTicketNumber(tx, merchantId, now) },
     });
-    return true;
+    return null;
   });
 
-  if (!parked) return { ok: false, reason: "NOT_PARKABLE" };
+  if (parked) return { ok: false, reason: parked };
 
   return {
     ok: true,

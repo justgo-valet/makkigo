@@ -2,7 +2,9 @@ import "server-only";
 
 import {
   ACTIVE_VALET_SESSION_STATUSES,
+  activeAgentWhere,
   findLatestTicketVersionId,
+  lockMerchantBooths,
   lockPlateNumber,
   nextTicketNumber,
   prisma,
@@ -35,12 +37,19 @@ const addParkedVehicle = async (
 
   const added = await prisma.$transaction(async (tx) => {
     await lockPlateNumber(tx, plateNumber);
+    await lockMerchantBooths(tx, [merchant.id], "SHARE");
+
+    const activeMembership = await tx.boothAgent.findFirst({
+      where: { staffId, ...activeAgentWhere, booth: { merchantId: merchant.id } },
+      select: { id: true },
+    });
+    if (!activeMembership) return "MERCHANT_NOT_REGISTERED";
 
     const activeSession = await tx.valetSession.findFirst({
       where: { plateNumber, status: { in: [...ACTIVE_VALET_SESSION_STATUSES] } },
       select: { id: true },
     });
-    if (activeSession) return null;
+    if (activeSession) return "ACTIVE_SESSION_EXISTS";
 
     const vehicle = await tx.vehicle.findFirst({
       where: { plateNumber, user: { deletedAt: null } },
@@ -65,7 +74,7 @@ const addParkedVehicle = async (
     return { valetSessionId: session.id, userId: vehicle?.userId ?? null };
   });
 
-  if (!added) return { ok: false, reason: "ACTIVE_SESSION_EXISTS" };
+  if (typeof added === "string") return { ok: false, reason: added };
 
   return {
     ok: true,

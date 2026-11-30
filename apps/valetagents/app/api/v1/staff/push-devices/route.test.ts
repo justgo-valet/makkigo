@@ -34,6 +34,8 @@ const request = (method: "POST" | "DELETE", body: unknown, cookie?: string) =>
     method,
     headers: {
       "content-type": "application/json",
+      host: "localhost",
+      origin: "http://localhost",
       ...(cookie ? { cookie: `makkigo_staff_push_cleanup=${cookie}` } : {}),
     },
     body: JSON.stringify(body),
