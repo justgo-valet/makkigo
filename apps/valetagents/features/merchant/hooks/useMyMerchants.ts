@@ -1,0 +1,71 @@
+"use client";
+
+import { getErrorMessage } from "@makkigo/api-client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { leaveMerchant, registerMerchant } from "../apis/merchants";
+
+import type { MerchantSearchItem, MyMerchant } from "@/libs/merchant/contracts/merchants";
+
+const ADD_ERROR_MESSAGE = "업체를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const LEAVE_ERROR_MESSAGE = "등록을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+const useMyMerchants = (staffId: number) => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [selection, setSelection] = useState<MerchantSearchItem | null>(null);
+  const [leaveTarget, setLeaveTarget] = useState<MyMerchant | null>(null);
+
+  const add = useMutation({
+    mutationFn: (merchantId: number) => registerMerchant({ merchantId }),
+    retry: false,
+    onSuccess: () => {
+      setSelection(null);
+      setAdding(false);
+      void queryClient.invalidateQueries({ queryKey: ["staff", staffId, "merchant-search"] });
+      router.refresh();
+    },
+  });
+  const leave = useMutation({
+    mutationFn: leaveMerchant,
+    retry: false,
+    onSuccess: () => {
+      setLeaveTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ["staff", staffId, "merchant-search"] });
+      router.refresh();
+    },
+  });
+
+  return {
+    adding,
+    selection,
+    startAdding: () => setAdding(true),
+    goBack: () => {
+      add.reset();
+      if (selection) setSelection(null);
+      else setAdding(false);
+    },
+    select: (merchant: MerchantSearchItem) => {
+      add.reset();
+      setSelection(merchant);
+    },
+    clearSelection: () => setSelection(null),
+    add: (merchantId: number) => add.mutate(merchantId),
+    isAdding: add.isPending,
+    addErrorMessage: add.error ? getErrorMessage(add.error, ADD_ERROR_MESSAGE) : null,
+    leaveTarget,
+    openLeave: (merchant: MyMerchant) => {
+      leave.reset();
+      setLeaveTarget(merchant);
+    },
+    closeLeave: () => !leave.isPending && setLeaveTarget(null),
+    leave: () => leaveTarget && leave.mutate(leaveTarget.id),
+    isLeaving: leave.isPending,
+    leaveErrorMessage: leave.error ? getErrorMessage(leave.error, LEAVE_ERROR_MESSAGE) : null,
+  };
+};
+
+export { useMyMerchants };

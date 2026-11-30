@@ -86,4 +86,3 @@ const registerMerchant = async (
 };
 
 export { registerMerchant };
-export type { RegisterMerchantFailure };

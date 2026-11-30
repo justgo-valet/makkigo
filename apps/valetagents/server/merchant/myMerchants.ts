@@ -46,4 +46,4 @@ const listMyMerchants = async (staffId: number) =>
 const hasMyMerchant = async (staffId: number) =>
   (await prisma.boothAgent.count({ where: myMembershipWhere(staffId), take: 1 })) > 0;
 
-export { hasMyMerchant, listMyMemberships, listMyMerchants, myBoothWhere, myMembershipWhere, myMerchantWhere };
+export { hasMyMerchant, listMyMemberships, listMyMerchants, myBoothWhere, myMerchantWhere };

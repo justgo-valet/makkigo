@@ -28,7 +28,6 @@ const merchantSearchItemSchema = myMerchantSchema.extend({
 });
 
 const merchantSearchResponseSchema = z.object({ items: z.array(merchantSearchItemSchema) });
-const myMerchantListResponseSchema = z.object({ items: z.array(myMerchantSchema) });
 
 const registerMerchantBodySchema = z
   .object({
@@ -50,10 +49,8 @@ export {
   MERCHANT_SEARCH_RESULT_LIMIT,
   merchantSearchQuerySchema,
   merchantSearchResponseSchema,
-  myMerchantListResponseSchema,
   registerMerchantBodySchema,
 };
-export type FeePolicy = z.infer<typeof feePolicySchema>;
 export type MerchantSearchItem = z.infer<typeof merchantSearchItemSchema>;
 export type MerchantSearchResponse = z.infer<typeof merchantSearchResponseSchema>;
 export type MyMerchant = z.infer<typeof myMerchantSchema>;

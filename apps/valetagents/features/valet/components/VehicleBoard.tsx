@@ -62,6 +62,7 @@ export default function VehicleBoard({
               imageUrl={session.carImageUrl}
               plateNumber={session.plateNumber}
               ticketNumber={session.ticketNumber}
+              merchantName={session.merchantName}
               label={formatSessionLabel(session, updatedAt)}
               fee={
                 session.fee !== null && session.status !== "ARRIVING" && session.status !== "PARKED"

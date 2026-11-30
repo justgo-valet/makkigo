@@ -24,32 +24,24 @@ import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { CompletedHistory as CompletedHistoryData, CompletedHistoryItem } from "@/libs/valet/contracts/completed-history";
 
 const ALL_MERCHANTS = "all";
-const NO_MERCHANT = "none";
 
 const normalizeMerchant = (value: string | undefined, history: CompletedHistoryData) =>
-  value && (value === NO_MERCHANT || history.merchants.some(({ id }) => String(id) === value))
-    ? value
-    : ALL_MERCHANTS;
+  value && history.merchants.some(({ id }) => String(id) === value) ? value : ALL_MERCHANTS;
 
 interface CompletedHistoryProps {
-  boothId: number;
   menu: MenuAccess;
   history: CompletedHistoryData;
   merchant?: string;
 }
 
-const merchantKey = (item: CompletedHistoryItem) =>
-  item.merchant ? String(item.merchant.id) : NO_MERCHANT;
-
-const historyHref = (boothId: number, date: string, merchant: string) => {
+const historyHref = (date: string, merchant: string) => {
   const params = new URLSearchParams({ date });
   if (merchant !== ALL_MERCHANTS) params.set("merchant", merchant);
-  return `/booths/${boothId}/history?${params}`;
+  return `/history?${params}`;
 };
 
 
 export default function CompletedHistory({
-  boothId,
   menu,
   history,
   merchant: requestedMerchant,
@@ -58,7 +50,6 @@ export default function CompletedHistory({
   const router = useRouter();
   const [feeTarget, setFeeTarget] = useState<CompletedHistoryItem | null>(null);
   const feeEditing = useUpdateCompletedFee({
-    boothId,
     onUpdated: () => {
       setFeeTarget(null);
       router.refresh();
@@ -68,7 +59,7 @@ export default function CompletedHistory({
   const items =
     merchant === ALL_MERCHANTS
       ? history.items
-      : history.items.filter((item) => merchantKey(item) === merchant);
+      : history.items.filter((item) => String(item.merchant?.id) === merchant);
   const total = items.reduce((sum, { fee }) => sum + (fee ?? 0), 0);
   const missingFeeCount = items.filter(({ fee }) => fee === null).length;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -89,7 +80,7 @@ export default function CompletedHistory({
         <Image src="/icons/chevron_right.svg" alt="" aria-hidden="true" width={20} height={20} className="rotate-90" />
       </button>
 
-      <Select value={merchant} onValueChange={(next) => router.replace(historyHref(boothId, history.date, next))}>
+      <Select value={merchant} onValueChange={(next) => router.replace(historyHref(history.date, next))}>
         <SelectTrigger aria-label="업체" className="mt-2">
           <SelectValue />
         </SelectTrigger>
@@ -100,7 +91,6 @@ export default function CompletedHistory({
               {name}
             </SelectItem>
           ))}
-          <SelectItem value={NO_MERCHANT}>업체 없음</SelectItem>
         </SelectContent>
       </Select>
 
@@ -169,7 +159,7 @@ export default function CompletedHistory({
         firstYear={history.firstYear}
         onSelect={(date) => {
           setPickerOpen(false);
-          router.push(historyHref(boothId, date, merchant));
+          router.push(historyHref(date, merchant));
         }}
         onClose={() => setPickerOpen(false)}
       />

@@ -14,6 +14,7 @@ const session = (fields: Partial<BoothValetSession>): BoothValetSession => ({
   status: "ARRIVING",
   plateNumber: "68오8269",
   ticketNumber: null,
+  merchantName: null,
   carImageUrl: "https://images.example.com/cars/_default.png",
   expectedArrivalAt: null,
   arrivalDelayMinutes: null,
