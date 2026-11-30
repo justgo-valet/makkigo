@@ -7,18 +7,6 @@ enum StaffRole {
     VALET_AGENT
 }
 
-enum BoothAgentStatus {
-    REQUESTED
-    APPROVED
-    REJECTED
-}
-
-enum BoothMerchantStatus {
-    PENDING
-    APPROVED
-    REJECTED
-}
-
 enum TicketImageUploadState {
     RESERVED
     COMPLETE
