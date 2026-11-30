@@ -80,7 +80,7 @@ export default function MerchantQrCodes({
           </section>
         </>
       ) : (
-        <p className="mt-10 text-center text-sm text-(--tertiary-color)">계약된 업체가 없어요.</p>
+        <p className="mt-10 text-center text-sm text-(--tertiary-color)">등록한 업체가 없어요.</p>
       )}
     </div>
   );

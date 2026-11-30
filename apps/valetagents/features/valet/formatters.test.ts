@@ -5,15 +5,16 @@ import {
   formatSessionLabel,
 } from "./formatters";
 
-import type { BoothValetSession } from "./schemas/sessions";
+import type { ValetSession } from "./schemas/sessions";
 
 const NOW = Date.parse("2026-10-14T03:00:00.000Z");
 
-const session = (fields: Partial<BoothValetSession>): BoothValetSession => ({
+const session = (fields: Partial<ValetSession>): ValetSession => ({
   id: 1,
   status: "ARRIVING",
   plateNumber: "68오8269",
   ticketNumber: null,
+  merchantName: null,
   carImageUrl: "https://images.example.com/cars/_default.png",
   expectedArrivalAt: null,
   arrivalDelayMinutes: null,

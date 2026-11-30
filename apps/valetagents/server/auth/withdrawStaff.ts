@@ -1,5 +1,5 @@
 import "server-only";
-import { ACTIVE_VALET_SESSION_STATUSES, prisma } from "database";
+import { findLeaveBlocker, hasActiveParkedSession, lockMerchantBooths, prisma } from "database";
 
 import { revokeAppleTokens } from "@/server/auth/revokeAppleTokens";
 
@@ -18,33 +18,24 @@ const withdrawStaff = async (staffId: number): Promise<WithdrawStaffResult> => {
 
   try {
     await prisma.$transaction(async (tx) => {
-      const booths = await tx.booth.findMany({
-        where: { creatorId: staffId, deletedAt: null },
-        select: { id: true },
-      });
-      const boothIds = booths.map(({ id }) => id);
+      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${staffId} FOR UPDATE`;
+      if (await hasActiveParkedSession(tx, staffId)) throw new ActiveValetSessionError();
 
-      await tx.booth.updateMany({
-        where: { id: { in: boothIds }, deletedAt: null },
-        data: { deletedAt: now },
-      });
+      const readMerchantIds = async () => {
+        const memberships = await tx.boothAgent.findMany({
+          where: { staffId, blockedAt: null },
+          select: { booth: { select: { merchantId: true } } },
+        });
+        return memberships.flatMap(({ booth }) => (booth.merchantId ? [booth.merchantId] : []));
+      };
+      await lockMerchantBooths(tx, await readMerchantIds(), "UPDATE");
 
-      const activeSession = await tx.valetSession.findFirst({
-        where: {
-          status: { in: [...ACTIVE_VALET_SESSION_STATUSES] },
-          OR: [
-            { boothId: { in: boothIds } },
-            {
-              boothId: null,
-              merchant: { booths: { some: { boothId: { in: boothIds }, status: "APPROVED" } } },
-            },
-          ],
-        },
-        select: { id: true },
-      });
+      for (const merchantId of await readMerchantIds()) {
+        if (await findLeaveBlocker(tx, staffId, merchantId)) throw new ActiveValetSessionError();
+      }
 
-      if (activeSession) throw new ActiveValetSessionError();
-
+      await tx.boothAgent.deleteMany({ where: { staffId } });
+      await tx.staffBankAccount.deleteMany({ where: { staffId } });
       await tx.staffSocialAccount.deleteMany({ where: { staffId } });
       await tx.staffLoginCode.deleteMany({ where: { staffId } });
       await tx.pushDevice.deleteMany({ where: { staffId } });

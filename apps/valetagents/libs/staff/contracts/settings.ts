@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+import { WORK_TIME_PATTERN } from "../workTime";
+
+const workTimeSchema = z.string().regex(WORK_TIME_PATTERN);
+
+const workTimeBodySchema = z
+  .object({ workStartTime: workTimeSchema, workEndTime: workTimeSchema })
+  .strict()
+  .refine(({ workStartTime, workEndTime }) => workStartTime !== workEndTime);
+
+const notificationSettingBodySchema = z.object({ enabled: z.boolean() }).strict();
+
+const bankAccountSchema = z
+  .object({
+    bankName: z.string().trim().min(1).max(20),
+    accountNumber: z.string().trim().max(30).regex(/^\d+(?:-\d+)*$/),
+    accountHolder: z.string().trim().min(1).max(30),
+  })
+  .strict();
+
+export { bankAccountSchema, notificationSettingBodySchema, workTimeBodySchema, workTimeSchema };
+export type BankAccount = z.infer<typeof bankAccountSchema>;
+export type WorkTimeBody = z.infer<typeof workTimeBodySchema>;

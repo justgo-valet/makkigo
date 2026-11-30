@@ -9,21 +9,28 @@ import { isInApp, openAppNotificationSettings } from "@/features/auth/appBridge"
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useStaffName } from "@/features/settings/hooks/useStaffName";
 import { useWithdraw } from "@/features/settings/hooks/useWithdraw";
+import { useBankAccountSetting, useWorkTimeSetting } from "@/features/settings/hooks/useWorkSettings";
 
-import { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, getRoleLabel } from "../settingsItems";
+import { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatWorkTime, getRoleLabel } from "../settingsItems";
 import PolicyPanel from "@/features/consent/components/PolicyPanel";
+import BankAccountSheet from "./BankAccountSheet";
 import NameSheet from "./NameSheet";
 import SettingsRow from "./SettingsRow";
 import SettingsSection from "./SettingsSection";
 import WithdrawSheet from "./WithdrawSheet";
+import WorkTimeSheet from "./WorkTimeSheet";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { StaffSocialAccount } from "@/libs/auth/socialAccounts";
+import type { BankAccount } from "@/libs/staff/contracts/settings";
 import type { TermsItem } from "../settingsItems";
 
 interface SettingsContentProps {
   staffId: number;
   staffName: string | null;
+  workStartTime: string | null;
+  workEndTime: string | null;
+  bankAccount: BankAccount | null;
   menu: MenuAccess;
   socialAccounts: StaffSocialAccount[];
 }
@@ -33,11 +40,16 @@ const subscribeNothing = () => () => {};
 export default function SettingsContent({
   staffId,
   staffName,
+  workStartTime,
+  workEndTime,
+  bankAccount,
   menu,
   socialAccounts,
 }: Readonly<SettingsContentProps>) {
   const logout = useLogout(staffId);
   const nameForm = useStaffName(staffName);
+  const workTimeForm = useWorkTimeSetting({ start: workStartTime, end: workEndTime });
+  const bankAccountForm = useBankAccountSetting(bankAccount);
   const withdraw = useWithdraw(staffId);
   const canOpenNotificationSettings = useSyncExternalStore(subscribeNothing, isInApp, () => false);
   const [openedTerms, setOpenedTerms] = useState<TermsItem | null>(null);
@@ -68,6 +80,40 @@ export default function SettingsContent({
           <SettingsRow>
             <span className="shrink-0">역할</span>
             <span className="truncate text-sm text-(--tertiary-color)">{getRoleLabel(menu)}</span>
+          </SettingsRow>
+          <SettingsRow>
+            <span className="shrink-0">근무 시간</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm text-(--tertiary-color)">
+                {formatWorkTime(workStartTime, workEndTime)}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto shrink-0 px-1 py-0.5 text-sm font-normal text-(--primary-color) hover:bg-transparent"
+                aria-label="근무 시간 변경"
+                onClick={workTimeForm.open}
+              >
+                변경
+              </Button>
+            </span>
+          </SettingsRow>
+          <SettingsRow>
+            <span className="shrink-0">입금 계좌</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm text-(--tertiary-color)">
+                {bankAccount ? `${bankAccount.bankName} ${bankAccount.accountNumber}` : "등록 안 됨"}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto shrink-0 px-1 py-0.5 text-sm font-normal text-(--primary-color) hover:bg-transparent"
+                aria-label="입금 계좌 변경"
+                onClick={bankAccountForm.open}
+              >
+                변경
+              </Button>
+            </span>
           </SettingsRow>
           {socialAccounts.map(({ id, provider, email }) => {
             const { name, iconSrc } = SOCIAL_PROVIDER_LABELS[provider];
@@ -155,9 +201,10 @@ export default function SettingsContent({
       </div>
 
       <NameSheet form={nameForm} />
+      <WorkTimeSheet form={workTimeForm} />
+      <BankAccountSheet form={bankAccountForm} />
       <WithdrawSheet
         open={withdraw.isOpen}
-        menu={menu}
         isWithdrawing={withdraw.isWithdrawing}
         errorMessage={withdraw.errorMessage}
         onConfirm={withdraw.confirm}
