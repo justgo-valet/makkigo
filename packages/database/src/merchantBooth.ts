@@ -1,6 +1,8 @@
 import { Prisma } from "../generated/prisma/client";
-import { ACTIVE_VALET_SESSION_STATUSES } from "./valetSession";
+import { ACTIVE_VALET_SESSION_STATUSES, PARKED_VALET_SESSION_STATUSES } from "./valetSession";
 import type { ValetFeePolicy } from "./valetFee";
+
+export const MAX_BOOTH_PHOTOS = 5;
 
 export type LeaveBlocker = "PARKED_SESSION_ACTIVE" | "LAST_AGENT_WITH_ACTIVE_SESSION";
 
@@ -37,6 +39,18 @@ export const lockMerchantBooths = async (
   return rows.map(({ id }) => id);
 };
 
+export const hasActiveParkedSession = async (tx: Prisma.TransactionClient, staffId: number) => {
+  const session = await tx.valetSession.findFirst({
+    where: {
+      parkedById: staffId,
+      status: { in: [...PARKED_VALET_SESSION_STATUSES] },
+      booth: { agents: { some: { staffId, blockedAt: null } } },
+    },
+    select: { id: true },
+  });
+  return session !== null;
+};
+
 export const findLeaveBlocker = async (
   tx: Prisma.TransactionClient,
   staffId: number,
@@ -46,7 +60,7 @@ export const findLeaveBlocker = async (
     where: {
       merchantId,
       parkedById: staffId,
-      status: { in: ["PARKED", "PICKUP_REQUESTED", "PICKUP_PREPARING"] },
+      status: { in: [...PARKED_VALET_SESSION_STATUSES] },
     },
     select: { id: true },
   });
@@ -93,4 +107,51 @@ export const saveMerchantFeePolicy = async (
     },
     select: { id: true },
   });
+};
+
+export const addMerchantBoothPhoto = async (
+  tx: Prisma.TransactionClient,
+  merchantId: number,
+  path: string,
+) => {
+  const locked = await tx.$queryRaw<{ id: number }[]>`
+    SELECT id FROM merchants WHERE id = ${merchantId} AND deleted_at IS NULL FOR UPDATE`;
+  if (locked.length === 0) return { kind: "MERCHANT_NOT_FOUND" as const };
+  const boothId = await ensureMerchantBooth(tx, merchantId);
+  const existing = await tx.boothPhoto.findFirst({ where: { boothId, path }, select: { id: true } });
+  if (existing) return { kind: "COMPLETE" as const, id: existing.id };
+  const photos = await tx.boothPhoto.aggregate({ where: { boothId }, _count: true, _max: { sortOrder: true } });
+  if (photos._count >= MAX_BOOTH_PHOTOS) return { kind: "TOO_MANY_PHOTOS" as const };
+  const photo = await tx.boothPhoto.create({
+    data: { boothId, path, sortOrder: (photos._max.sortOrder ?? -1) + 1 },
+    select: { id: true },
+  });
+  return { kind: "COMPLETE" as const, id: photo.id };
+};
+
+export const reorderMerchantBoothPhotos = async (
+  tx: Prisma.TransactionClient,
+  merchantId: number,
+  photoIds: number[],
+) => {
+  const photos = await tx.boothPhoto.findMany({ where: { booth: { merchantId } }, select: { id: true } });
+  const current = new Set(photos.map(({ id }) => id));
+  if (photoIds.length !== current.size || new Set(photoIds).size !== photoIds.length) return false;
+  if (!photoIds.every((id) => current.has(id))) return false;
+  for (const [sortOrder, id] of photoIds.entries()) {
+    await tx.boothPhoto.update({ where: { id }, data: { sortOrder } });
+  }
+  return true;
+};
+
+export const deleteMerchantBoothPhoto = async (
+  client: Prisma.TransactionClient,
+  merchantId: number,
+  photoId: number,
+) => {
+  const where = { id: photoId, booth: { merchantId } };
+  const photo = await client.boothPhoto.findFirst({ where, select: { path: true } });
+  if (!photo) return null;
+  const { count } = await client.boothPhoto.deleteMany({ where });
+  return count === 0 ? null : { path: photo.path };
 };
