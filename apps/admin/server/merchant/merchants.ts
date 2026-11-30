@@ -150,10 +150,9 @@ const removeMerchantAgent = (merchantId: number, staffId: number) =>
     if (!boothId) return "NOT_FOUND" as const;
     const agent = await tx.boothAgent.findFirst({ where: { boothId, staffId, ...activeAgentWhere }, select: { id: true } });
     if (!agent) return "NOT_FOUND" as const;
-    const blocker = await findLeaveBlocker(tx, staffId, merchantId);
-    if (blocker) return blocker;
+    const warning = await findLeaveBlocker(tx, staffId, merchantId);
     await tx.boothAgent.update({ where: { id: agent.id }, data: { blockedAt: new Date() } });
-    return "OK" as const;
+    return { warning };
   });
 
 export {

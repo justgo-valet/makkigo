@@ -75,7 +75,6 @@ interface MerchantOption {
 
 export {
   MAX_BOOTH_PHOTOS,
-  MAX_FEE,
   MAX_MERCHANT_PHOTO_BYTES,
   MAX_MERCHANT_PHOTOS,
   boothPhotoCompleteBodySchema,

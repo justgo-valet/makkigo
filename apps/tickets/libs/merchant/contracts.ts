@@ -37,7 +37,6 @@ const boothPhotoOrderBodySchema = z
 export {
   MAX_BOOTH_PHOTO_BYTES,
   MAX_BOOTH_PHOTOS,
-  MAX_FEE,
   boothPhotoCompleteBodySchema,
   boothPhotoMimeTypes,
   boothPhotoOrderBodySchema,
