@@ -1,0 +1,22 @@
+model GuestParkedAlert {
+    id              Int                  @id @default(autoincrement())
+    merchantId      Int                  @map("merchant_id")
+    plateNumber     String               @map("plate_number")
+    phone           String?
+    documentVersion String               @map("document_version")
+    agreedAt        DateTime             @map("agreed_at") @db.Timestamptz(3)
+    expiresAt       DateTime             @map("expires_at") @db.Timestamptz(3)
+    valetSessionId  Int?                 @unique @map("valet_session_id")
+    sendClaimedAt   DateTime?            @map("send_claimed_at") @db.Timestamptz(3)
+    channel         NotificationChannel?
+    sendResult      String?              @map("send_result")
+    phonePurgedAt   DateTime?            @map("phone_purged_at") @db.Timestamptz(3)
+    createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+    merchant     Merchant      @relation(fields: [merchantId], references: [id])
+    valetSession ValetSession? @relation(fields: [valetSessionId], references: [id], onDelete: SetNull)
+
+    @@index([plateNumber, valetSessionId, expiresAt])
+    @@index([phonePurgedAt, createdAt])
+    @@map("guest_parked_alerts")
+}

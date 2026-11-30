@@ -46,6 +46,7 @@ enum NotificationType {
 enum NotificationChannel {
     PUSH
     ALIMTALK
+    SMS
 }
 
 enum StaffConsentType {
