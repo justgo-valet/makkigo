@@ -1,13 +1,13 @@
 import { apiClient } from "@/libs/common/api/apiClient";
 
-import { parseBoothValetSessionListResponse } from "../schemas/sessions";
+import { parseValetSessionListResponse } from "../schemas/sessions";
 
-import type { BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSessionListResponse } from "../schemas/sessions";
 
-const getValetSessions = async (signal?: AbortSignal): Promise<BoothValetSessionListResponse> => {
+const getValetSessions = async (signal?: AbortSignal): Promise<ValetSessionListResponse> => {
   const response = await apiClient.get("valet-sessions", { signal }).json<unknown>();
 
-  return parseBoothValetSessionListResponse(response);
+  return parseValetSessionListResponse(response);
 };
 
 export { getValetSessions };

@@ -50,16 +50,23 @@ const useMerchantRegisterForm = (merchantId: number, profile: StaffProfile) => {
     errorMessage: mutation.error ? getErrorMessage(mutation.error, REGISTER_ERROR_MESSAGE) : null,
     submit: () => {
       if (!canSubmit || !start || !end) return;
+      const bankAccount = {
+        bankName: bank.values.bankName.trim(),
+        accountNumber: bank.values.accountNumber.trim(),
+        accountHolder: bank.values.accountHolder.trim(),
+      };
+      const { bankAccount: saved } = profile;
+      const unchanged =
+        saved !== null &&
+        saved.bankName === bankAccount.bankName &&
+        saved.accountNumber === bankAccount.accountNumber &&
+        saved.accountHolder === bankAccount.accountHolder;
       mutation.mutate({
         merchantId,
         name: trimmedName,
         workStartTime: start,
         workEndTime: end,
-        bankAccount: {
-          bankName: bank.values.bankName.trim(),
-          accountNumber: bank.values.accountNumber.trim(),
-          accountHolder: bank.values.accountHolder.trim(),
-        },
+        ...(!unchanged && { bankAccount }),
       });
     },
   };

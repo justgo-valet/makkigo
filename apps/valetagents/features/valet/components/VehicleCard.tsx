@@ -8,9 +8,9 @@ import { useLayoutEffect, useRef } from "react";
 
 import { formatPlateNumber } from "../formatters";
 
-import type { BoothValetSession } from "../schemas/sessions";
+import type { ValetSession } from "../schemas/sessions";
 
-type VehicleStatus = BoothValetSession["status"];
+type VehicleStatus = ValetSession["status"];
 
 const STATUS_STYLES: Record<VehicleStatus, { title: string; className: string }> = {
   PICKUP_REQUESTED: { title: "출차 요청", className: "bg-(--pickup-blink)" },

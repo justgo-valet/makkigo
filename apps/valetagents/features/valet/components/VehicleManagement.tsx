@@ -19,11 +19,11 @@ import PlateConfirmSheet from "./PlateConfirmSheet";
 import VehicleBoard from "./VehicleBoard";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
-import type { BoothValetSession, BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSession, ValetSessionListResponse } from "../schemas/sessions";
 
 interface VehicleManagementProps {
   staffId: number;
-  initialData: BoothValetSessionListResponse;
+  initialData: ValetSessionListResponse;
   initialDataUpdatedAt: number;
   hasWorkTime: boolean;
   merchants: { id: number; name: string }[];
@@ -44,7 +44,7 @@ export default function VehicleManagement({
     initialDataUpdatedAt,
   });
   const pickupRequest = sessions.find(({ status }) => status === "PICKUP_REQUESTED");
-  const [parkTarget, setParkTarget] = useState<BoothValetSession | null>(null);
+  const [parkTarget, setParkTarget] = useState<ValetSession | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const parking = useParkValetSession({ staffId, onParked: () => setParkTarget(null) });
   const router = useRouter();
@@ -57,7 +57,7 @@ export default function VehicleManagement({
   });
 
   const notifications = useNotificationToggle({ staffId });
-  const [completeTarget, setCompleteTarget] = useState<BoothValetSession | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<ValetSession | null>(null);
   const completing = useCompletePickup({
     staffId,
     onCompleted: () => setCompleteTarget(null),
@@ -65,7 +65,7 @@ export default function VehicleManagement({
   const isEarlyPickup = completeTarget?.status === "PARKED";
   const closeComplete = () => !completing.isCompleting && setCompleteTarget(null);
 
-  const selectSession = (session: BoothValetSession) => {
+  const selectSession = (session: ValetSession) => {
     if (session.status === "ARRIVING") {
       parking.resetError();
       setParkTarget(session);

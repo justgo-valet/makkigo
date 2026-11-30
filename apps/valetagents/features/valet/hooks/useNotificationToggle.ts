@@ -7,7 +7,7 @@ import { useState } from "react";
 import { setNotifications } from "../apis/setNotifications";
 import { valetSessionsQueryKey } from "./useValetSessions";
 
-import type { BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSessionListResponse } from "../schemas/sessions";
 
 const TOGGLE_ERROR_MESSAGE = "알림 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.";
 
@@ -24,7 +24,7 @@ const useNotificationToggle = ({ staffId }: UseNotificationToggleOptions) => {
     networkMode: "always",
     onSuccess: async (_result, next) => {
       await queryClient.cancelQueries({ queryKey: valetSessionsQueryKey(staffId) });
-      queryClient.setQueryData<BoothValetSessionListResponse>(
+      queryClient.setQueryData<ValetSessionListResponse>(
         valetSessionsQueryKey(staffId),
         (data) => data && { ...data, notificationsEnabled: next },
       );

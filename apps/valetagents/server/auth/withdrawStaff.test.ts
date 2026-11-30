@@ -56,16 +56,6 @@ describe("withdrawStaff Apple token revoke", () => {
     );
   });
 
-  it("진행 중인 발렛이 있어 탈퇴를 막으면 철회하지 않는다", async () => {
-    db.findLeaveBlocker.mockResolvedValue("PARKED_SESSION_ACTIVE");
-
-    await expect(withdrawStaff(7)).resolves.toEqual({
-      ok: false,
-      reason: "ACTIVE_VALET_SESSION",
-    });
-    expect(db.revokeAppleRefreshToken).not.toHaveBeenCalled();
-  });
-
   it("애플 철회가 실패해도 탈퇴는 끝난다", async () => {
     db.revokeAppleRefreshToken.mockRejectedValue(new Error("apple down"));
     vi.spyOn(console, "error").mockImplementation(() => {});

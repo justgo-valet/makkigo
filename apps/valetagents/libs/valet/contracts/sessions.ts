@@ -7,7 +7,7 @@ const BOOTH_VALET_SESSION_STATUSES = [
   "PICKUP_PREPARING",
 ] as const;
 
-const boothValetSessionSchema = z.object({
+const valetSessionSchema = z.object({
   id: z.number().int().positive(),
   status: z.enum(BOOTH_VALET_SESSION_STATUSES),
   plateNumber: z.string(),
@@ -21,16 +21,16 @@ const boothValetSessionSchema = z.object({
   fee: z.number().int().nullable(),
 });
 
-const boothValetSessionListResponseSchema = z.object({
-  items: z.array(boothValetSessionSchema),
+const valetSessionListResponseSchema = z.object({
+  items: z.array(valetSessionSchema),
   completedCount: z.number().int().nonnegative(),
   notificationsEnabled: z.boolean(),
 });
 
 export {
   BOOTH_VALET_SESSION_STATUSES,
-  boothValetSessionListResponseSchema,
-  boothValetSessionSchema,
+  valetSessionListResponseSchema,
+  valetSessionSchema,
 };
-export type BoothValetSession = z.infer<typeof boothValetSessionSchema>;
-export type BoothValetSessionListResponse = z.infer<typeof boothValetSessionListResponseSchema>;
+export type ValetSession = z.infer<typeof valetSessionSchema>;
+export type ValetSessionListResponse = z.infer<typeof valetSessionListResponseSchema>;

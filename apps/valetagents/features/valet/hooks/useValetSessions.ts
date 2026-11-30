@@ -6,14 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import { getValetSessions } from "../apis/getValetSessions";
 
 import type { QueryKey } from "@tanstack/react-query";
-import type { BoothValetSession, BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSession, ValetSessionListResponse } from "../schemas/sessions";
 
 const VALET_SESSIONS_POLL_INTERVAL_MS = 5_000;
 const LIST_ERROR_MESSAGE = "차량 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 const valetSessionsQueryKey = (staffId: number) => ["staff", staffId, "valet-sessions"] as const;
 
-const useValetSessionsQuery = <T extends { items: BoothValetSession[] }>(
+const useValetSessionsQuery = <T extends { items: ValetSession[] }>(
   queryKey: QueryKey,
   queryFn: (signal: AbortSignal) => Promise<T>,
   initialData: T,
@@ -45,7 +45,7 @@ const useValetSessionsQuery = <T extends { items: BoothValetSession[] }>(
 
 interface UseValetSessionsOptions {
   staffId: number;
-  initialData: BoothValetSessionListResponse;
+  initialData: ValetSessionListResponse;
   initialDataUpdatedAt: number;
 }
 

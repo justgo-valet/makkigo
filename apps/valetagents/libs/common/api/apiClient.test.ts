@@ -43,20 +43,20 @@ describe("valet apiClient retry policy", () => {
     const calls = mockFetch(() => response(500));
 
     await expect(
-      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("booths/1"),
+      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("staff/me/work-time"),
     ).rejects.toThrow();
 
-    expect(calls).toEqual(["PUT /api/v1/booths/1"]);
+    expect(calls).toEqual(["PUT /api/v1/staff/me/work-time"]);
   });
 
   it("does not retry a PUT network error", async () => {
     const calls = mockFetch(() => Promise.reject(new TypeError("network unavailable")));
 
     await expect(
-      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("booths/1"),
+      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("staff/me/work-time"),
     ).rejects.toThrow("network unavailable");
 
-    expect(calls).toEqual(["PUT /api/v1/booths/1"]);
+    expect(calls).toEqual(["PUT /api/v1/staff/me/work-time"]);
   });
 
   it("does not retry a timed-out PUT", async () => {
@@ -68,13 +68,13 @@ describe("valet apiClient retry policy", () => {
         }),
     );
     const request = createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() })
-      .put("booths/1")
+      .put("staff/me/work-time")
       .catch((error: unknown) => error);
 
     await vi.advanceTimersByTimeAsync(10_001);
 
     await expect(request).resolves.toBeInstanceOf(Error);
-    expect(calls).toEqual(["PUT /api/v1/booths/1"]);
+    expect(calls).toEqual(["PUT /api/v1/staff/me/work-time"]);
   });
 
   it("replays a PUT exactly once after a successful refresh", async () => {
@@ -87,9 +87,9 @@ describe("valet apiClient retry policy", () => {
       return refreshed ? response(204) : response(401);
     });
 
-    await createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("booths/1");
+    await createValetApiClient({ baseUrl: BASE_URL, onAuthExpired: vi.fn() }).put("staff/me/work-time");
 
-    expect(countCalls(calls, "PUT /api/v1/booths/1")).toBe(2);
+    expect(countCalls(calls, "PUT /api/v1/staff/me/work-time")).toBe(2);
     expect(countCalls(calls, "POST /api/v1/auth/refresh")).toBe(1);
   });
 
@@ -100,10 +100,10 @@ describe("valet apiClient retry policy", () => {
     );
 
     await expect(
-      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired }).put("booths/1"),
+      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired }).put("staff/me/work-time"),
     ).rejects.toThrow();
 
-    expect(countCalls(calls, "PUT /api/v1/booths/1")).toBe(1);
+    expect(countCalls(calls, "PUT /api/v1/staff/me/work-time")).toBe(1);
     expect(countCalls(calls, "POST /api/v1/auth/refresh")).toBe(1);
     expect(onAuthExpired).toHaveBeenCalledTimes(1);
   });
@@ -115,10 +115,10 @@ describe("valet apiClient retry policy", () => {
     );
 
     await expect(
-      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired }).put("booths/1"),
+      createValetApiClient({ baseUrl: BASE_URL, onAuthExpired }).put("staff/me/work-time"),
     ).rejects.toThrow();
 
-    expect(countCalls(calls, "PUT /api/v1/booths/1")).toBe(2);
+    expect(countCalls(calls, "PUT /api/v1/staff/me/work-time")).toBe(2);
     expect(countCalls(calls, "POST /api/v1/auth/refresh")).toBe(1);
     expect(onAuthExpired).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +136,7 @@ describe("valet apiClient default session expiry", () => {
     mockFetch(() => response(401));
     session.cleanupQuery.mockResolvedValue(undefined);
 
-    await expect(createValetApiClient({ baseUrl: BASE_URL }).get("booths/1")).rejects.toThrow();
+    await expect(createValetApiClient({ baseUrl: BASE_URL }).get("staff/me/merchants")).rejects.toThrow();
     await vi.waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     return replace;
   };

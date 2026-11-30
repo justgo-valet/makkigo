@@ -6,17 +6,17 @@ import { formatPlateNumber, formatSessionLabel, formatWon } from "../formatters"
 
 import { VehicleCardContent, vehicleCardClass } from "./VehicleCard";
 
-import type { BoothValetSession } from "../schemas/sessions";
+import type { ValetSession } from "../schemas/sessions";
 
 const FOCUS_CLASS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 interface VehicleBoardProps {
-  sessions: BoothValetSession[];
+  sessions: ValetSession[];
   completedCount: number;
   updatedAt: number;
   errorMessage: string | null;
-  onSelectSession?: (session: BoothValetSession) => void;
+  onSelectSession?: (session: ValetSession) => void;
 }
 
 export default function VehicleBoard({
@@ -27,7 +27,7 @@ export default function VehicleBoard({
   onSelectSession,
 }: Readonly<VehicleBoardProps>) {
   const pickupRequest = sessions.find(({ status }) => status === "PICKUP_REQUESTED");
-  const countOf = (...statuses: BoothValetSession["status"][]) =>
+  const countOf = (...statuses: ValetSession["status"][]) =>
     sessions.filter(({ status }) => statuses.includes(status)).length;
   const legend = [
     { label: "출차 요청", count: countOf("PICKUP_REQUESTED", "PICKUP_PREPARING"), dot: "bg-(--pickup-blink)" },
