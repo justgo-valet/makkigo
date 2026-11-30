@@ -48,7 +48,7 @@ export default function PickupRequestSheets({ flow }: Readonly<PickupRequestShee
           <ValetFeeBreakdown fee={flow.fee} />
         ) : (
           <p className="rounded-xl bg-(--surface-color) px-4 py-4 text-sm break-keep text-(--tertiary-color)">
-            이 부스는 요금 기준표가 없어 요원님이 요금을 안내해요.
+            이 업체는 요금 기준표가 없어 요원님이 요금을 안내해요.
           </p>
         )}
       </ValetSheet>
