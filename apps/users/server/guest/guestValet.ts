@@ -1,6 +1,6 @@
 import "server-only";
 import { ticketDesignSchema } from "@makkigo/ticket-design";
-import { ACTIVE_VALET_SESSION_STATUSES, findLatestTicketVersionId, prisma } from "database";
+import { findLatestTicketVersionId, guestSessionWhere, prisma } from "database";
 
 import { findSessionView } from "@/server/valet/getCurrentSession";
 import { requestPickupWhere } from "@/server/valet/requestPickup";
@@ -10,7 +10,6 @@ import type {
   GuestPickupRequest,
   GuestSessionResponse,
 } from "@/libs/guest/contracts/guest";
-import type { Prisma } from "database";
 
 const GUEST_CONSENT_TYPES = ["TERMS_OF_SERVICE", "PRIVACY_THIRD_PARTY"] as const;
 
@@ -23,18 +22,6 @@ const findGuestMerchant = (merchantId: number) =>
     },
     select: { id: true, name: true },
   });
-
-const guestSessionWhere = (
-  merchantId: number,
-  plateNumber: string,
-): Prisma.ValetSessionWhereInput => ({
-  plateNumber,
-  status: { in: [...ACTIVE_VALET_SESSION_STATUSES] },
-  OR: [
-    { merchantId },
-    { booth: { deletedAt: null, merchants: { some: { merchantId, status: "APPROVED" } } } },
-  ],
-});
 
 const findTicketDesign = async (ticketVersionId: number | null) => {
   if (ticketVersionId === null) return null;
