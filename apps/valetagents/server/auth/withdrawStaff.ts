@@ -1,5 +1,5 @@
 import "server-only";
-import { ACTIVE_VALET_SESSION_STATUSES, prisma } from "database";
+import { findLeaveBlocker, lockMerchantBooths, prisma } from "database";
 
 import { revokeAppleTokens } from "@/server/auth/revokeAppleTokens";
 
@@ -18,33 +18,19 @@ const withdrawStaff = async (staffId: number): Promise<WithdrawStaffResult> => {
 
   try {
     await prisma.$transaction(async (tx) => {
-      const booths = await tx.booth.findMany({
-        where: { creatorId: staffId, deletedAt: null },
-        select: { id: true },
+      const memberships = await tx.boothAgent.findMany({
+        where: { staffId },
+        select: { booth: { select: { merchantId: true } } },
       });
-      const boothIds = booths.map(({ id }) => id);
+      const merchantIds = memberships.flatMap(({ booth }) => (booth.merchantId ? [booth.merchantId] : []));
+      await lockMerchantBooths(tx, merchantIds, "UPDATE");
 
-      await tx.booth.updateMany({
-        where: { id: { in: boothIds }, deletedAt: null },
-        data: { deletedAt: now },
-      });
+      for (const merchantId of merchantIds) {
+        if (await findLeaveBlocker(tx, staffId, merchantId)) throw new ActiveValetSessionError();
+      }
 
-      const activeSession = await tx.valetSession.findFirst({
-        where: {
-          status: { in: [...ACTIVE_VALET_SESSION_STATUSES] },
-          OR: [
-            { boothId: { in: boothIds } },
-            {
-              boothId: null,
-              merchant: { booths: { some: { boothId: { in: boothIds }, status: "APPROVED" } } },
-            },
-          ],
-        },
-        select: { id: true },
-      });
-
-      if (activeSession) throw new ActiveValetSessionError();
-
+      await tx.boothAgent.deleteMany({ where: { staffId } });
+      await tx.staffBankAccount.deleteMany({ where: { staffId } });
       await tx.staffSocialAccount.deleteMany({ where: { staffId } });
       await tx.staffLoginCode.deleteMany({ where: { staffId } });
       await tx.pushDevice.deleteMany({ where: { staffId } });

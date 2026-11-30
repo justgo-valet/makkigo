@@ -2,14 +2,13 @@ import "server-only";
 
 import { calculateValetFee, findFeePolicy, prisma } from "database";
 
-import { getBoothAgentFailure } from "@/server/booth/boothAgent";
+import { myBoothWhere } from "@/server/merchant/myMerchants";
 
 import type { PickupCompletedNotice } from "./notifyPickupCompleted";
-import type { BoothAgentFailure } from "@/server/booth/boothAgent";
 
 type CompletePickupResult =
   | { ok: true; notice: PickupCompletedNotice | null }
-  | { ok: false; reason: BoothAgentFailure | "SESSION_NOT_FOUND" | "NOT_COMPLETABLE" };
+  | { ok: false; reason: "SESSION_NOT_FOUND" | "NOT_COMPLETABLE" };
 
 const COMPLETABLE_STATUSES = ["PARKED", "PICKUP_REQUESTED", "PICKUP_PREPARING"] as const;
 
@@ -20,16 +19,13 @@ const feeUntil = async (boothId: number, parkedAt: Date | null, now: Date) => {
 
 const completePickup = async (
   staffId: number,
-  boothId: number,
   valetSessionId: number,
   now = new Date(),
 ): Promise<CompletePickupResult> => {
-  const failure = await getBoothAgentFailure(staffId, boothId);
-  if (failure) return { ok: false, reason: failure };
-
   const session = await prisma.valetSession.findFirst({
-    where: { id: valetSessionId, boothId },
+    where: { id: valetSessionId, booth: myBoothWhere(staffId) },
     select: {
+      boothId: true,
       status: true,
       plateNumber: true,
       parkedAt: true,
@@ -38,7 +34,8 @@ const completePickup = async (
     },
   });
 
-  if (!session) return { ok: false, reason: "SESSION_NOT_FOUND" };
+  const boothId = session?.boothId;
+  if (!session || !boothId) return { ok: false, reason: "SESSION_NOT_FOUND" };
   if (!COMPLETABLE_STATUSES.some((status) => status === session.status)) {
     return { ok: false, reason: "NOT_COMPLETABLE" };
   }

@@ -1,0 +1,89 @@
+import "server-only";
+
+import { ensureMerchantBooth, Prisma, prisma } from "database";
+
+import { parseWorkTime } from "@/server/staff/workTime";
+
+import type { RegisterMerchantBody } from "@/libs/merchant/contracts/merchants";
+
+type RegisterMerchantFailure =
+  | "AUTH_REQUIRED"
+  | "VALET_AGENT_REQUIRED"
+  | "MERCHANT_NOT_FOUND"
+  | "BANK_ACCOUNT_REQUIRED"
+  | "MERCHANT_BLOCKED"
+  | "ALREADY_REGISTERED";
+
+type RegisterMerchantResult = { ok: true } | { ok: false; reason: RegisterMerchantFailure };
+
+class RegisterMerchantError extends Error {
+  constructor(readonly reason: RegisterMerchantFailure) {
+    super(reason);
+  }
+}
+
+const registerMerchant = async (
+  staffId: number,
+  { merchantId, name, workStartTime, workEndTime, bankAccount }: RegisterMerchantBody,
+  now = new Date(),
+): Promise<RegisterMerchantResult> => {
+  try {
+    await prisma.$transaction(async (tx) => {
+      const staff = await tx.staff.findFirst({
+        where: { id: staffId, deletedAt: null },
+        select: { role: true, bankAccounts: { select: { id: true }, take: 1 } },
+      });
+      if (!staff) throw new RegisterMerchantError("AUTH_REQUIRED");
+      if (staff.role !== "VALET_AGENT") throw new RegisterMerchantError("VALET_AGENT_REQUIRED");
+
+      const merchant = await tx.merchant.findFirst({
+        where: { id: merchantId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!merchant) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
+      if (!bankAccount && staff.bankAccounts.length === 0) {
+        throw new RegisterMerchantError("BANK_ACCOUNT_REQUIRED");
+      }
+
+      const boothId = await ensureMerchantBooth(tx, merchantId);
+      const existing = await tx.boothAgent.findUnique({
+        where: { boothId_staffId: { boothId, staffId } },
+        select: { blockedAt: true },
+      });
+      if (existing?.blockedAt) throw new RegisterMerchantError("MERCHANT_BLOCKED");
+      if (existing) throw new RegisterMerchantError("ALREADY_REGISTERED");
+
+      await tx.boothAgent.create({ data: { boothId, staffId }, select: { id: true } });
+      await tx.staff.update({
+        where: { id: staffId },
+        data: {
+          ...(name && { name }),
+          ...(workStartTime &&
+            workEndTime && {
+              workStartTime: parseWorkTime(workStartTime),
+              workEndTime: parseWorkTime(workEndTime),
+              notificationsUpdatedAt: now,
+            }),
+        },
+        select: { id: true },
+      });
+      if (bankAccount) {
+        await tx.staffBankAccount.create({
+          data: { staffId, ...bankAccount, effectiveFrom: now },
+          select: { id: true },
+        });
+      }
+    });
+  } catch (error) {
+    if (error instanceof RegisterMerchantError) return { ok: false, reason: error.reason };
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false, reason: "ALREADY_REGISTERED" };
+    }
+    throw error;
+  }
+
+  return { ok: true };
+};
+
+export { registerMerchant };
+export type { RegisterMerchantFailure };

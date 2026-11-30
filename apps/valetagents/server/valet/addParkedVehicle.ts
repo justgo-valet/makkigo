@@ -8,43 +8,30 @@ import {
   prisma,
 } from "database";
 
-import { getBoothAgentFailure } from "@/server/booth/boothAgent";
-import { contractedMerchantWhere } from "@/server/booth/listContractedMerchants";
-
+import { listMyMemberships } from "@/server/merchant/myMerchants";
 
 import type { ParkedNotice } from "./notifyParked";
-import type { BoothAgentFailure } from "@/server/booth/boothAgent";
 
 type AddParkedVehicleResult =
   | { ok: true; valetSessionId: number; notice: ParkedNotice | null }
-  | { ok: false; reason: BoothAgentFailure | "ACTIVE_SESSION_EXISTS" | "MERCHANT_NOT_CONTRACTED" };
+  | { ok: false; reason: "MERCHANT_REQUIRED" | "MERCHANT_NOT_REGISTERED" | "ACTIVE_SESSION_EXISTS" };
 
 const addParkedVehicle = async (
   staffId: number,
-  boothId: number,
   plateNumber: string,
-  merchantId?: number | null,
+  merchantId?: number,
   now = new Date(),
 ): Promise<AddParkedVehicleResult> => {
-  const failure = await getBoothAgentFailure(staffId, boothId);
-  if (failure) return { ok: false, reason: failure };
+  const memberships = await listMyMemberships(staffId);
+  if (merchantId === undefined && memberships.length > 1) return { ok: false, reason: "MERCHANT_REQUIRED" };
+  const membership =
+    merchantId === undefined
+      ? memberships[0]
+      : memberships.find(({ merchant }) => merchant.id === merchantId);
+  if (!membership) return { ok: false, reason: "MERCHANT_NOT_REGISTERED" };
 
-  const contracts =
-    merchantId === null
-      ? []
-      : await prisma.boothMerchant.findMany({
-          where: {
-            ...contractedMerchantWhere(boothId),
-            ...(merchantId === undefined ? {} : { merchantId }),
-          },
-          select: { merchant: { select: { id: true, name: true } } },
-          take: 2,
-        });
-  if (typeof merchantId === "number" && contracts.length === 0) {
-    return { ok: false, reason: "MERCHANT_NOT_CONTRACTED" };
-  }
-  const merchant = contracts.length === 1 ? contracts[0].merchant : null;
-  const ticketVersionId = merchant ? await findLatestTicketVersionId(prisma, merchant.id) : null;
+  const { boothId, merchant } = membership;
+  const ticketVersionId = await findLatestTicketVersionId(prisma, merchant.id);
 
   const added = await prisma.$transaction(async (tx) => {
     await lockPlateNumber(tx, plateNumber);
@@ -65,10 +52,10 @@ const addParkedVehicle = async (
         plateNumber,
         vehicleId: vehicle?.id,
         userId: vehicle?.userId,
-        merchantId: merchant?.id,
+        merchantId: merchant.id,
         boothId,
         ticketVersionId,
-        ticketNumber: merchant ? await nextTicketNumber(tx, merchant.id, now) : null,
+        ticketNumber: await nextTicketNumber(tx, merchant.id, now),
         parkedAt: now,
         parkedById: staffId,
       },
@@ -88,7 +75,7 @@ const addParkedVehicle = async (
           userId: added.userId,
           valetSessionId: added.valetSessionId,
           plateNumber,
-          merchantName: merchant?.name ?? null,
+          merchantName: merchant.name,
         }
       : null,
   };

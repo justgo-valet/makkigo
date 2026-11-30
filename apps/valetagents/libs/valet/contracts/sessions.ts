@@ -12,6 +12,7 @@ const boothValetSessionSchema = z.object({
   status: z.enum(BOOTH_VALET_SESSION_STATUSES),
   plateNumber: z.string(),
   ticketNumber: z.number().int().positive().nullable(),
+  merchantName: z.string().nullable(),
   carImageUrl: z.string().url(),
   expectedArrivalAt: z.string().datetime().nullable(),
   arrivalDelayMinutes: z.number().int().positive().nullable(),

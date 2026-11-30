@@ -1,21 +1,13 @@
 import { z } from "zod";
 
-import { requestSummarySchema } from "@/libs/booth/contracts/agent-request";
-
 const staffRoleSchema = z.enum(["VALET_AGENT"]);
-const onboardingStateSchema = z.enum([
-  "ROLE_REQUIRED",
-  "BOOTH_REQUIRED",
-  "AWAITING_APPROVAL",
-  "COMPLETE",
-]);
+const onboardingStateSchema = z.enum(["ROLE_REQUIRED", "MERCHANT_REQUIRED", "COMPLETE"]);
 
 const onboardingStatusResponseSchema = z.object({
   role: staffRoleSchema.nullable(),
   state: onboardingStateSchema,
   nextPath: z.enum(["/onboarding", "/"]),
   name: z.string().nullable(),
-  requests: z.array(requestSummarySchema),
 });
 
 export { onboardingStateSchema, onboardingStatusResponseSchema, staffRoleSchema };

@@ -1,4 +1,4 @@
-import { syncAgentNotifications } from "@/server/booth/syncAgentNotifications";
+import { syncAgentNotifications } from "@/server/staff/syncAgentNotifications";
 import { apiError, privateJson } from "@/server/common/apiResponse";
 import { hasInternalToken } from "@/server/common/internalToken";
 

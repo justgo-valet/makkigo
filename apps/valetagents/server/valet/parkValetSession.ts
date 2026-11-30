@@ -2,39 +2,31 @@ import "server-only";
 
 import { findLatestTicketVersionId, nextTicketNumber, prisma } from "database";
 
-import { getBoothAgentFailure } from "@/server/booth/boothAgent";
-
+import { myMerchantWhere } from "@/server/merchant/myMerchants";
 
 import type { ParkedNotice } from "./notifyParked";
-import type { BoothAgentFailure } from "@/server/booth/boothAgent";
 
 type ParkValetSessionResult =
   | { ok: true; notice: ParkedNotice | null }
-  | { ok: false; reason: BoothAgentFailure | "SESSION_NOT_FOUND" | "NOT_PARKABLE" };
+  | { ok: false; reason: "SESSION_NOT_FOUND" | "NOT_PARKABLE" };
 
 const parkValetSession = async (
   staffId: number,
-  boothId: number,
   valetSessionId: number,
   now = new Date(),
 ): Promise<ParkValetSessionResult> => {
-  const failure = await getBoothAgentFailure(staffId, boothId);
-  if (failure) return { ok: false, reason: failure };
-
   const session = await prisma.valetSession.findFirst({
-    where: {
-      id: valetSessionId,
-      merchant: { booths: { some: { boothId, status: "APPROVED" } } },
-    },
+    where: { id: valetSessionId, merchant: myMerchantWhere(staffId) },
     select: {
       status: true,
       plateNumber: true,
       user: { select: { id: true, deletedAt: true } },
-      merchant: { select: { id: true, name: true } },
+      merchant: { select: { id: true, name: true, booth: { select: { id: true } } } },
     },
   });
 
-  if (!session?.merchant) return { ok: false, reason: "SESSION_NOT_FOUND" };
+  const boothId = session?.merchant?.booth?.id;
+  if (!session?.merchant || !boothId) return { ok: false, reason: "SESSION_NOT_FOUND" };
   if (session.status !== "ARRIVING") return { ok: false, reason: "NOT_PARKABLE" };
 
   const merchantId = session.merchant.id;
