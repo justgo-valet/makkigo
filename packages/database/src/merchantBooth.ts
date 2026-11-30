@@ -41,7 +41,11 @@ export const lockMerchantBooths = async (
 
 export const hasActiveParkedSession = async (tx: Prisma.TransactionClient, staffId: number) => {
   const session = await tx.valetSession.findFirst({
-    where: { parkedById: staffId, status: { in: [...PARKED_VALET_SESSION_STATUSES] } },
+    where: {
+      parkedById: staffId,
+      status: { in: [...PARKED_VALET_SESSION_STATUSES] },
+      booth: { agents: { some: { staffId, blockedAt: null } } },
+    },
     select: { id: true },
   });
   return session !== null;
