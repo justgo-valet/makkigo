@@ -23,6 +23,7 @@ model Merchant {
     ticketImageUploads TicketImageUpload[]
     accountRequests    MerchantAccountRequest[]
     ticketCounters     MerchantTicketCounter[]
+    guestParkedAlerts  GuestParkedAlert[]
     importTarget       MerchantImportTarget? @relation(fields: [importTargetId], references: [id], onDelete: SetNull)
 
     @@index([name])
