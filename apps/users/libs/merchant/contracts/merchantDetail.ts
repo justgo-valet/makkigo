@@ -17,14 +17,13 @@ const merchantDetailSchema = z.object({
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
   photoUrls: z.array(z.string()),
-  booths: z.array(
-    z.object({
-      id: z.number().int(),
-      name: z.string(),
+  available: z.boolean(),
+  booth: z
+    .object({
       photoUrls: z.array(z.string()),
-      feePolicy: feePolicySchema,
-    }),
-  ),
+      feePolicy: feePolicySchema.nullable(),
+    })
+    .nullable(),
 });
 
 type FeePolicy = z.infer<typeof feePolicySchema>;

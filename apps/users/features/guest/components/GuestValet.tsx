@@ -222,6 +222,7 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
           fee={guest.fee}
           isFeeExpanded={guest.isFeeExpanded}
           accountLabel={guest.bankTransfer.accountLabel}
+          isAccountUnavailable={guest.isAccountUnavailable}
           transfer={guest.bankTransfer}
           onToggleFee={guest.toggleFee}
         />
