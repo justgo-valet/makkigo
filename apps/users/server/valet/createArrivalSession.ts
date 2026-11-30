@@ -25,7 +25,7 @@ const findArrivalRecipientIds = async (tx: Prisma.TransactionClient, merchantId:
   const agents = await tx.boothAgent.findMany({
     where: {
       ...activeAgentWhere,
-      staff: { deletedAt: null, notificationsEnabled: true },
+      staff: { ...activeAgentWhere.staff, notificationsEnabled: true },
       booth: { merchantId },
     },
     select: { staffId: true },

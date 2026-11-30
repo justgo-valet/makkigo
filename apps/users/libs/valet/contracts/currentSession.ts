@@ -41,6 +41,7 @@ const currentSessionSchema = z.object({
   actualFee: z.number().int().nullable(),
   expectedPickupAt: z.iso.datetime().nullable(),
   bankAccount: bankAccountSchema.nullable(),
+  bankAccountUnavailable: z.boolean(),
 });
 
 const currentSessionResponseSchema = z.object({

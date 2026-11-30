@@ -100,4 +100,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("pickup bank account", () => {
       bankAccount: { bankName: "테스트은행", accountNumber: "123-456", accountHolder: "주차 요원" },
     });
   });
+
+  it("hides the account after the parking agent is blocked", async () => {
+    await prisma.boothAgent.updateMany({
+      where: { staffId: staffIds[0] },
+      data: { blockedAt: NOW },
+    });
+
+    await expect(getCurrentSession(userId, NOW)).resolves.toMatchObject({
+      bankAccount: null,
+      bankAccountUnavailable: true,
+    });
+  });
 });

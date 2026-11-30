@@ -1,6 +1,7 @@
 import "server-only";
 import {
   ACTIVE_VALET_SESSION_STATUSES,
+  activeAgentWhere,
   calculateValetFee,
   findFeePolicy,
   findStaffBankAccount,
@@ -63,7 +64,7 @@ const findSessionView = async (
   const feeBaseTime = status === "PARKED" ? now : session.pickupRequestedAt;
   const needsFee = boothId !== null && parkedAt !== null && feeBaseTime !== null;
 
-  const [feePolicy, waitingPickupCount, bankAccount] = await Promise.all([
+  const [feePolicy, waitingPickupCount, staffBankAccount, parkerActiveCount] = await Promise.all([
     needsFee ? findFeePolicy(prisma, boothId, feeBaseTime) : null,
     boothId === null
       ? null
@@ -71,7 +72,11 @@ const findSessionView = async (
     parkedById !== null && isPickupStatus(status)
       ? findStaffBankAccount(prisma, parkedById, now)
       : null,
+    parkedById !== null && boothId !== null && isPickupStatus(status)
+      ? prisma.boothAgent.count({ where: { ...activeAgentWhere, staffId: parkedById, boothId } })
+      : null,
   ]);
+  const isParkerActive = parkerActiveCount !== null && parkerActiveCount > 0;
 
   const calculatedFee =
     feePolicy && parkedAt && feeBaseTime
@@ -98,7 +103,8 @@ const findSessionView = async (
     fee,
     actualFee: session.actualFee,
     expectedPickupAt: toIso(session.expectedPickupAt),
-    bankAccount,
+    bankAccount: isParkerActive ? staffBankAccount : null,
+    bankAccountUnavailable: parkerActiveCount !== null && !isParkerActive,
   };
 };
 

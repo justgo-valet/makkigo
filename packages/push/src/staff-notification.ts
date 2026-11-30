@@ -18,7 +18,7 @@ const findPushTargets = (notificationIds: number[]) =>
       staff: {
         deletedAt: null,
         notificationsEnabled: true,
-        boothMemberships: { some: { blockedAt: null } },
+        boothMemberships: { some: { blockedAt: null, booth: { merchant: { deletedAt: null } } } },
       },
     },
     select: {

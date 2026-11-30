@@ -23,6 +23,7 @@ interface HomeSnapshot {
   actualFee: number | null;
   expectedExitAt: number | null;
   bankAccount: BankTransferAccount | null;
+  bankAccountUnavailable: boolean;
 }
 
 const HOME_STATUS_BY_SESSION_STATUS: Record<CurrentSessionStatus, HomeStatus> = {
@@ -48,6 +49,7 @@ const getBeforeSessionSnapshot = (merchantName: string | null): HomeSnapshot => 
   actualFee: null,
   expectedExitAt: null,
   bankAccount: null,
+  bankAccountUnavailable: false,
 });
 
 const toHomeSnapshot = (session: CurrentSession): HomeSnapshot => ({
@@ -67,6 +69,7 @@ const toHomeSnapshot = (session: CurrentSession): HomeSnapshot => ({
     bankName: session.bankAccount.bankName,
     accountNumber: session.bankAccount.accountNumber,
   },
+  bankAccountUnavailable: session.bankAccountUnavailable,
 });
 
 export { getBeforeSessionSnapshot, toHomeSnapshot };

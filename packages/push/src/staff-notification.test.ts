@@ -43,7 +43,7 @@ describe("pushStaffNotifications", () => {
       staff: {
         deletedAt: null,
         notificationsEnabled: true,
-        boothMemberships: { some: { blockedAt: null } },
+        boothMemberships: { some: { blockedAt: null, booth: { merchant: { deletedAt: null } } } },
       },
     });
     expect(sendPushToTokens).toHaveBeenCalledWith(["a", "b", "c"], {

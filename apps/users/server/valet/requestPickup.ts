@@ -77,7 +77,7 @@ const requestPickupWhere = (
       where: {
         ...activeAgentWhere,
         boothId,
-        staff: { deletedAt: null, notificationsEnabled: true },
+        staff: { ...activeAgentWhere.staff, notificationsEnabled: true },
       },
       select: { staffId: true },
     });

@@ -63,6 +63,7 @@ export default function PickupRequestSheets({ flow }: Readonly<PickupRequestShee
           fee={flow.fee}
           isFeeExpanded={flow.isFeeExpanded}
           accountLabel={flow.accountLabel}
+          isAccountUnavailable={flow.isAccountUnavailable}
           transfer={flow.bankTransfer}
           onToggleFee={flow.toggleFee}
         />
