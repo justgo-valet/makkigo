@@ -54,7 +54,7 @@
 | `/makkigo/prod/users/PUBLIC_URL` | `https://app.makkigo.com` |
 | `/makkigo/prod/users/IMAGE_BASE_URL` | `https://d2lnojrmgxqgrc.cloudfront.net` (이미지 CDN, 비밀값 아님) |
 | `/makkigo/prod/users/FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 키 JSON 을 **한 줄로** (`jq -c . <키 파일>.json`), SecureString. 앱 푸시 발송용 |
-| `/makkigo/prod/users/KAKAO_MAP_APP_KEY` | 카카오맵 JavaScript 키 (업체 상세 지도). 요원 앱과 같은 키를 써도 됨. 카카오 콘솔에 `https://app.makkigo.com` 등록 필요. 없으면 지도 대신 안내 문구가 뜸 |
+| `/makkigo/prod/users/KAKAO_MAP_APP_KEY` | 카카오맵 JavaScript 키 (업체 상세 지도). 카카오 콘솔에 `https://app.makkigo.com` 등록 필요. 없으면 지도 대신 안내 문구가 뜸 |
 | `/makkigo/prod/users/USERS_INTERNAL_JOB_TOKEN` | 정기 작업 컨테이너(`users-jobs`)가 고객 앱 내부 API 를 부를 때 쓰는 임의 값 (`openssl rand -hex 32`, 32바이트 이상), SecureString. 없으면 정기 작업이 아무것도 하지 않음 |
 | `/makkigo/prod/users/KAKAO_REST_API_KEY` | 소셜 로그인 값은 → [auth.md](auth.md#환경변수). 같은 키로 카카오모빌리티 길찾기 · 카카오 로컬(주소 검색)도 호출 |
 | `/makkigo/prod/users/KAKAO_CLIENT_SECRET` | Client Secret 을 안 쓰면 만들지 않음 |
@@ -70,7 +70,7 @@
 | `/makkigo/prod/valetagents/APP_CALLBACK_URL` | Flutter 요원 앱 복귀 주소 (`com.makkigo.valetagent://auth`) |
 | `/makkigo/prod/valetagents/AUTH_COOKIE_DOMAIN` | `.makkigo.com` (콜백 CSRF 쿠키를 두 서브도메인에 공유) |
 | `/makkigo/prod/valetagents/` 소셜 5개 | 고객 앱과 같은 이름 (`KAKAO_REST_API_KEY` … `APPLE_SERVICES_ID`) |
-| `/makkigo/prod/valetagents/KAKAO_MAP_APP_KEY` | 카카오맵 JavaScript 키 (부스 위치 지도). 브라우저에 보이는 값이지만 다른 값과 같이 런타임에 읽음. 카카오 콘솔에 `https://valet.makkigo.com` 등록 · 카카오맵 사용 설정 필요. 없으면 지도 대신 안내 문구가 뜸 |
+| `/makkigo/prod/valetagents/KAKAO_MAP_APP_KEY` | **더 이상 읽지 않음** (2026-11-30, 부스 지도 화면을 지움 — [#347](https://github.com/justgo-valet/makkigo/pull/347)). SSM 에 남아 있으면 지우는 것은 운영 작업 |
 | `/makkigo/prod/valetagents/AWS_REGION` | `ap-northeast-2` |
 | `/makkigo/prod/valetagents/S3_IMAGE_BUCKET` | 비공개 이미지 버킷 이름 |
 | `/makkigo/prod/valetagents/IMAGE_BASE_URL` | CloudFront 공개 기준 URL. 브라우저 빌드 변수가 아니라 서버 런타임 값 |
