@@ -59,7 +59,7 @@ export default async function BoothsPage({ searchParams }: Readonly<{
                   </Link>
                 </TableCell>
                 <TableCell className="max-w-72 truncate">{booth.address}</TableCell>
-                <TableCell>{booth.creator.name ?? "-"}</TableCell>
+                <TableCell>{booth.creator?.name ?? "-"}</TableCell>
                 <TableCell className="text-right tabular-nums">{booth._count.agents}</TableCell>
                 <TableCell className="text-right tabular-nums">{booth.approvedMerchants}</TableCell>
                 <TableCell className="text-right tabular-nums">{booth.pendingMerchants}</TableCell>

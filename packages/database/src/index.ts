@@ -19,6 +19,16 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export { ACTIVE_VALET_SESSION_STATUSES, lockPlateNumber } from "./valetSession";
+export {
+  activeAgentWhere,
+  ensureMerchantBooth,
+  findLeaveBlocker,
+  findStaffBankAccount,
+  lockMerchantBooths,
+  saveMerchantFeePolicy,
+  usableMerchantWhere,
+} from "./merchantBooth";
+export type { LeaveBlocker } from "./merchantBooth";
 export { nextTicketNumber } from "./ticketNumber";
 export { findLatestTicketVersionId } from "./ticketVersion";
 export { calculateValetFee, findFeePolicy } from "./valetFee";
