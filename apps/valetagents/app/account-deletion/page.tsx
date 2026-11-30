@@ -11,12 +11,8 @@ const DATA_HANDLING = [
     handling: "탈퇴 즉시 삭제. Apple 로 가입했다면 Apple 에도 연결 해제를 요청",
   },
   {
-    data: "직접 만든 부스, 관리하는 업체",
-    handling: "탈퇴할 때 함께 닫혀 고객과 다른 요원에게 더 이상 보이지 않음",
-  },
-  {
-    data: "사업장 정보(이름 · 주소 · 사진), 요금 정보, 입금 계좌",
-    handling: "탈퇴 후 5년 보관 뒤 삭제 (문의 · 분쟁 대응)",
+    data: "등록한 업체, 입금 계좌",
+    handling: "탈퇴 즉시 삭제",
   },
   {
     data: "활동 기록(소속, 근무 시간, 처리 내역)",
@@ -43,8 +39,8 @@ export default function AccountDeletionPage() {
         </li>
       </ol>
       <p className="my-1.5">
-        직접 만든 부스나 관리하는 업체에 진행 중인 발렛(도착 예정 · 주차 · 출차 요청 · 출차
-        준비)이 있으면 모든 차가 출차된 뒤에 탈퇴할 수 있습니다.
+        내가 주차한 차가 아직 출차되지 않았거나, 혼자 등록된 업체에 진행 중인 발렛(도착 예정 ·
+        주차 · 출차 요청 · 출차 준비)이 있으면 그 차가 출차된 뒤에 탈퇴할 수 있습니다.
       </p>
 
       <h2 className={SECTION_TITLE_CLASS}>앱을 쓸 수 없을 때</h2>
@@ -55,7 +51,7 @@ export default function AccountDeletionPage() {
       <ul className="list-disc pl-4">
         <li>제목: 마끼고 요원 계정 삭제 요청</li>
         <li>가입한 소셜 계정 종류(카카오 · 구글 · Apple)와 그 계정의 이메일</li>
-        <li>소속 부스 또는 관리하는 업체 이름</li>
+        <li>등록한 업체 이름</li>
       </ul>
 
       <h2 className={SECTION_TITLE_CLASS}>지우는 데이터와 보관하는 데이터</h2>

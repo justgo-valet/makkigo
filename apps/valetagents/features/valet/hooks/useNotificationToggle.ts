@@ -5,28 +5,27 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { setNotifications } from "../apis/setNotifications";
-import { boothValetSessionsQueryKey } from "./useBoothValetSessions";
+import { valetSessionsQueryKey } from "./useValetSessions";
 
-import type { BoothValetSessionListResponse } from "../schemas/sessions";
+import type { ValetSessionListResponse } from "../schemas/sessions";
 
 const TOGGLE_ERROR_MESSAGE = "알림 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 interface UseNotificationToggleOptions {
   staffId: number;
-  boothId: number;
 }
 
-const useNotificationToggle = ({ staffId, boothId }: UseNotificationToggleOptions) => {
+const useNotificationToggle = ({ staffId }: UseNotificationToggleOptions) => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const mutation = useMutation({
-    mutationFn: (next: boolean) => setNotifications(boothId, next),
+    mutationFn: setNotifications,
     retry: false,
     networkMode: "always",
     onSuccess: async (_result, next) => {
-      await queryClient.cancelQueries({ queryKey: boothValetSessionsQueryKey(staffId, boothId) });
-      queryClient.setQueryData<BoothValetSessionListResponse>(
-        boothValetSessionsQueryKey(staffId, boothId),
+      await queryClient.cancelQueries({ queryKey: valetSessionsQueryKey(staffId) });
+      queryClient.setQueryData<ValetSessionListResponse>(
+        valetSessionsQueryKey(staffId),
         (data) => data && { ...data, notificationsEnabled: next },
       );
     },

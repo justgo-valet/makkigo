@@ -15,8 +15,7 @@ describe("getPathAfterLogin", () => {
 
   it.each([
     ["ROLE_REQUIRED", "/onboarding"],
-    ["BOOTH_REQUIRED", "/onboarding"],
-    ["AWAITING_APPROVAL", "/onboarding"],
+    ["MERCHANT_REQUIRED", "/onboarding"],
     ["COMPLETE", "/"],
   ] as const)("uses the shared %s onboarding decision", async (state, nextPath) => {
     onboarding.getStaffOnboardingState.mockResolvedValue({ state, nextPath });

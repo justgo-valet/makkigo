@@ -14,7 +14,6 @@ const status = (role: "VALET_AGENT" | null, state: string) => ({
   role,
   state,
   nextPath: state === "COMPLETE" ? "/" : "/onboarding",
-  requests: [],
 });
 
 describe("getProtectedStaffAccess", () => {
@@ -35,8 +34,7 @@ describe("getProtectedStaffAccess", () => {
 
   it.each([
     ["VALET_AGENT", "COMPLETE"],
-    ["VALET_AGENT", "BOOTH_REQUIRED"],
-    ["VALET_AGENT", "AWAITING_APPROVAL"],
+    ["VALET_AGENT", "MERCHANT_REQUIRED"],
   ] as const)("preserves %s access in %s", async (role, state) => {
     onboarding.getStaffOnboardingState.mockResolvedValue(status(role, state));
     await expect(getProtectedStaffAccess(7)).resolves.toMatchObject({ ok: true });

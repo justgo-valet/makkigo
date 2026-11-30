@@ -4,7 +4,7 @@ import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { addVehicle } from "../apis/addVehicle";
-import { boothValetSessionsQueryKey } from "./useBoothValetSessions";
+import { valetSessionsQueryKey } from "./useValetSessions";
 
 import type { AddVehicleInput } from "../apis/addVehicle";
 
@@ -12,19 +12,18 @@ const ADD_ERROR_MESSAGE = "차량을 추가하지 못했어요. 잠시 후 다�
 
 interface UseAddVehicleOptions {
   staffId: number;
-  boothId: number;
   onAdded: (input: AddVehicleInput) => void;
 }
 
-const useAddVehicle = ({ staffId, boothId, onAdded }: UseAddVehicleOptions) => {
+const useAddVehicle = ({ staffId, onAdded }: UseAddVehicleOptions) => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (input: AddVehicleInput) => addVehicle(boothId, input),
+    mutationFn: addVehicle,
     retry: false,
     networkMode: "always",
     onSuccess: (_, input) => onAdded(input),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: boothValetSessionsQueryKey(staffId, boothId) }),
+      queryClient.invalidateQueries({ queryKey: valetSessionsQueryKey(staffId) }),
   });
 
   return {

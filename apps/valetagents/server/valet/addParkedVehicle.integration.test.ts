@@ -1,126 +1,83 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { addParkedVehicle as AddParkedVehicle } from "./addParkedVehicle";
-import type { PrismaClient } from "database";
+import { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix } from "@/test/testDatabase";
 
-const TEST_DATABASE_NAME_PATTERN = /(?:^|[_-])test(?:$|[_-])/i;
+import type { addParkedVehicle as AddParkedVehicle } from "./addParkedVehicle";
+import type { registerMerchant as RegisterMerchant } from "@/server/merchant/registerMerchant";
+import type { PrismaClient } from "database";
 
 let prisma: PrismaClient;
 let addParkedVehicle: typeof AddParkedVehicle;
+let registerMerchant: typeof RegisterMerchant;
 let staffId: number;
-let boothId: number;
-let merchantId: number;
-let userId: number;
-let plateNumber: string;
+const merchantIds: number[] = [];
 
-const requireTestDatabaseUrl = () => {
-  const value = process.env.TEST_DATABASE_URL;
-  if (!value) throw new Error("TEST_DATABASE_URL is required for valet session integration tests");
-
-  const databaseName = new URL(value).pathname.replace(/^\//, "");
-  if (!TEST_DATABASE_NAME_PATTERN.test(databaseName)) {
-    throw new Error(`Refusing to mutate database without a test name: ${databaseName}`);
-  }
-  return value;
+const createMerchant = async () => {
+  const { id } = await prisma.merchant.create({
+    data: { name: `integration-add-${uniqueSuffix()}`, address: "서울시 테스트구" },
+    select: { id: true },
+  });
+  merchantIds.push(id);
+  return id;
 };
 
-beforeAll(async () => {
-  process.env.DATABASE_URL = requireTestDatabaseUrl();
-  ({ prisma } = await import("database"));
-  ({ addParkedVehicle } = await import("./addParkedVehicle"));
+const plate = () => `${String(Math.floor(Math.random() * 90) + 10)}나${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
 
-  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  plateNumber = `${String(Date.now()).slice(-2)}가${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
-  staffId = (
-    await prisma.staff.create({
-      data: { role: "VALET_AGENT", name: `integration-add-${suffix}` },
-      select: { id: true },
-    })
-  ).id;
-  boothId = (
-    await prisma.booth.create({
-      data: {
-        creatorId: staffId,
-        name: `integration-add-${suffix}`,
-        address: "서울시 테스트구",
-        agents: { create: { staffId, status: "APPROVED" } },
-      },
-      select: { id: true },
-    })
-  ).id;
-  merchantId = (
-    await prisma.merchant.create({
-      data: {
-        name: `integration-add-${suffix}`,
-        address: "서울시 테스트구",
-        booths: { create: { boothId, status: "APPROVED" } },
-      },
-      select: { id: true },
-    })
-  ).id;
-  userId = (
-    await prisma.user.create({
-      data: { vehicle: { create: { plateNumber } } },
-      select: { id: true },
-    })
-  ).id;
+beforeAll(async () => {
+  prisma = await connectTestDatabase();
+  ({ addParkedVehicle } = await import("./addParkedVehicle"));
+  ({ registerMerchant } = await import("@/server/merchant/registerMerchant"));
+  staffId = (await prisma.staff.create({ data: { role: "VALET_AGENT" }, select: { id: true } })).id;
 });
 
 afterAll(async () => {
   if (!prisma) return;
-  await prisma.valetSession.deleteMany({ where: { boothId } });
-  await prisma.user.deleteMany({ where: { id: userId } });
-  await prisma.merchant.deleteMany({ where: { id: merchantId } });
-  await prisma.booth.deleteMany({ where: { id: boothId } });
+  await prisma.valetSession.deleteMany({ where: { merchantId: { in: merchantIds } } });
+  await prisma.merchant.deleteMany({ where: { id: { in: merchantIds } } });
   await prisma.staff.deleteMany({ where: { id: staffId } });
   await prisma.$disconnect();
 });
 
 describe("addParkedVehicle database integration", () => {
-  it("adds a parked car once per plate, linked to its member and the booth's only merchant", async () => {
-    const added = await addParkedVehicle(staffId, boothId, plateNumber);
-
-    await expect(addParkedVehicle(staffId, boothId, plateNumber)).resolves.toEqual({
-      ok: false,
-      reason: "ACTIVE_SESSION_EXISTS",
+  it("needs a merchant of mine once I have two or more", async () => {
+    const first = await createMerchant();
+    const second = await createMerchant();
+    const foreign = await createMerchant();
+    await registerMerchant(staffId, {
+      merchantId: first,
+      name: "홍길동",
+      workStartTime: "09:00",
+      workEndTime: "18:00",
+      bankAccount: BANK_ACCOUNT,
     });
 
-    const session = await prisma.valetSession.findFirstOrThrow({ where: { boothId } });
-    expect(added).toMatchObject({ ok: true, valetSessionId: session.id, notice: { userId } });
-    expect(session).toMatchObject({ status: "PARKED", plateNumber, userId, merchantId, parkedById: staffId });
-  });
+    const auto = await addParkedVehicle(staffId, plate());
+    expect(auto.ok).toBe(true);
 
-  it("links the chosen merchant only when contracted, and none when the agent chose none", async () => {
-    const createMerchant = (status: "APPROVED" | "PENDING") =>
-      prisma.merchant.create({
-        data: {
-          name: `integration-add-${status}`,
-          address: "서울시 테스트구",
-          booths: { create: { boothId, status } },
-        },
-        select: { id: true },
-      });
-    const chosen = await createMerchant("APPROVED");
-    const pending = await createMerchant("PENDING");
-
-    await expect(addParkedVehicle(staffId, boothId, "11가1111", pending.id)).resolves.toEqual({
+    await registerMerchant(staffId, { merchantId: second });
+    await expect(addParkedVehicle(staffId, plate())).resolves.toEqual({
       ok: false,
-      reason: "MERCHANT_NOT_CONTRACTED",
+      reason: "MERCHANT_REQUIRED",
     });
-    const added = await addParkedVehicle(staffId, boothId, "11가1111", chosen.id);
-    const defaulted = await addParkedVehicle(staffId, boothId, "22가2222");
-    await prisma.boothMerchant.deleteMany({ where: { merchantId: chosen.id } });
-    const unchosen = await addParkedVehicle(staffId, boothId, "33가3333", null);
+    await expect(addParkedVehicle(staffId, plate(), foreign)).resolves.toEqual({
+      ok: false,
+      reason: "MERCHANT_NOT_REGISTERED",
+    });
+    const chosen = await addParkedVehicle(staffId, plate(), second);
 
-    const sessions = await prisma.valetSession.findMany({
-      where: { boothId, plateNumber: { in: ["11가1111", "22가2222", "33가3333"] } },
-      orderBy: { id: "asc" },
+    const booths = await prisma.booth.findMany({
+      where: { merchantId: { in: [first, second] } },
       select: { id: true, merchantId: true },
     });
-    expect(added.ok && defaulted.ok && unchosen.ok).toBe(true);
-    expect(sessions.map(({ merchantId }) => merchantId)).toEqual([chosen.id, null, null]);
-
-    await prisma.valetSession.deleteMany({ where: { id: { in: sessions.map(({ id }) => id) } } });
-    await prisma.merchant.deleteMany({ where: { id: { in: [chosen.id, pending.id] } } });
+    const boothOf = Object.fromEntries(booths.map(({ id, merchantId }) => [merchantId!, id]));
+    const sessions = await prisma.valetSession.findMany({
+      where: { id: { in: [auto, chosen].flatMap((added) => (added.ok ? [added.valetSessionId] : [])) } },
+      orderBy: { id: "asc" },
+      select: { merchantId: true, boothId: true, parkedById: true },
+    });
+    expect(sessions).toEqual([
+      { merchantId: first, boothId: boothOf[first], parkedById: staffId },
+      { merchantId: second, boothId: boothOf[second], parkedById: staffId },
+    ]);
   });
 });
