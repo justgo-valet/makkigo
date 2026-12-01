@@ -21,6 +21,7 @@ const vehicleSchema = z.object({
   customModelName: z.string().nullable(),
   carImageUrl: z.url(),
   isCarImagePlaceholder: z.boolean(),
+  praise: z.string().nullable(),
 });
 
 type Vehicle = z.infer<typeof vehicleSchema>;

@@ -36,7 +36,7 @@
 | `POST /api/v1/auth/logout` | 이 기기 로그아웃 | | [#13](https://github.com/justgo-valet/makkigo/pull/13) |
 | `POST /api/v1/consents` | 약관 동의 기록 (선택 항목 동의 · 철회도 같은 API, 필수 항목 철회는 400). 위치기반서비스를 철회하면 위치 이용 기록을 모두 삭제 | ✅ | [#14](https://github.com/justgo-valet/makkigo/pull/14), [#113](https://github.com/justgo-valet/makkigo/pull/113), [#117](https://github.com/justgo-valet/makkigo/pull/117), [#176](https://github.com/justgo-valet/makkigo/pull/176) |
 | `GET /api/v1/users/me` | 내 정보: 필수 약관 동의 여부(`requiredConsentsAgreed`), 온보딩 완료 여부(`onboardingCompleted`), 위치기반서비스 동의 여부(`locationAgreed`) | ✅ | [#37](https://github.com/justgo-valet/makkigo/pull/37), [#75](https://github.com/justgo-valet/makkigo/pull/75), [#112](https://github.com/justgo-valet/makkigo/pull/112), [#176](https://github.com/justgo-valet/makkigo/pull/176) |
-| `GET /api/v1/users/me/vehicle` | 내 차량 목록 조회(차량 번호, 브랜드, 모델, 차량 이미지 `carImageUrl`). 브랜드 · 모델을 직접 입력했거나 모델 이미지가 아직 없으면 `carImageUrl` 은 기본 이미지(`cars/_default.png`)이고 `isCarImagePlaceholder` 가 `true` | ✅ | [#67](https://github.com/justgo-valet/makkigo/pull/67) |
+| `GET /api/v1/users/me/vehicle` | 내 차량 목록 조회(차량 번호, 브랜드, 모델, 차량 이미지 `carImageUrl`). 브랜드 · 모델을 직접 입력했거나 모델 이미지가 아직 없으면 `carImageUrl` 은 기본 이미지(`cars/_default.png`)이고 `isCarImagePlaceholder` 가 `true`. `praise` 는 차종 칭찬 문구 하나(모델 · 브랜드 문구 중 랜덤, 없으면 공통 문구, 하나도 없거나 조회 실패면 `null`. 요청마다 새로 고름, 2026-12-02) | ✅ | [#67](https://github.com/justgo-valet/makkigo/pull/67) |
 | `GET /api/v1/users/me/profile` | 마이페이지 내 정보: 휴대폰 번호(`phoneNumber`), 차량 번호(`plateNumber`), 연동 계정(`socialAccounts`: 제공자 · 이메일), 선택 동의 상태(`consents`: `locationBasedService`) | ✅ | [#110](https://github.com/justgo-valet/makkigo/pull/110), [#176](https://github.com/justgo-valet/makkigo/pull/176) |
 | `PATCH /api/v1/users/me/phone-number` | 휴대폰 번호 수정: `{ phoneNumber }` (하이픈 · 공백 허용, 숫자만 저장) → 204. 다른 회원(탈퇴 후 보관 중 포함) 번호면 409 `DUPLICATE_PHONE`, 형식 오류 400 | ✅ | [#111](https://github.com/justgo-valet/makkigo/pull/111) |
 | `PATCH /api/v1/users/me/vehicle` | 차량 번호 수정: `{ vehicleNumber }` → 204. 브랜드 · 모델은 그대로. 다른 회원 차량이면 409 `DUPLICATE_VEHICLE`, 진행 중인 발렛 세션(완료 · 취소 아님)이 있으면 409 `ACTIVE_SESSION_EXISTS`, 차량 없음 404 `VEHICLE_REQUIRED`, 형식 오류 400 | ✅ | [#114](https://github.com/justgo-valet/makkigo/pull/114) |
@@ -137,9 +137,10 @@
 | `GET /api/v1/industry-categories?parent=` | 상가정보 업종 분류. `parent` 없으면 대분류, 있으면(2자리) 그 중분류. 서비스키가 없으면 503 `PUBLIC_DATA_KEY_MISSING` |
 | `POST /api/v1/merchant-import-targets` | 수집 대상 추가 `{ signguCode, signguName, industries: [{ code, name }] }`(중분류 1~50개) |
 | `DELETE /api/v1/merchant-import-targets/{id}` | 수집 대상 삭제. 가져온 업체는 남음 |
+| `POST /api/v1/car-praises` · `PATCH · DELETE /api/v1/car-praises/{id}` | 차종 칭찬 문구 추가 · 수정 · 삭제 `{ message, brandId, modelId }`(문구 1~60자, 둘 다 `null` 이면 모든 차 공통, `modelId` 는 그 브랜드의 모델이어야 함). 대상이 없거나 어긋나면 400 `TARGET_NOT_FOUND`, 문구가 없으면 404 `CAR_PRAISE_NOT_FOUND` (2026-12-02) |
 | `POST /api/v1/merchant-import-targets/{id}/run` | 그 대상 하나를 바로 수집하고 `{ result }`(실패도 200 + `ok: false`, 대상에 저장). 서비스키가 없으면 503. 화면의 "전체 수집" 은 이 API 를 대상마다 차례로 부름(따로 API 없음). 규칙(추가 · 건너뜀 · 삭제 · 되살림 · 대량 삭제 멈춤) → [runbook.md](../operations/runbook.md#업체-수집) |
 
-화면: 대시보드(업체 · 업체 관리자 · 등록 요원 · 요원이 있는 업체 · 고객 수, 오늘 · 진행 중 세션, 계정 요청 대기, 최근 세션), 업체(출처 수동/공공데이터 · 업종 · 등록 요원 수, "요원이 있는 업체만" `?linked=1`. 상세에 등록 요원 · 해제, 요금표, 부스 위치 사진 — 2026-11-30), 업체 수집, 업체 관리자, 계정 요청(대기/전체, 계정 발급 · 거절. 처리한 요청은 목록을 열 때 30일 지난 것을 지움), 발렛 세션(부스 열 없음). 부스 화면 · 사이드바 "부스"는 2026-11-30 에 없앰.
+화면: 대시보드(업체 · 업체 관리자 · 등록 요원 · 요원이 있는 업체 · 고객 수, 오늘 · 진행 중 세션, 계정 요청 대기, 최근 세션), 업체(출처 수동/공공데이터 · 업종 · 등록 요원 수, "요원이 있는 업체만" `?linked=1`. 상세에 등록 요원 · 해제, 요금표, 부스 위치 사진 — 2026-11-30), 업체 수집, 업체 관리자, 계정 요청(대기/전체, 계정 발급 · 거절. 처리한 요청은 목록을 열 때 30일 지난 것을 지움), 발렛 세션(부스 열 없음), 차종 칭찬 문구(대상 차 필터, 2026-12-02). 부스 화면 · 사이드바 "부스"는 2026-11-30 에 없앰.
 
 ## 기반 PR
 
