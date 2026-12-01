@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import {
   MAX_BOOTH_PHOTOS,
   addMerchantBoothPhoto,
+  blockMerchantAgent,
   deleteMerchantBoothPhoto,
   prisma,
   reorderMerchantBoothPhotos,
@@ -78,4 +79,14 @@ const deleteBoothPhoto = async (merchantId: number, photoId: number) => {
 const reorderBoothPhotos = (merchantId: number, photoIds: number[]) =>
   prisma.$transaction((tx) => reorderMerchantBoothPhotos(tx, merchantId, photoIds));
 
-export { completeBoothPhoto, deleteBoothPhoto, presignBoothPhoto, reorderBoothPhotos, saveFeePolicy };
+const removeMerchantAgent = (merchantId: number, staffId: number) =>
+  prisma.$transaction((tx) => blockMerchantAgent(tx, merchantId, staffId));
+
+export {
+  completeBoothPhoto,
+  deleteBoothPhoto,
+  presignBoothPhoto,
+  removeMerchantAgent,
+  reorderBoothPhotos,
+  saveFeePolicy,
+};

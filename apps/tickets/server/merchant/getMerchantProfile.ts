@@ -28,7 +28,7 @@ const getMerchantProfile = async (merchantId: number, urls: { imageBaseUrl: stri
           photos: { select: { id: true, path: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
           agents: {
             where: activeAgentWhere,
-            select: { id: true, createdAt: true, staff: { select: { name: true } } },
+            select: { staffId: true, createdAt: true, staff: { select: { name: true } } },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           },
         },
@@ -46,7 +46,7 @@ const getMerchantProfile = async (merchantId: number, urls: { imageBaseUrl: stri
     postalCode: merchant.postalCode,
     phone: merchant.phone,
     photoUrls: merchant.photos.map(({ path }) => toImageUrl(urls.imageBaseUrl, path)),
-    agents: booth?.agents.map(({ id, createdAt, staff }) => ({ id, name: staff.name, createdAt })) ?? [],
+    agents: booth?.agents.map(({ staffId, createdAt, staff }) => ({ staffId, name: staff.name, createdAt })) ?? [],
     boothPhotos: booth?.photos.map(({ id, path }) => ({ id, url: toImageUrl(urls.imageBaseUrl, path) })) ?? [],
     feePolicy: booth ? await findFeePolicy(prisma, booth.id, new Date()) : null,
     qr: {
