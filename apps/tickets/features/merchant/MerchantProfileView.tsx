@@ -4,9 +4,11 @@ import { Button } from "@makkigo/ui";
 import Image from "next/image";
 
 import { useIsInApp } from "@/libs/common/useIsInApp";
+import { SHOW_AGENT_REMOVAL } from "@/libs/merchant/flags";
 
 import BoothPhotos from "./BoothPhotos";
 import FeePolicyForm from "./FeePolicyForm";
+import RemoveAgentButton from "./RemoveAgentButton";
 
 import type { MerchantProfile } from "@/server/merchant/getMerchantProfile";
 
@@ -76,9 +78,14 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
             ) : (
               <ul className="mt-2 divide-y divide-black/5">
                 {profile.agents.map((agent) => (
-                  <li key={agent.id} className="flex items-center justify-between gap-4 py-3 text-sm">
+                  <li key={agent.staffId} className="flex items-center justify-between gap-4 py-3 text-sm">
                     <p className="truncate font-semibold">{agent.name ?? "이름 없음"}</p>
-                    <p className="shrink-0 text-(--tertiary-color)">{dateFormat.format(agent.createdAt)} 등록</p>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <p className="text-(--tertiary-color)">{dateFormat.format(agent.createdAt)} 등록</p>
+                      {SHOW_AGENT_REMOVAL && (
+                        <RemoveAgentButton staffId={agent.staffId} agentName={agent.name ?? "이름 없음"} />
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

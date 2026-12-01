@@ -4,9 +4,8 @@ import {
   ACTIVE_VALET_SESSION_STATUSES,
   Prisma,
   activeAgentWhere,
+  blockMerchantAgent,
   findFeePolicy,
-  findLeaveBlocker,
-  lockMerchantBooths,
   prisma,
   saveMerchantFeePolicy,
   usableMerchantWhere,
@@ -145,15 +144,7 @@ const saveFeePolicy = (merchantId: number, policy: FeePolicy) =>
   });
 
 const removeMerchantAgent = (merchantId: number, staffId: number) =>
-  prisma.$transaction(async (tx) => {
-    const [boothId] = await lockMerchantBooths(tx, [merchantId], "UPDATE");
-    if (!boothId) return "NOT_FOUND" as const;
-    const agent = await tx.boothAgent.findFirst({ where: { boothId, staffId, ...activeAgentWhere }, select: { id: true } });
-    if (!agent) return "NOT_FOUND" as const;
-    const warning = await findLeaveBlocker(tx, staffId, merchantId);
-    await tx.boothAgent.update({ where: { id: agent.id }, data: { blockedAt: new Date() } });
-    return { warning };
-  });
+  prisma.$transaction(async (tx) => (await blockMerchantAgent(tx, merchantId, staffId)) ?? ("NOT_FOUND" as const));
 
 export {
   createMerchant,

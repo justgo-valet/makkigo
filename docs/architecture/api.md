@@ -107,6 +107,7 @@
 | `PUT /api/v1/merchant/fee-policy` | 내 업체 요금표(2026-11-30) `{ baseMinutes, baseFee, extraUnitMinutes, extraUnitFee }`(기본 1~24시간 60분 단위, 추가 1~180분, 금액 0~1,000,000원) → 204. 덮어쓰지 않고 새 행(이미 출차 요청한 차의 기준 요금은 그대로). 업체는 로그인 세션으로만 정함 — 본문에 `merchantId` 등 모르는 키가 있으면 400 `INVALID_INPUT` |
 | `POST /api/v1/merchant/booth-photos/presign` → `POST /api/v1/merchant/booth-photos` | 내 업체 부스 위치 사진(2026-11-30): `booths/staging/merchants/{merchantId}/` 에 직접 POST 뒤 완료 요청 `{ key }` 가 크기 · 형식 · 파일 signature 를 보고 `booths/final/merchants/{merchantId}/` 로 복사 · 행 추가. 최대 5장(409 `TOO_MANY_PHOTOS`) · 장당 5MiB · JPEG · PNG · WebP. 다른 업체의 staging 키는 422 `INVALID_UPLOAD` |
 | `PUT /api/v1/merchant/booth-photos` · `DELETE …/booth-photos/{photoId}` | 부스 위치 사진 순서 `{ photoIds }`(다른 업체 사진이 섞이면 409 `PHOTOS_CHANGED`) · 삭제(S3 파일도, 다른 업체 사진은 404 `PHOTO_NOT_FOUND`) |
+| `DELETE /api/v1/merchant/agents/{staffId}` | 내 업체 등록 요원 해제(2026-12-01). 슈퍼 어드민 해제와 같은 규칙: 늘 해제(`blocked_at` 기록, 그 업체에 다시 등록 못 함)하고 막는 조건은 `200 { warning }` 으로만 알림. 내 업체에 등록된 요원이 아니면 404 `AGENT_NOT_FOUND`. 화면의 해제 버튼은 `SHOW_AGENT_REMOVAL` 플래그로 숨김 |
 | `POST /api/v1/merchant-account-requests` | **로그인 없이** 업체 관리자 계정 요청 `{ merchantId, merchantName, merchantAddress, requesterName, requesterPhone, privacyConsent: true }` → 201. `merchantId` 가 있으면 그 업체(삭제 제외, 없으면 404), `null` 이면 새 업체 이름 · 주소 필수. 연락처는 숫자만 저장. 같은 연락처로 같은 업체에 대기 중인 요청이 있으면 409 `ALREADY_REQUESTED`. IP 당 15분에 20번(429) |
 
 업체 정보 화면에 등록 요원(이름 · 등록일, 읽기 전용, 해제된 요원은 빠짐) · 요금표 · 부스 위치 사진 칸이 있습니다(2026-11-30, 부스 연결 목록 대신). 쓸 수 있는 업체인지는 `usableMerchantWhere` 로 셈.
