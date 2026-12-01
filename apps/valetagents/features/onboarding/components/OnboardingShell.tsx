@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import AppHeader from "@/components/layouts/AppHeader";
 import MerchantSearch from "@/features/merchant/components/MerchantSearch";
+import { REGISTER_MERCHANT_MAX_COUNT } from "@/libs/merchant/contracts/merchants";
 
 import MerchantRegisterForm from "./MerchantRegisterForm";
 
@@ -25,14 +26,23 @@ interface OnboardingShellProps {
 }
 
 export default function OnboardingShell({ staffId, menu, profile }: Readonly<OnboardingShellProps>) {
-  const [selection, setSelection] = useState<MerchantSearchItem | null>(null);
+  const [selections, setSelections] = useState<MerchantSearchItem[]>([]);
+  const select = (merchant: MerchantSearchItem) =>
+    setSelections((current) =>
+      current.some(({ id }) => id === merchant.id) || current.length >= REGISTER_MERCHANT_MAX_COUNT
+        ? current
+        : [...current, merchant],
+    );
+  const remove = (merchantId: number) => setSelections((current) => current.filter(({ id }) => id !== merchantId));
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col">
-      <AppHeader menu={menu} onBack={selection ? () => setSelection(null) : undefined} />
+      <AppHeader menu={menu} onBack={selections.length > 0 ? () => setSelections([]) : undefined} />
       <div className="mt-2 flex flex-1 flex-col">
-        <MerchantSearch staffId={staffId} onKeywordChange={() => setSelection(null)} onSelect={setSelection}>
-          {selection && <MerchantRegisterForm key={selection.id} merchant={selection} profile={profile} />}
+        <MerchantSearch staffId={staffId} onKeywordChange={() => {}} onSelect={select}>
+          {selections.length > 0 && (
+            <MerchantRegisterForm merchants={selections} profile={profile} onRemove={remove} />
+          )}
         </MerchantSearch>
       </div>
     </div>

@@ -14,7 +14,7 @@ import type { WorkTimeField } from "@/features/settings/components/WorkTimeField
 
 const REGISTER_ERROR_MESSAGE = "업체에 등록하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
-const useMerchantRegisterForm = (merchantId: number, profile: StaffProfile) => {
+const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) => {
   const router = useRouter();
   const [name, setName] = useState(profile.name ?? "");
   const [workTime, setWorkTime] = useState({ start: profile.workStartTime, end: profile.workEndTime });
@@ -62,7 +62,7 @@ const useMerchantRegisterForm = (merchantId: number, profile: StaffProfile) => {
         saved.accountNumber === bankAccount.accountNumber &&
         saved.accountHolder === bankAccount.accountHolder;
       mutation.mutate({
-        merchantId,
+        merchantIds,
         name: trimmedName,
         workStartTime: start,
         workEndTime: end,
