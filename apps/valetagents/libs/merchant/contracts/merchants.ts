@@ -29,9 +29,19 @@ const merchantSearchItemSchema = myMerchantSchema.extend({
 
 const merchantSearchResponseSchema = z.object({ items: z.array(merchantSearchItemSchema) });
 
+const REGISTER_MERCHANT_MAX_COUNT = 10;
+
+const merchantIdSchema = z.number().int().positive();
+
 const registerMerchantBodySchema = z
   .object({
-    merchantId: z.number().int().positive(),
+    merchantIds: z
+      .array(merchantIdSchema)
+      .min(1)
+      .max(REGISTER_MERCHANT_MAX_COUNT)
+      .refine((ids) => new Set(ids).size === ids.length)
+      .optional(),
+    merchantId: merchantIdSchema.optional(),
     name: staffNameSchema.optional(),
     workStartTime: workTimeSchema.optional(),
     workEndTime: workTimeSchema.optional(),
@@ -42,11 +52,14 @@ const registerMerchantBodySchema = z
     ({ workStartTime, workEndTime }) =>
       (workStartTime === undefined) === (workEndTime === undefined) &&
       (workStartTime === undefined || workStartTime !== workEndTime),
-  );
+  )
+  .refine(({ merchantId, merchantIds }) => (merchantId === undefined) !== (merchantIds === undefined))
+  .transform(({ merchantId, merchantIds, ...rest }) => ({ ...rest, merchantIds: merchantIds ?? [merchantId!] }));
 
 export {
   MERCHANT_SEARCH_QUERY_MAX_LENGTH,
   MERCHANT_SEARCH_RESULT_LIMIT,
+  REGISTER_MERCHANT_MAX_COUNT,
   merchantSearchQuerySchema,
   merchantSearchResponseSchema,
   registerMerchantBodySchema,

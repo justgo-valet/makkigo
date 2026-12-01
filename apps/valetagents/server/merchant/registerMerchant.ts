@@ -26,7 +26,7 @@ class RegisterMerchantError extends Error {
 
 const registerMerchant = async (
   staffId: number,
-  { merchantId, name, workStartTime, workEndTime, bankAccount }: RegisterMerchantBody,
+  { merchantIds, name, workStartTime, workEndTime, bankAccount }: RegisterMerchantBody,
   now = new Date(),
 ): Promise<RegisterMerchantResult> => {
   try {
@@ -44,26 +44,25 @@ const registerMerchant = async (
       if (!staff) throw new RegisterMerchantError("AUTH_REQUIRED");
       if (staff.role !== "VALET_AGENT") throw new RegisterMerchantError("VALET_AGENT_REQUIRED");
 
-      const merchant = await tx.merchant.findFirst({
-        where: { id: merchantId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!merchant) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
+      const merchants = await tx.merchant.count({ where: { id: { in: merchantIds }, deletedAt: null } });
+      if (merchants !== merchantIds.length) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
       if (!bankAccount && staff.bankAccounts.length === 0) {
         throw new RegisterMerchantError("BANK_ACCOUNT_REQUIRED");
       }
       if (!name && !staff.name) throw new RegisterMerchantError("NAME_REQUIRED");
       if (!workStartTime && !staff.workStartTime) throw new RegisterMerchantError("WORK_TIME_REQUIRED");
 
-      const boothId = await ensureMerchantBooth(tx, merchantId);
-      const existing = await tx.boothAgent.findUnique({
-        where: { boothId_staffId: { boothId, staffId } },
-        select: { blockedAt: true },
-      });
-      if (existing?.blockedAt) throw new RegisterMerchantError("MERCHANT_BLOCKED");
-      if (existing) throw new RegisterMerchantError("ALREADY_REGISTERED");
+      for (const merchantId of merchantIds.toSorted((a, b) => a - b)) {
+        const boothId = await ensureMerchantBooth(tx, merchantId);
+        const existing = await tx.boothAgent.findUnique({
+          where: { boothId_staffId: { boothId, staffId } },
+          select: { blockedAt: true },
+        });
+        if (existing?.blockedAt) throw new RegisterMerchantError("MERCHANT_BLOCKED");
+        if (existing) throw new RegisterMerchantError("ALREADY_REGISTERED");
 
-      await tx.boothAgent.create({ data: { boothId, staffId }, select: { id: true } });
+        await tx.boothAgent.create({ data: { boothId, staffId }, select: { id: true } });
+      }
       await tx.staff.update({
         where: { id: staffId },
         data: {

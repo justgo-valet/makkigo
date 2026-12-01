@@ -44,7 +44,7 @@ describe("addParkedVehicle database integration", () => {
     const second = await createMerchant();
     const foreign = await createMerchant();
     await registerMerchant(staffId, {
-      merchantId: first,
+      merchantIds: [first],
       name: "홍길동",
       workStartTime: "09:00",
       workEndTime: "18:00",
@@ -54,7 +54,7 @@ describe("addParkedVehicle database integration", () => {
     const auto = await addParkedVehicle(staffId, plate());
     expect(auto.ok).toBe(true);
 
-    await registerMerchant(staffId, { merchantId: second });
+    await registerMerchant(staffId, { merchantIds: [second] });
     await expect(addParkedVehicle(staffId, plate())).resolves.toEqual({
       ok: false,
       reason: "MERCHANT_REQUIRED",

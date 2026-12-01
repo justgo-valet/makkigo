@@ -20,7 +20,7 @@ const useMyMerchants = (staffId: number) => {
   const [leaveTarget, setLeaveTarget] = useState<MyMerchant | null>(null);
 
   const add = useMutation({
-    mutationFn: (merchantId: number) => registerMerchant({ merchantId }),
+    mutationFn: (merchantId: number) => registerMerchant({ merchantIds: [merchantId] }),
     retry: false,
     onSuccess: () => {
       setSelection(null);
