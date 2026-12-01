@@ -22,6 +22,7 @@ export { ACTIVE_VALET_SESSION_STATUSES, lockPlateNumber, PARKED_VALET_SESSION_ST
 export {
   activeAgentWhere,
   addMerchantBoothPhoto,
+  blockMerchantAgent,
   deleteMerchantBoothPhoto,
   ensureMerchantBooth,
   findLeaveBlocker,

@@ -80,6 +80,23 @@ export const findLeaveBlocker = async (
   return activeSession ? "LAST_AGENT_WITH_ACTIVE_SESSION" : null;
 };
 
+export const blockMerchantAgent = async (
+  tx: Prisma.TransactionClient,
+  merchantId: number,
+  staffId: number,
+) => {
+  const [boothId] = await lockMerchantBooths(tx, [merchantId], "UPDATE");
+  if (!boothId) return null;
+  const agent = await tx.boothAgent.findFirst({
+    where: { boothId, staffId, ...activeAgentWhere },
+    select: { id: true },
+  });
+  if (!agent) return null;
+  const warning = await findLeaveBlocker(tx, staffId, merchantId);
+  await tx.boothAgent.update({ where: { id: agent.id }, data: { blockedAt: new Date() } });
+  return { warning };
+};
+
 export const findStaffBankAccount = (
   client: Prisma.TransactionClient,
   staffId: number,
