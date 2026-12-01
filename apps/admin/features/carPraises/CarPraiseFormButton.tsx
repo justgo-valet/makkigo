@@ -47,7 +47,7 @@ export default function CarPraiseFormButton({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) reset();
+        reset();
       }}
     >
       <DialogTrigger asChild>
@@ -76,7 +76,6 @@ export default function CarPraiseFormButton({
               if (praise) await apiClient.patch(`car-praises/${praise.id}`, { json: body });
               else await apiClient.post("car-praises", { json: body });
               setOpen(false);
-              if (!praise) reset();
               router.refresh();
             } catch (cause) {
               setError(getErrorMessage(cause, "문구를 저장하지 못했어요."));
