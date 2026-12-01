@@ -21,6 +21,8 @@ const MESSAGES = {
   failed: "지금은 쓸 수 없어요. 직접 입력해 주세요",
 } as const;
 
+const SPEECH_TIME_LIMIT_MS = 30_000;
+
 const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   const [isSupported, setIsSupported] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -55,6 +57,18 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
       }),
     [],
   );
+
+  useEffect(() => {
+    if (!isListening) return;
+    const timer = setTimeout(() => {
+      stopAppSpeech();
+      isListeningRef.current = false;
+      setIsListening(false);
+      setHeardText("");
+      setMessage(MESSAGES.failed);
+    }, SPEECH_TIME_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [isListening]);
 
   useEffect(
     () => () => {
