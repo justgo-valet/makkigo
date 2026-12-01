@@ -118,4 +118,6 @@ export const startAppSpeech = () => postToApp({ type: "startSpeech" });
 
 export const stopAppSpeech = () => postToApp({ type: "stopSpeech" });
 
+export const openAppSettings = () => postToApp({ type: "openAppSettings" });
+
 export type { AppPushState, AppPushToken };

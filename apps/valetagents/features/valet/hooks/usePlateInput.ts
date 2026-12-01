@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   onAppInputSupport,
+  openAppSettings,
   onAppSpeech,
   scanTextWithApp,
   startAppSpeech,
@@ -26,6 +27,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   const [isListening, setIsListening] = useState(false);
   const [heardText, setHeardText] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [isPermissionDenied, setIsPermissionDenied] = useState(false);
   const isListeningRef = useRef(false);
   const fillPlateNumber = useEffectEvent(onPlateNumber);
 
@@ -48,6 +50,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
           else setMessage(MESSAGES.speechMissed);
           return;
         }
+        setIsPermissionDenied(status === "denied");
         setMessage(status === "denied" ? MESSAGES.microphoneDenied : MESSAGES.failed);
       }),
     [],
@@ -60,8 +63,13 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     [],
   );
 
-  const scan = async () => {
+  const clearMessage = () => {
     setMessage(null);
+    setIsPermissionDenied(false);
+  };
+
+  const scan = async () => {
+    clearMessage();
     setIsScanning(true);
     const { status, lines } = await scanTextWithApp();
     setIsScanning(false);
@@ -72,16 +80,27 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
       else setMessage(MESSAGES.scanMissed);
       return;
     }
+    setIsPermissionDenied(status === "denied");
     setMessage(status === "denied" ? MESSAGES.cameraDenied : MESSAGES.failed);
   };
 
   const toggleListening = () => {
-    setMessage(null);
+    clearMessage();
     if (isListening) stopAppSpeech();
     else startAppSpeech();
   };
 
-  return { isSupported, isScanning, isListening, heardText, message, scan, toggleListening };
+  return {
+    isSupported,
+    isScanning,
+    isListening,
+    heardText,
+    message,
+    isPermissionDenied,
+    scan,
+    toggleListening,
+    openSettings: openAppSettings,
+  };
 };
 
 export { usePlateInput };

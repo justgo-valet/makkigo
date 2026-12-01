@@ -92,7 +92,16 @@ function AddVehicleForm({
         {plateInput.isListening && (
           <FieldDescription>{plateInput.heardText || "차량 번호를 말해 주세요"}</FieldDescription>
         )}
-        {plateInput.message && <FieldDescription>{plateInput.message}</FieldDescription>}
+        {plateInput.message && (
+          <FieldDescription className="flex items-center justify-between gap-2">
+            {plateInput.message}
+            {plateInput.isPermissionDenied && (
+              <Button type="button" variant="outline" size="sm" onClick={plateInput.openSettings}>
+                설정 열기
+              </Button>
+            )}
+          </FieldDescription>
+        )}
         {merchants.length > 1 && (
           <>
             <FieldLabel htmlFor="add-vehicle-merchant" className={cn(LABEL_CLASS, "mt-3")}>
