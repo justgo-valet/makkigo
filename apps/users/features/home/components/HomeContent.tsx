@@ -59,8 +59,8 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
   }
 
   return (
-    <div className="h-full [container-name:home] [container-type:size]">
-      <div className="flex h-full flex-col gap-6 overflow-y-auto pt-4 pb-6 scrollbar-none short:gap-3 short:pt-2 short:pb-3 [&::-webkit-scrollbar]:hidden">
+    <div className="[container-type:size] h-full [container-name:home]">
+      <div className="flex h-full scrollbar-none flex-col gap-6 overflow-y-auto pt-4 pb-6 short:gap-3 short:pt-2 short:pb-3 [&::-webkit-scrollbar]:hidden">
         {pushPermissionBanner.isVisible && (
           <PushPermissionBanner onOpenSettings={pushPermissionBanner.openSettings} />
         )}
@@ -84,10 +84,19 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
             />
           )}
         </div>
-        {home.isCarImagePlaceholder && (
-          <p className="-mt-3 text-center text-sm break-keep text-(--tertiary-color) short:-mt-1 short:text-xs compact:hidden">
-            차량 사진 준비 중이에요. 실제 차량과 다를 수 있어요
-          </p>
+        {(home.isCarImagePlaceholder || home.carPraise) && (
+          <div className="-mt-3 flex flex-col items-center gap-1 text-center break-keep short:-mt-1 compact:hidden">
+            {home.isCarImagePlaceholder && (
+              <p className="text-sm text-(--tertiary-color) short:text-xs">
+                차량 사진 준비 중이에요. 실제 차량과 다를 수 있어요
+              </p>
+            )}
+            {home.carPraise && (
+              <p className="text-base font-semibold text-(--primary-color) short:text-sm">
+                {home.carPraise}
+              </p>
+            )}
+          </div>
         )}
 
         {home.exitSummary && (

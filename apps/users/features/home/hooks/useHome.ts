@@ -199,6 +199,7 @@ const useHome = () => {
     carImageUrl: vehicle.carImageUrl,
     isCarImagePlaceholder: vehicle.isCarImagePlaceholder,
     carImageAlt: `${formatVehicleNumber(vehicle.plateNumber)} 차량`,
+    carPraise: vehicle.praise,
     carAction: getCarAction(snapshot.status),
     exitSummary: getExitSummary(snapshot),
     actions: getHomeActions(snapshot.status),

@@ -6,6 +6,7 @@ model CarModel {
 
     brand    CarBrand  @relation(fields: [brandId], references: [id])
     vehicles Vehicle[]
+    praises  CarPraise[]
 
     @@unique([name, brandId])
     @@map("car_models")
