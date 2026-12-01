@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, FieldError, FieldLabel, Input, cn } from "@makkigo/ui";
+import { Button, Field, FieldDescription, FieldError, FieldLabel, Input, cn } from "@makkigo/ui";
 import {
   BottomSheet,
   BottomSheetContent,
@@ -8,9 +8,13 @@ import {
   BottomSheetHeader,
 } from "@makkigo/ui/components/ui/bottom-sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@makkigo/ui/components/ui/select";
+import { CameraIcon, MicIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
+
+import { formatPlateNumber } from "../formatters";
+import { usePlateInput } from "../hooks/usePlateInput";
 
 import type { AddVehicleInput } from "../apis/addVehicle";
 
@@ -34,6 +38,7 @@ function AddVehicleForm({
   const [value, setValue] = useState("");
   const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : "");
   const plateNumber = normalizePlateNumber(value);
+  const plateInput = usePlateInput((found) => setValue(formatPlateNumber(found)));
 
   return (
     <form
@@ -60,6 +65,43 @@ function AddVehicleForm({
           aria-invalid={errorMessage !== null}
           className="h-14 bg-white text-right text-2xl tabular-nums text-(--base-color) md:text-2xl"
         />
+        {plateInput.isSupported && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={plateInput.isScanning || plateInput.isListening}
+              onClick={plateInput.scan}
+            >
+              <CameraIcon />
+              카메라로 읽기
+            </Button>
+            <Button
+              type="button"
+              variant={plateInput.isListening ? "default" : "outline"}
+              size="lg"
+              disabled={plateInput.isScanning}
+              onClick={plateInput.toggleListening}
+            >
+              <MicIcon />
+              {plateInput.isListening ? "그만 듣기" : "말로 입력"}
+            </Button>
+          </div>
+        )}
+        {plateInput.isListening && (
+          <FieldDescription>{plateInput.heardText || "차량 번호를 말해 주세요"}</FieldDescription>
+        )}
+        {plateInput.message && (
+          <FieldDescription className="flex items-center justify-between gap-2">
+            {plateInput.message}
+            {plateInput.isPermissionDenied && (
+              <Button type="button" variant="outline" size="sm" onClick={plateInput.openSettings}>
+                설정 열기
+              </Button>
+            )}
+          </FieldDescription>
+        )}
         {merchants.length > 1 && (
           <>
             <FieldLabel htmlFor="add-vehicle-merchant" className={cn(LABEL_CLASS, "mt-3")}>

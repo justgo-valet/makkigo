@@ -2,6 +2,9 @@ interface MakkigoAppChannel { postMessage: (message: string) => void }
 
 const PUSH_TOKEN_EVENT = "makkigo:push-token";
 const APP_BACK_EVENT = "makkigo:back";
+const INPUT_SUPPORT_EVENT = "makkigo:input-support";
+const TEXT_SCAN_EVENT = "makkigo:text-scan";
+const SPEECH_EVENT = "makkigo:speech";
 const channel = () => (window as Window & { MakkigoApp?: MakkigoAppChannel }).MakkigoApp ?? null;
 export const isInApp = () => channel() !== null;
 
@@ -76,5 +79,45 @@ export const openAppAuthSession = ({ url, returnUrl }: { url: string; returnUrl:
     returnUrl: absolute(returnUrl),
   }));
 };
+
+interface AppTextScan {
+  status: "success" | "cancelled" | "denied" | "failed";
+  lines: string[];
+}
+
+interface AppSpeech {
+  status: "listening" | "partial" | "final" | "denied" | "failed";
+  text: string;
+}
+
+const postToApp = (message: object) => channel()?.postMessage(JSON.stringify(message));
+
+export const onAppInputSupport = (listener: () => void) => {
+  window.addEventListener(INPUT_SUPPORT_EVENT, listener);
+  postToApp({ type: "queryInputSupport" });
+  return () => window.removeEventListener(INPUT_SUPPORT_EVENT, listener);
+};
+
+export const scanTextWithApp = () =>
+  new Promise<AppTextScan>((resolve) => {
+    window.addEventListener(
+      TEXT_SCAN_EVENT,
+      (event) => resolve((event as CustomEvent<AppTextScan>).detail),
+      { once: true },
+    );
+    postToApp({ type: "scanText" });
+  });
+
+export const onAppSpeech = (listener: (speech: AppSpeech) => void) => {
+  const handleEvent = (event: Event) => listener((event as CustomEvent<AppSpeech>).detail);
+  window.addEventListener(SPEECH_EVENT, handleEvent);
+  return () => window.removeEventListener(SPEECH_EVENT, handleEvent);
+};
+
+export const startAppSpeech = () => postToApp({ type: "startSpeech" });
+
+export const stopAppSpeech = () => postToApp({ type: "stopSpeech" });
+
+export const openAppSettings = () => postToApp({ type: "openAppSettings" });
 
 export type { AppPushState, AppPushToken };
