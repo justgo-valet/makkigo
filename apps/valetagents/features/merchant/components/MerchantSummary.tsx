@@ -3,8 +3,14 @@ import { formatAddress, formatDuration, formatFee } from "../formatters";
 import MerchantStatusBadge from "./MerchantStatusBadge";
 
 import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
+import type { ReactNode } from "react";
 
-export default function MerchantSummary({ merchant }: Readonly<{ merchant: MerchantSearchItem }>) {
+interface MerchantSummaryProps {
+  merchant: MerchantSearchItem;
+  action?: ReactNode;
+}
+
+export default function MerchantSummary({ merchant, action }: Readonly<MerchantSummaryProps>) {
   const { feePolicy } = merchant;
 
   return (
@@ -12,6 +18,7 @@ export default function MerchantSummary({ merchant }: Readonly<{ merchant: Merch
       <div className="flex items-center gap-2">
         <h1 className="min-w-0 truncate text-xl font-bold">{merchant.name}</h1>
         <MerchantStatusBadge status={merchant.myStatus} />
+        {action && <div className="ml-auto shrink-0">{action}</div>}
       </div>
       <p className="mt-1 text-sm text-(--tertiary-color)">{formatAddress(merchant)}</p>
 

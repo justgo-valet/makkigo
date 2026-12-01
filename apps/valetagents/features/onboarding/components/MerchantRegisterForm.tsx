@@ -7,6 +7,7 @@ import MerchantSummary from "@/features/merchant/components/MerchantSummary";
 import BankAccountFields from "@/features/settings/components/BankAccountFields";
 import WorkTimeFields from "@/features/settings/components/WorkTimeFields";
 import { STAFF_NAME_MAX_LENGTH } from "@/libs/auth/contracts/staff-name";
+import { REGISTER_MERCHANT_MAX_COUNT } from "@/libs/merchant/contracts/merchants";
 
 import { useMerchantRegisterForm } from "../hooks/useMerchantRegisterForm";
 
@@ -14,15 +15,23 @@ import type { StaffProfile } from "./OnboardingShell";
 import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
 
 interface MerchantRegisterFormProps {
-  merchant: MerchantSearchItem;
+  merchants: MerchantSearchItem[];
   profile: StaffProfile;
+  onRemove: (merchantId: number) => void;
 }
 
 const LEGEND_CLASS = "text-base font-bold text-(--base-color)";
 
-export default function MerchantRegisterForm({ merchant, profile }: Readonly<MerchantRegisterFormProps>) {
-  const form = useMerchantRegisterForm(merchant.id, profile);
-  const blocked = merchant.myStatus === "BLOCKED";
+export default function MerchantRegisterForm({
+  merchants,
+  profile,
+  onRemove,
+}: Readonly<MerchantRegisterFormProps>) {
+  const form = useMerchantRegisterForm(
+    merchants.map(({ id }) => id),
+    profile,
+  );
+  const blocked = merchants.some(({ myStatus }) => myStatus === "BLOCKED");
 
   return (
     <form
@@ -32,7 +41,31 @@ export default function MerchantRegisterForm({ merchant, profile }: Readonly<Mer
         form.submit();
       }}
     >
-      <MerchantSummary merchant={merchant} />
+      <p className={LEGEND_CLASS}>등록할 업체 {merchants.length}곳</p>
+      <p className="mt-1 text-xs text-(--tertiary-color)">
+        위에서 검색해 업체를 더 고를 수 있어요 (최대 {REGISTER_MERCHANT_MAX_COUNT}곳)
+      </p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {merchants.map((merchant) => (
+          <li key={merchant.id}>
+            <MerchantSummary
+              merchant={merchant}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${merchant.name} 빼기`}
+                  disabled={form.isSaving}
+                  onClick={() => onRemove(merchant.id)}
+                >
+                  빼기
+                </Button>
+              }
+            />
+          </li>
+        ))}
+      </ul>
 
       <label htmlFor="agent-name" className={`${LEGEND_CLASS} mt-6`}>
         이름
@@ -71,7 +104,11 @@ export default function MerchantRegisterForm({ merchant, profile }: Readonly<Mer
       <div className="sticky bottom-0 mt-auto bg-(--surface-color) pt-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
         {form.errorMessage && <FieldError className="mb-3 text-center">{form.errorMessage}</FieldError>}
         <Button type="submit" size="xl" className="w-full" disabled={blocked || !form.canSubmit}>
-          {blocked ? "등록할 수 없는 업체예요" : form.isSaving ? "등록하고 있어요" : "등록하기"}
+          {blocked
+            ? "등록할 수 없는 업체를 빼 주세요"
+            : form.isSaving
+              ? "등록하고 있어요"
+              : `${merchants.length}곳 등록하기`}
         </Button>
       </div>
     </form>

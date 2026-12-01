@@ -108,6 +108,7 @@ export default function MerchantSearch({
                       combobox.isHighlightedOption(index) && "bg-(--surface-color)",
                     )}
                     onMouseEnter={() => combobox.highlightOption(index)}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => combobox.select(merchant)}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
