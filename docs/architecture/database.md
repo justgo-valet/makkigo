@@ -23,6 +23,7 @@
 | 영역 | 테이블 | 어디에 |
 |---|---|---|
 | 차량 마스터 | `car_brands`(35), `car_models`(182) — 데이터는 `prisma/init/init.sql`, 컨테이너 시작마다 실행(같은 이름이면 이미지 경로 · 브랜드 표시 순서만 갱신). 브랜드 목록은 `display_order` 순 | dev (#8) |
+| 차종 칭찬 문구 | `car_praises`(문구, `brand_id?` · `model_id?` — 둘 다 비면 모든 차 공통, 모델 문구는 브랜드도 채움). 처음 문구 120개는 마이그레이션이 넣음(브랜드 · 모델 이름으로 찾아서, `car_brands` 가 빈 새 DB 에는 공통 문구만). 이후는 슈퍼 어드민에서 관리 | `20261202090000_car_praises` |
 | 고객 인증 | `users`, `user_social_accounts`(`provider_refresh_token` 은 애플 탈퇴 철회용), `user_refresh_tokens`, `user_login_codes`(앱 로그인 1회용 코드) | #11, [#38](https://github.com/justgo-valet/makkigo/pull/38), [#170](https://github.com/justgo-valet/makkigo/pull/170) |
 | 약관 | `user_consents` (enum `PRIVACY_OVERSEAS_TRANSFER` · `APP_PUSH` · `ALIMTALK` 는 기존 기록용, 새로 받지 않음) | #14 |
 | 차량 | `vehicles` | #16 |
