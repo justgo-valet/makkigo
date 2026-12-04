@@ -21,8 +21,8 @@ export default function SiteHeader({ customerUrl }: { customerUrl: string }) {
   return (
     <header className="site-header">
       <div className="header-inner container">
-        <a className="brand" href="#" aria-label="맡기고 홈" onClick={() => setOpen(false)}>
-          <Image src="/makkigo-logo.svg" alt="맡기고" width={105} height={43} />
+        <a className="brand" href="#" aria-label="마끼고 홈" onClick={() => setOpen(false)}>
+          <Image src="/makkigo-logo.svg" alt="마끼고" width={105} height={43} />
         </a>
         <button
           ref={toggleRef}

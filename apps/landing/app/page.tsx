@@ -10,7 +10,7 @@ const links = {
 
 const steps = [
   {
-    title: "도착해서, 맡기고",
+    title: "도착해서, 차량을 맡겨요",
     description: "방문한 업체에서 차량을 맡겨 주세요. 업체 QR로도 이용을 시작할 수 있어요.",
   },
   {
@@ -68,9 +68,9 @@ export default function Home() {
             <h1 id="hero-title">
               <span>차를 맡기는 순간부터,</span>
               <strong>다시 만나는 순간까지.</strong>
-              <span className="hero-brand">맡기고</span>
+              <span className="hero-brand">마끼고</span>
             </h1>
-            <p className="hero-description">주차는 맡기고, 당신의 시간을 보내세요.</p>
+            <p className="hero-description">주차는 마끼고에 맡기세요. 당신의 시간을 보내세요.</p>
             <div className="hero-actions">
               <a className="button light" href={links.customer}>
                 내 차 맡기러 가기 <span aria-hidden="true">↗</span>
@@ -89,14 +89,14 @@ export default function Home() {
         <section className="service section" id="service" aria-labelledby="service-title">
           <div className="service-layout container">
             <div className="service-copy">
-              <p className="section-label">고객을 위한 맡기고</p>
+              <p className="section-label">고객을 위한 마끼고</p>
               <h2 id="service-title">
                 내 차의 다음 순간을,
                 <br />
                 한눈에.
               </h2>
               <p className="section-description">
-                차량을 맡기고, 상태를 확인하고, 출차를 요청하기까지.
+                차량을 맡긴 뒤 상태를 확인하고, 출차를 요청하기까지.
                 <br className="desktop-break" /> 필요한 순간을 하나의 발렛 티켓으로 연결해요.
               </p>
               <div className="service-points">
@@ -157,7 +157,7 @@ export default function Home() {
           <div className="photo-shade" />
           <div className="partner-content container">
             <div className="partner-heading">
-              <p className="section-label">현장을 위한 맡기고</p>
+              <p className="section-label">현장을 위한 마끼고</p>
               <h2 id="partners-title">
                 <span>현장과 고객을 잇는</span>
                 <strong>하나의 발렛 서비스.</strong>
@@ -211,12 +211,12 @@ export default function Home() {
           <div className="closing-inner container">
             <h2 id="closing-title">
               <span>다음 주차는,</span>
-              <strong>맡기고와 함께.</strong>
+              <strong>마끼고와 함께.</strong>
             </h2>
             <div>
               <p>차를 맡긴 뒤의 시간을 더 가볍게 보내세요.</p>
               <a className="button light" href={links.customer}>
-                맡기고 시작하기 <span aria-hidden="true">↗</span>
+                마끼고 시작하기 <span aria-hidden="true">↗</span>
               </a>
             </div>
           </div>
@@ -225,8 +225,8 @@ export default function Home() {
       <footer className="site-footer">
         <div className="footer-inner container">
           <div>
-            <a className="footer-brand" href="#" aria-label="맡기고 홈">
-              맡기고
+            <a className="footer-brand" href="#" aria-label="마끼고 홈">
+              마끼고
             </a>
             <p>고객과 현장을 연결하는 디지털 발렛.</p>
             <small>© {new Date().getFullYear()} Makkigo</small>

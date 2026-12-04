@@ -52,6 +52,8 @@ Landing publication: public domain, contact channel, store links and business in
 ## Landing page
 Draft, 2026-12-04. Scope: `apps/landing`, a public Korean service introduction independent of authenticated apps. Evidence: `docs/planning/overview.md`, existing brand SVG and documented service domains; visual reference https://www.sweedr.com/ inspected in desktop/mobile Chrome on 2026-12-04.
 
+Brand naming: use **마끼고** for all Korean service-name copy, including metadata, image alternative text and accessible labels.
+
 Goal: explain digital valet and route customers to `app.makkigo.com`, agents to `valet.makkigo.com` and existing merchant administrators to `tickets.makkigo.com`. Keep the interactive example ticket, chronological usage steps and FAQ. The example is explicitly labelled and never sends real requests. Do not publish invented metrics, pricing, contacts or store destinations.
 
 Reference observations: Sweedr uses a fixed translucent white 72px header, viewport-height photographic/video scenes, large white copy aligned to one side with light and bold weights, restrained rectangular actions, and a dark footer. Apply that visual structure to Makkigo rather than copying Sweedr media, wording or popup. Use locally stored Unsplash parking photography (sources in the landing README), a dark directional scrim for legibility, generous section spacing, an open white service/demo area and a photographic partner section. No autoplay, forced scroll snapping or blocking promotional popup. Maintain normal page scrolling.
