@@ -8,7 +8,6 @@ import { FormProvider, useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { onboardingSchema, type OnboardingFormValues } from "../schemas/onboarding.schema";
-
 import { useOnboardingContent } from "./useOnboardingContent";
 
 vi.mock("next/navigation", () => ({
@@ -38,7 +37,11 @@ function BrandControls() {
   return (
     <form onSubmit={handleSubmit}>
       {isCustomInput ? (
-        <input aria-label="브랜드" value={carBrandInput.field.value} onChange={carBrandInput.onChange} />
+        <input
+          aria-label="브랜드"
+          value={carBrandInput.field.value}
+          onChange={carBrandInput.onChange}
+        />
       ) : (
         carBrand.carBrands.map(({ name }) => (
           <button key={name} type="button" onClick={() => carBrand.onSelect(name)}>
@@ -122,7 +125,10 @@ describe("온보딩 브랜드 선택", () => {
     expect(window.location.search).toBe("?step=CAR_BRAND&input=custom");
 
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "코닉세그");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+        input,
+        "코닉세그",
+      );
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(window.location.search).toBe("?step=CAR_BRAND&input=custom");
