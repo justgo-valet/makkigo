@@ -1,77 +1,52 @@
 "use client";
 
+import { useState } from "react";
+
 import AppHeader from "@/components/layouts/AppHeader";
+import MerchantSearch from "@/features/merchant/components/MerchantSearch";
+import { REGISTER_MERCHANT_MAX_COUNT } from "@/libs/merchant/contracts/merchants";
 
-import ApprovalPending from "./ApprovalPending";
-import BoothRequestForm from "./BoothRequestForm";
-import BoothSearch from "./BoothSearch";
-import OnboardingToast from "./OnboardingToast";
-import { useOnboardingFlow } from "../hooks/useOnboardingFlow";
+import MerchantRegisterForm from "./MerchantRegisterForm";
 
-import type { OnboardingStatusResponse } from "../schemas/onboarding";
 import type { MenuAccess } from "@/libs/auth/menuItems";
+import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
+import type { BankAccount } from "@/libs/staff/contracts/settings";
+
+interface StaffProfile {
+  name: string | null;
+  workStartTime: string | null;
+  workEndTime: string | null;
+  bankAccount: BankAccount | null;
+}
 
 interface OnboardingShellProps {
   staffId: number;
   menu: MenuAccess;
-  initialStatus: OnboardingStatusResponse;
-  initialView: "search" | null;
-  kakaoMapAppKey: string;
+  profile: StaffProfile;
 }
 
-export default function OnboardingShell({
-  staffId,
-  menu,
-  initialStatus,
-  initialView,
-  kakaoMapAppKey,
-}: Readonly<OnboardingShellProps>) {
-  const flow = useOnboardingFlow({ staffId, initialStatus, initialView });
-  const canGoBack = !flow.showsPending && (flow.hasRequests || flow.selection !== null);
-
-  const goBack = () => {
-    if (flow.hasRequests) flow.showPending();
-    else flow.clearSelection();
-  };
+export default function OnboardingShell({ staffId, menu, profile }: Readonly<OnboardingShellProps>) {
+  const [selections, setSelections] = useState<MerchantSearchItem[]>([]);
+  const select = (merchant: MerchantSearchItem) =>
+    setSelections((current) =>
+      current.some(({ id }) => id === merchant.id) || current.length >= REGISTER_MERCHANT_MAX_COUNT
+        ? current
+        : [...current, merchant],
+    );
+  const remove = (merchantId: number) => setSelections((current) => current.filter(({ id }) => id !== merchantId));
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col">
-      <AppHeader menu={menu} onBack={canGoBack ? goBack : undefined} />
+      <AppHeader menu={menu} onBack={selections.length > 0 ? () => setSelections([]) : undefined} />
       <div className="mt-2 flex flex-1 flex-col">
-        {flow.showsPending ? (
-          <ApprovalPending
-            requests={flow.requests}
-            pollErrorMessage={flow.pollErrorMessage}
-            onEdit={flow.editRequest}
-            onRequestAnother={flow.showSearch}
-            onRetry={flow.retryStatus}
-          />
-        ) : (
-          <BoothSearch
-            staffId={staffId}
-            initialKeyword={flow.initialKeyword}
-            canReturnToPending={flow.hasRequests}
-            onShowPending={flow.showPending}
-            onKeywordChange={flow.clearSelection}
-            onSelect={flow.selectSearchResult}
-          >
-            {flow.selection && (
-              <BoothRequestForm
-                key={flow.selection.sessionId}
-                staffId={staffId}
-                booth={flow.selection.booth}
-                request={flow.selection.request}
-                staffName={flow.staffName}
-                kakaoMapAppKey={kakaoMapAppKey}
-                canReturnToPending={flow.hasRequests}
-                onShowPending={flow.showPending}
-                onSaved={flow.handleSaved}
-              />
-            )}
-          </BoothSearch>
-        )}
+        <MerchantSearch staffId={staffId} onKeywordChange={() => {}} onSelect={select}>
+          {selections.length > 0 && (
+            <MerchantRegisterForm merchants={selections} profile={profile} onRemove={remove} />
+          )}
+        </MerchantSearch>
       </div>
-      <OnboardingToast toast={flow.toast} />
     </div>
   );
 }
+
+export type { StaffProfile };

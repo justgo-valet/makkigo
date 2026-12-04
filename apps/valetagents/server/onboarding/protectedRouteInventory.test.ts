@@ -5,11 +5,9 @@ import { describe, expect, it } from "vitest";
 
 const protectedPages = [
   "../../app/(protected)/page.tsx",
-  "../../app/(protected)/booths/new/page.tsx",
-  "../../app/(protected)/booths/[boothId]/agents/page.tsx",
-  "../../app/(protected)/booths/[boothId]/history/page.tsx",
-  "../../app/(protected)/booths/[boothId]/merchants/page.tsx",
-  "../../app/(protected)/booths/[boothId]/booth-info/page.tsx",
+  "../../app/(protected)/history/page.tsx",
+  "../../app/(protected)/merchant-qr/page.tsx",
+  "../../app/(protected)/merchants/page.tsx",
 ] as const;
 
 describe("protected route inventory", () => {

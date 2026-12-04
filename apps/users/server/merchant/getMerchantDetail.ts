@@ -1,8 +1,7 @@
 import "server-only";
-import { prisma } from "database";
+import { prisma, usableMerchantWhere } from "database";
 
 import { toImageUrl } from "@/server/common/imageUrl";
-import { availableBoothWhere } from "@/server/merchant/availableBooth";
 
 import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
 
@@ -10,44 +9,42 @@ const photoOrder = [{ sortOrder: "asc" as const }, { id: "asc" as const }];
 
 const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | null> => {
   const now = new Date();
-  const merchant = await prisma.merchant.findFirst({
-    where: { id: merchantId, deletedAt: null },
-    select: {
-      id: true,
-      name: true,
-      address: true,
-      addressDetail: true,
-      latitude: true,
-      longitude: true,
-      photos: { select: { path: true }, orderBy: photoOrder },
-      booths: {
-        where: availableBoothWhere(now),
-        select: {
-          booth: {
-            select: {
-              id: true,
-              name: true,
-              photos: { select: { path: true }, orderBy: photoOrder },
-              feePolicies: {
-                where: { effectiveFrom: { lte: now } },
-                select: {
-                  baseMinutes: true,
-                  baseFee: true,
-                  extraUnitMinutes: true,
-                  extraUnitFee: true,
-                },
-                orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
-                take: 1,
+  const [merchant, usableCount] = await Promise.all([
+    prisma.merchant.findFirst({
+      where: { id: merchantId, deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        addressDetail: true,
+        latitude: true,
+        longitude: true,
+        photos: { select: { path: true }, orderBy: photoOrder },
+        booth: {
+          select: {
+            photos: { select: { path: true }, orderBy: photoOrder },
+            feePolicies: {
+              where: { effectiveFrom: { lte: now } },
+              select: {
+                baseMinutes: true,
+                baseFee: true,
+                extraUnitMinutes: true,
+                extraUnitFee: true,
               },
+              orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
+              take: 1,
             },
           },
         },
-        orderBy: { boothId: "asc" },
       },
-    },
-  });
+    }),
+    prisma.merchant.count({ where: { id: merchantId, ...usableMerchantWhere } }),
+  ]);
 
   if (!merchant) return null;
+
+  const photoUrls = merchant.booth?.photos.map((photo) => toImageUrl(photo.path)) ?? [];
+  const feePolicy = merchant.booth?.feePolicies[0] ?? null;
 
   return {
     id: merchant.id,
@@ -57,18 +54,8 @@ const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | n
     latitude: merchant.latitude,
     longitude: merchant.longitude,
     photoUrls: merchant.photos.map((photo) => toImageUrl(photo.path)),
-    booths: merchant.booths.flatMap(({ booth }) => {
-      const feePolicy = booth.feePolicies[0];
-      if (!feePolicy) return [];
-      return [
-        {
-          id: booth.id,
-          name: booth.name,
-          photoUrls: booth.photos.map((photo) => toImageUrl(photo.path)),
-          feePolicy,
-        },
-      ];
-    }),
+    available: usableCount > 0,
+    booth: photoUrls.length > 0 || feePolicy ? { photoUrls, feePolicy } : null,
   };
 };
 

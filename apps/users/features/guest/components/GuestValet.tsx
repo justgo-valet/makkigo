@@ -7,6 +7,7 @@ import Image from "next/image";
 
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
 import ConsentPanel from "@/features/consent/components/ConsentPanel";
+import GuestAppBanner from "@/features/guest/components/GuestAppBanner";
 import GuestExitConsent from "@/features/guest/components/GuestExitConsent";
 import { useGuestValet } from "@/features/guest/hooks/useGuestValet";
 import { useTicketImageSave } from "@/features/guest/hooks/useTicketImageSave";
@@ -52,6 +53,7 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
     <div className="mx-auto h-full w-full max-w-[375px]">
       <div className="flex min-h-full flex-col rounded-lg bg-white px-6 py-6">
         <Image src={makkigoLogo} alt="마끼고" width={95} height={39} priority />
+        <GuestAppBanner />
 
         {!session && !guest.isCompleted ? (
           <form className="flex flex-1 flex-col" onSubmit={guest.lookup}>
@@ -162,9 +164,12 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
 
             <div className="mt-auto">
               {guest.isCompleted || !session ? (
-                <p className="pt-6 text-center text-sm text-(--base-color)">
-                  출차가 완료되었어요. 이용해 주셔서 감사합니다.
-                </p>
+                <div className="pt-6 text-center">
+                  <p className="text-2xl font-bold text-(--base-color)">출차가 완료되었어요</p>
+                  <p className="mt-2 text-base text-(--tertiary-color)">
+                    이용해 주셔서 감사합니다.
+                  </p>
+                </div>
               ) : (
                 <>
                   {session.status === "PARKED" && (
@@ -217,6 +222,7 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
           fee={guest.fee}
           isFeeExpanded={guest.isFeeExpanded}
           accountLabel={guest.bankTransfer.accountLabel}
+          isAccountUnavailable={guest.isAccountUnavailable}
           transfer={guest.bankTransfer}
           onToggleFee={guest.toggleFee}
         />

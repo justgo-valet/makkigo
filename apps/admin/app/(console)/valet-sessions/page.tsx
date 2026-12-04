@@ -60,7 +60,6 @@ export default async function ValetSessionsPage({ searchParams }: Readonly<{
               <TableHead>번호</TableHead>
               <TableHead>차량 번호</TableHead>
               <TableHead>업체</TableHead>
-              <TableHead>부스</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>시작</TableHead>
               <TableHead>주차</TableHead>
@@ -72,7 +71,7 @@ export default async function ValetSessionsPage({ searchParams }: Readonly<{
           <TableBody>
             {sessions.length === 0 && (
               <TableRow>
-                <TableCell colSpan={10} className="py-10 text-center text-(--tertiary-color)">
+                <TableCell colSpan={9} className="py-10 text-center text-(--tertiary-color)">
                   발렛 세션이 없어요.
                 </TableCell>
               </TableRow>
@@ -83,9 +82,6 @@ export default async function ValetSessionsPage({ searchParams }: Readonly<{
                 <TableCell>{session.plateNumber}</TableCell>
                 <TableCell>
                   {session.merchant ? <Link href={`/merchants/${session.merchant.id}`} className="hover:underline">{session.merchant.name}</Link> : "-"}
-                </TableCell>
-                <TableCell>
-                  {session.booth ? <Link href={`/booths/${session.booth.id}`} className="hover:underline">{session.booth.name}</Link> : "-"}
                 </TableCell>
                 <TableCell>
                   <StatusBadge {...VALET_SESSION_STATUS[session.status]} />

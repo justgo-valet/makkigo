@@ -50,6 +50,10 @@
 | 웹 → 앱 | `{"type":"openNotificationSettings"}` | 이 앱의 OS 알림 설정 화면을 엶 (`app_settings`). 켜고 돌아오면 토큰 이벤트가 다시 옴 |
 | 웹 → 앱 | `{"type":"queryInstalledApps","schemes":["supertoss","kakaobank",…]}` | 스킴마다 열 수 있는지 확인해 `window` 에 `makkigo:installed-apps` 이벤트로 돌려줌 (`detail: { schemes }`, 열 수 있는 스킴만). 출차 화면 **입금하기**가 설치된 은행 앱만 보여줄 때 씀. 은행 목록 · 스킴 · 송금 주소는 웹 `features/valet/bankApps.ts` 가 정하고, 은행 앱은 웹이 스킴 주소(`supertoss://send?…`)로 이동하면 앱이 외부 앱으로 엶. 앱은 물어볼 스킴을 Android `<queries>` · iOS `LSApplicationQueriesSchemes` 에 미리 등록해야 하므로 **스킴을 더하면 앱 PR 도 함께** 낸다 (웹은 5초 안에 이벤트가 없으면 빈 목록으로 봄) |
 | 웹 → 앱 | `{"type":"setAuthenticated","authenticated":true|false}` | 보호·온보딩 경계는 `true`, 로그인 화면은 `false`를 보냄. 앱은 알림 목적지를 인증 완료 전까지 보관하고 `true` 뒤에만 안전한 웹 경로를 엶 |
+| 웹 → 앱 | `{"type":"queryInputSupport"}` (요원 앱) | 아래 글자 · 음성 입력을 받는 앱이면 `makkigo:input-support` 이벤트로 바로 답함(`detail` 없음). 웹은 답이 와야 차량 추가의 **카메라로 읽기 · 말로 입력** 버튼을 보여 줌 — 업데이트 전 앱 · 브라우저는 답이 없어 버튼이 없음 |
+| 웹 → 앱 | `{"type":"scanText"}` (요원 앱) | 카메라 화면을 열어 사진 한 장을 찍고 기기 안에서 글자를 읽어(iOS Vision 한국어 · iOS 16 이상, Android ML Kit 한국어) `makkigo:text-scan` 이벤트로 돌려줌 (`detail: { status: "success"\|"cancelled"\|"denied"\|"failed", lines }`). 사진은 기기 안에서 읽은 뒤 지우고 어디로도 보내지 않음. 가이드 네모 근처(가로 가운데 90% · 세로 가운데 60%) 줄만 넘기고, 없으면 모든 줄. 촬영 가이드는 화면 가로 90% · 가로세로 비율 3:1(2026-12-04 확대, 모바일 앱 업데이트 필요). 번호판 번호를 고르는 규칙은 웹(`features/valet/plateText.ts`)이 정함 |
+| 웹 → 앱 | `{"type":"startSpeech"}` · `{"type":"stopSpeech"}` (요원 앱) | 한국어 음성 인식을 시작 · 멈추고 `makkigo:speech` 이벤트로 알려 줌 (`detail: { status: "listening"\|"partial"\|"final"\|"denied"\|"failed", text }`). 15초까지 듣고 3초 조용하면 끝남. OS 음성 인식(iOS Apple, Android 보통 Google)을 써서 말소리가 그 회사 서버로 갈 수 있음(Android 는 보통 인터넷 필요). 말을 번호로 바꾸는 규칙은 웹이 정함 |
+| 웹 → 앱 | `{"type":"openAppSettings"}` (요원 앱) | 이 앱의 OS 설정 화면을 엶. 카메라 · 마이크 권한이 꺼져 있을 때 차량 추가의 **설정 열기** |
 
 **앱은 주소를 만들지 않습니다.** API 경로 · 로그인 뒤 이동 · 회원 규칙은 웹이 정합니다. 앱 업데이트는 이 표의 메시지 형식, 복귀 스킴, **소셜 로그인 SDK · 설정값**(제공자 추가 포함)을 바꿀 때 필요합니다 (decisions 2026-10-19).
 
@@ -69,7 +73,7 @@ Firebase 프로젝트 **`makkigo-3d555`** 하나에 고객 앱 · 요원 앱을 
 | 알림 데이터 `link`(웹 경로)를 누르면 그 화면을 웹뷰로 엶 | 앱 |
 | 앱을 보고 있을 때 온 푸시는 `makkigo:push-received` 로 웹에 알림 → 웹이 진행 중 세션 등 보고 있는 데이터를 바로 다시 받음. 알림을 꺼 둔 회원 · 브라우저는 5초 폴링으로 반영 | 앱 `onForegroundMessage`, 웹 `useRefreshOnAppPush` (`MemberGate`) |
 
-요원 앱은 승인 완료된 `VALET_AGENT`에게만 최초 권한을 요청합니다. 승인 대기 사용자는 요청하지 않습니다. OS 권한과 부스의 업무 알림 설정은 독립적이며, 서버의 기존 `APPROVED + notificationsEnabled` 발송 정책을 유지합니다.
+요원 앱은 온보딩을 마친(업체를 하나 이상 등록한) `VALET_AGENT`에게만 최초 권한을 요청합니다. 아직 업체를 등록하지 않은 요원은 요청하지 않습니다. OS 권한과 요원의 업무 알림 설정(`staff.notifications_enabled`)은 독립적입니다. 서버는 `staff.notifications_enabled` 가 켜져 있고 해제되지 않은 업체 등록(삭제되지 않은 업체)이 하나라도 있는 요원에게만 푸시를 보냅니다(`packages/push/src/staff-notification.ts`, 2026-11-30).
 
 요원 기기 등록은 앱 설치가 생성한 32바이트 난수의 해시로 한 행에 고정됩니다. 서버는 원문 설치 비밀값을 저장하지 않습니다. 토큰 회전·응답 유실 재시도·계정 전환은 같은 설치 행을 갱신하고, 로그아웃과 세션 만료 정리는 설치 비밀값 또는 서명된 HttpOnly 기기 권한으로만 수행합니다. 원시 FCM 토큰은 정리 권한으로 사용하지 않습니다.
 

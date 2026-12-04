@@ -5,6 +5,6 @@ const getBoothLocationMerchantId = ({ status, merchantId }: HomeSnapshot) =>
   status === "ARRIVAL_SCHEDULED" ? merchantId : null;
 
 const hasBoothPhotos = (merchant: MerchantDetail | null) =>
-  merchant?.booths.some((booth) => booth.photoUrls.length > 0) ?? false;
+  (merchant?.booth?.photoUrls.length ?? 0) > 0;
 
 export { getBoothLocationMerchantId, hasBoothPhotos };

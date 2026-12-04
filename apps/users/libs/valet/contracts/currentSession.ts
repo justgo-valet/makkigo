@@ -31,7 +31,6 @@ const currentSessionSchema = z.object({
   plateNumber: z.string(),
   merchantId: z.number().int().nullable(),
   merchantName: z.string().nullable(),
-  boothName: z.string().nullable(),
   arrivalNotifiedAt: z.iso.datetime().nullable(),
   expectedArrivalAt: z.iso.datetime().nullable(),
   arrivalDelayMinutes: z.number().int().nullable(),
@@ -42,6 +41,7 @@ const currentSessionSchema = z.object({
   actualFee: z.number().int().nullable(),
   expectedPickupAt: z.iso.datetime().nullable(),
   bankAccount: bankAccountSchema.nullable(),
+  bankAccountUnavailable: z.boolean(),
 });
 
 const currentSessionResponseSchema = z.object({

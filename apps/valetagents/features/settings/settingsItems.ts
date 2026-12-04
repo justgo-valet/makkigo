@@ -20,10 +20,12 @@ const TERMS_ITEMS = [
 
 type TermsItem = (typeof TERMS_ITEMS)[number];
 
-const getRoleLabel = ({ role, managedBoothId }: MenuAccess) => {
-  if (role === "VALET_AGENT") return managedBoothId === null ? "발렛 요원" : "부스 관리자";
-  return "-";
+const getRoleLabel = ({ role }: MenuAccess) => (role === "VALET_AGENT" ? "발렛 요원" : "-");
+
+const formatWorkTime = (start: string | null, end: string | null) => {
+  if (!start || !end) return "설정 안 됨";
+  return `${start} ~ ${end}${start > end ? " (다음 날)" : ""}`;
 };
 
-export { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, getRoleLabel };
+export { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatWorkTime, getRoleLabel };
 export type { TermsItem };

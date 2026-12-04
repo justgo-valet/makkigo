@@ -48,3 +48,12 @@ Verify with existing tests, lint and typecheck. Browser checks should cover 320p
 
 ## Open questions
 None for this scope.
+
+## Vehicle entry and brand selection
+Active, 2026-12-04. Evidence: user request, `VehicleManagement`, `AddVehicleSheet`, `usePlateInput`, and the user onboarding brand/model steps. Reuse the existing primary #2170D6, white #FFFFFF, base text #03090F, muted #717171, application typeface and button variants.
+
+Selecting a listed brand advances directly to the model step. Custom brand typing stays in its input step until confirmed. Changing the brand clears the previous model; navigating back preserves the selected brand.
+
+On the agent vehicle screen, place icon-only camera and microphone buttons on the left and the vehicle-add action on the right. Use two equal-width groups with an 8px gap: the left contains two equal buttons with an 8px internal gap; the right contains the add button. The left group, including its gap, is exactly as wide as the add button. Keep all three buttons 60px tall with the existing 18px corner radius; reduce horizontal padding and label size as needed at 320px. Preserve focus styles and accessible button names. The microphone indicates listening with its active variant and pressed state.
+
+The camera opens the add sheet and starts native capture immediately. The microphone starts native speech input in a separate centered dialog, with a microphone indicator, live transcript, cancel and finish actions. While speech is active, keep the add sheet closed and avoid opening the keyboard. Finishing waits for the final native result; cancellation stops listening and returns home. Success opens the add sheet with the recognized number; failure or permission denial opens manual entry with the existing feedback and settings action. The add sheet contains no camera or microphone buttons. Merchant selection and explicit submission remain required. Share one input session across the shortcuts and dialogs; stop speech when closing and ignore late canceled results. Preserve manual entry. Unsupported app versions and browsers retain the full-width manual-add action. Reuse the existing dialog's focus trap, Escape/app-back handling, primary colors and 16px radius, and respect reduced motion for the microphone indicator. Validate exclusive modal visibility, recognition-to-form handoff, finishing, cancellation/closing, permission errors, timeout, and responsive geometry at 320px and wider phone widths.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, FieldError, FieldLabel, Input, cn } from "@makkigo/ui";
+import { Button, Field, FieldDescription, FieldError, FieldLabel, Input, cn } from "@makkigo/ui";
 import {
   BottomSheet,
   BottomSheetContent,
@@ -13,12 +13,14 @@ import { useState } from "react";
 import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
 
 import type { AddVehicleInput } from "../apis/addVehicle";
+import type { PlateInput } from "../hooks/usePlateInput";
 
-
-const NO_MERCHANT = "none";
 const LABEL_CLASS = "gap-1 text-sm font-semibold text-(--base-color)";
 
 interface AddVehicleFormProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  plateInput: Pick<PlateInput, "message" | "isPermissionDenied" | "openSettings">;
   merchants: { id: number; name: string }[];
   isAdding: boolean;
   errorMessage: string | null;
@@ -27,21 +29,23 @@ interface AddVehicleFormProps {
 }
 
 function AddVehicleForm({
+  value,
+  onValueChange,
+  plateInput,
   merchants,
   isAdding,
   errorMessage,
   onAdd,
   onClose,
 }: Readonly<AddVehicleFormProps>) {
-  const [value, setValue] = useState("");
-  const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : NO_MERCHANT);
+  const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : "");
   const plateNumber = normalizePlateNumber(value);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        onAdd({ plateNumber, merchantId: merchantId === NO_MERCHANT ? null : Number(merchantId) });
+        onAdd({ plateNumber, merchantId: merchantId ? Number(merchantId) : undefined });
       }}
     >
       <BottomSheetHeader title="차량 추가" description="직접 주차된 차량을 추가해요" />
@@ -55,24 +59,36 @@ function AddVehicleForm({
         <Input
           id="add-vehicle-plate-number"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => onValueChange(event.target.value)}
           placeholder="62가 3214"
           autoComplete="off"
           required
           aria-invalid={errorMessage !== null}
           className="h-14 bg-white text-right text-2xl tabular-nums text-(--base-color) md:text-2xl"
         />
-        {merchants.length > 0 && (
+        {plateInput.message && (
+          <FieldDescription className="flex items-center justify-between gap-2">
+            {plateInput.message}
+            {plateInput.isPermissionDenied && (
+              <Button type="button" variant="outline" size="sm" onClick={plateInput.openSettings}>
+                설정 열기
+              </Button>
+            )}
+          </FieldDescription>
+        )}
+        {merchants.length > 1 && (
           <>
             <FieldLabel htmlFor="add-vehicle-merchant" className={cn(LABEL_CLASS, "mt-3")}>
               업체
+              <span aria-hidden className="text-destructive">
+                *
+              </span>
             </FieldLabel>
             <Select value={merchantId} onValueChange={setMerchantId}>
               <SelectTrigger id="add-vehicle-merchant">
-                <SelectValue />
+                <SelectValue placeholder="업체를 골라 주세요" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_MERCHANT}>선택 안 함</SelectItem>
                 {merchants.map(({ id, name }) => (
                   <SelectItem key={id} value={String(id)}>
                     {name}
@@ -98,7 +114,7 @@ function AddVehicleForm({
           type="submit"
           size="xl"
           className="flex-1"
-          disabled={isAdding || !PLATE_NUMBER_PATTERN.test(plateNumber)}
+          disabled={isAdding || !merchantId || !PLATE_NUMBER_PATTERN.test(plateNumber)}
         >
           추가하기
         </Button>

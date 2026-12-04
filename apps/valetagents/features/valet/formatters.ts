@@ -1,4 +1,4 @@
-import type { BoothValetSession } from "./schemas/sessions";
+import type { ValetSession } from "./schemas/sessions";
 
 const MINUTE_MS = 60_000;
 
@@ -22,7 +22,7 @@ const formatAgo = (iso: string, now: number, action: string) => {
 
 const formatWon = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
 
-const formatSessionLabel = (session: BoothValetSession, now: number) => {
+const formatSessionLabel = (session: ValetSession, now: number) => {
   switch (session.status) {
     case "ARRIVING": {
       if (!session.expectedArrivalAt) return "도착 시간 미정";

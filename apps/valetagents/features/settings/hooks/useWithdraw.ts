@@ -13,7 +13,7 @@ const LOGIN_PATH = "/login";
 const FALLBACK_ERROR_MESSAGE = "탈퇴를 처리하지 못했습니다. 다시 시도해주세요.";
 const ERROR_MESSAGES: Record<WithdrawErrorCode, string> = {
   ACTIVE_VALET_SESSION:
-    "부스나 업체에 진행 중인 발렛이 있어 탈퇴할 수 없어요. 모든 차가 출차된 뒤 다시 시도해 주세요.",
+    "진행 중인 발렛이 있어 탈퇴할 수 없어요. 내가 주차한 차가 모두 출차되고, 혼자 맡은 업체에 진행 중인 차가 없을 때 다시 시도해 주세요.",
 };
 
 const getWithdrawErrorMessage = (error: unknown) => {

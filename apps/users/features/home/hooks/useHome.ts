@@ -36,6 +36,7 @@ interface ExitSummary {
   fee: string;
   canSeeFeeDetail: boolean;
   accountLabel: string | null;
+  isAccountUnavailable: boolean;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -101,6 +102,7 @@ const getExitSummary = (snapshot: HomeSnapshot): ExitSummary | null => {
         fee: formatWon(snapshot.currentFee ?? 0),
         canSeeFeeDetail: true,
         accountLabel: null,
+        isAccountUnavailable: false,
       };
     case "EXIT_REQUESTED":
       return {
@@ -113,6 +115,7 @@ const getExitSummary = (snapshot: HomeSnapshot): ExitSummary | null => {
         accountLabel:
           snapshot.bankAccount &&
           `${snapshot.bankAccount.bankName} ${snapshot.bankAccount.accountNumber}`,
+        isAccountUnavailable: snapshot.bankAccountUnavailable,
       };
     case "EXIT_PREPARING":
       return {
@@ -126,6 +129,7 @@ const getExitSummary = (snapshot: HomeSnapshot): ExitSummary | null => {
         accountLabel:
           snapshot.bankAccount &&
           `${snapshot.bankAccount.bankName} ${snapshot.bankAccount.accountNumber}`,
+        isAccountUnavailable: snapshot.bankAccountUnavailable,
       };
     default:
       return null;
@@ -195,6 +199,7 @@ const useHome = () => {
     carImageUrl: vehicle.carImageUrl,
     isCarImagePlaceholder: vehicle.isCarImagePlaceholder,
     carImageAlt: `${formatVehicleNumber(vehicle.plateNumber)} 차량`,
+    carPraise: vehicle.praise,
     carAction: getCarAction(snapshot.status),
     exitSummary: getExitSummary(snapshot),
     actions: getHomeActions(snapshot.status),

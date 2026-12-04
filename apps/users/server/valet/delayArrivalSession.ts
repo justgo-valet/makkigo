@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "database";
+import { activeAgentWhere, prisma } from "database";
 
 import { formatArrivalDelay } from "@/libs/valet/arrivalDelay";
 
@@ -17,7 +17,11 @@ const delayArrivalSession = async (
   prisma.$transaction(async (tx) => {
     const session = await tx.valetSession.findFirst({
       where: { id: valetSessionId, userId },
-      select: { plateNumber: true, merchant: { select: { name: true } } },
+      select: {
+        plateNumber: true,
+        merchantId: true,
+        merchant: { select: { name: true } },
+      },
     });
 
     if (!session) return { ok: false, reason: "SESSION_NOT_FOUND" } as const;
@@ -28,9 +32,18 @@ const delayArrivalSession = async (
     });
 
     if (count === 0) return { ok: false, reason: "NOT_DELAYABLE" } as const;
+    if (session.merchantId === null) return { ok: true, notificationIds: [] } as const;
 
     const recipients = await tx.notification.findMany({
-      where: { valetSessionId, type: "ARRIVAL", staffId: { not: null } },
+      where: {
+        valetSessionId,
+        type: "ARRIVAL",
+        staff: {
+          boothMemberships: {
+            some: { ...activeAgentWhere, booth: { merchantId: session.merchantId } },
+          },
+        },
+      },
       select: { staffId: true },
       distinct: ["staffId"],
     });

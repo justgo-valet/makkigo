@@ -5,6 +5,8 @@ import { clearAuthCookies } from "@/server/auth/authCookies";
 import { getCurrentStaffId } from "@/server/auth/getCurrentStaffId";
 import { clearStaffPushCleanupCookie } from "@/server/auth/pushCleanupCookie";
 import { withdrawStaff } from "@/server/auth/withdrawStaff";
+import { apiError } from "@/server/common/apiResponse";
+import { isSameOrigin } from "@/server/common/isSameOrigin";
 import { updateStaffName } from "@/server/staff/updateStaffName";
 
 import type { NextRequest } from "next/server";
@@ -17,6 +19,7 @@ const ERROR_MESSAGES = {
 
 export async function PATCH(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
     if (!staffId) return NextResponse.json({ message: ERROR_MESSAGES.UNAUTHORIZED }, { status: 401 });
 
@@ -38,6 +41,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    if (!isSameOrigin(request)) return apiError("INVALID_ORIGIN", "요청을 확인할 수 없습니다.", 403);
     const staffId = await getCurrentStaffId(request);
 
     if (!staffId) {

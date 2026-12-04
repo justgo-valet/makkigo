@@ -1,31 +1,7 @@
 import Image from "next/image";
 
-import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
-
-type MerchantBooth = MerchantDetail["booths"][number];
-
-export default function BoothLocationPhotos({ booths }: Readonly<{ booths: MerchantBooth[] }>) {
-  const hasManyBooths = booths.length > 1;
-  const boothsWithPhotos = booths.filter((booth) => booth.photoUrls.length > 0);
-
-  return (
-    <div className="flex flex-col gap-4">
-      {boothsWithPhotos.map((booth) => (
-        <div key={booth.id} className="flex flex-col gap-2">
-          {hasManyBooths && <BoothName name={booth.name} />}
-          <PhotoStrip
-            label={hasManyBooths ? `${booth.name} 위치 사진` : "부스 위치 사진"}
-            altPrefix={hasManyBooths ? `${booth.name} 위치 사진` : "부스 위치 사진"}
-            urls={booth.photoUrls}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function BoothName({ name }: Readonly<{ name: string }>) {
-  return <p className="text-xs font-medium break-keep text-(--tertiary-color)">{name}</p>;
+export default function BoothLocationPhotos({ urls }: Readonly<{ urls: string[] }>) {
+  return <PhotoStrip label="부스 위치 사진" altPrefix="부스 위치 사진" urls={urls} />;
 }
 
 export function PhotoStrip({

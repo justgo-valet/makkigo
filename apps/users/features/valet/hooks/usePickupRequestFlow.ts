@@ -96,6 +96,7 @@ const usePickupRequestFlow = () => {
         ? "요원님이 차량을 준비하고 있어요"
         : `${formatClockTime(Date.parse(expectedPickupAt))} 출차 예정`,
     accountLabel: bankTransfer.accountLabel,
+    isAccountUnavailable: acceptedSession?.bankAccountUnavailable ?? false,
     bankTransfer,
     isFeeExpanded,
     open,

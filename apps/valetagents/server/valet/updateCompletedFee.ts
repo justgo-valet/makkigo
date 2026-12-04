@@ -1,25 +1,30 @@
 import "server-only";
 
-import { prisma } from "database";
+import { activeAgentWhere, prisma } from "database";
 
-import { getBoothAgentFailure } from "@/server/booth/boothAgent";
+import { myBoothWhere } from "@/server/merchant/myMerchants";
 
-import type { BoothAgentFailure } from "@/server/booth/boothAgent";
-
-type UpdateCompletedFeeResult =
-  { ok: true } | { ok: false; reason: BoothAgentFailure | "SESSION_NOT_FOUND" };
+type UpdateCompletedFeeResult = { ok: true } | { ok: false; reason: "SESSION_NOT_FOUND" };
 
 const updateCompletedFee = async (
   staffId: number,
-  boothId: number,
   valetSessionId: number,
   fee: number,
 ): Promise<UpdateCompletedFeeResult> => {
-  const failure = await getBoothAgentFailure(staffId, boothId);
-  if (failure) return { ok: false, reason: failure };
+  const session = await prisma.valetSession.findFirst({
+    where: { id: valetSessionId, status: "COMPLETED", booth: myBoothWhere(staffId) },
+    select: {
+      createdAt: true,
+      booth: { select: { agents: { where: { staffId, ...activeAgentWhere }, select: { createdAt: true } } } },
+    },
+  });
+  const registeredAt = session?.booth?.agents[0]?.createdAt;
+  if (!session || !registeredAt || session.createdAt < registeredAt) {
+    return { ok: false, reason: "SESSION_NOT_FOUND" };
+  }
 
   const { count } = await prisma.valetSession.updateMany({
-    where: { id: valetSessionId, boothId, status: "COMPLETED" },
+    where: { id: valetSessionId, status: "COMPLETED" },
     data: { actualFee: fee },
   });
 

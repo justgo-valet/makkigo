@@ -3,7 +3,6 @@
 import { Button, FieldError } from "@makkigo/ui";
 
 import BoothLocationPhotos, {
-  BoothName,
   PhotoStrip,
 } from "@/features/merchant/components/BoothLocationPhotos";
 import MerchantMap from "@/features/merchant/components/MerchantMap";
@@ -77,7 +76,7 @@ export default function MerchantDetailView({
         >
           <p className="text-sm font-bold text-(--base-color)">아직 마끼고 발렛이 없는 곳이에요</p>
           <p className="mt-0.5 text-xs text-(--tertiary-color)">
-            발렛부스가 생기면 이곳에서도 도착 알림을 보낼 수 있어요.
+            발렛 요원이 등록되면 이곳에서도 도착 알림을 보낼 수 있어요.
           </p>
         </div>
       )}
@@ -97,8 +96,7 @@ function MerchantInfo({
   merchant,
   kakaoMapAppKey,
 }: Readonly<{ merchant: MerchantDetail; kakaoMapAppKey: string }>) {
-  const hasManyBooths = merchant.booths.length > 1;
-  const boothsWithPhotos = merchant.booths.filter((booth) => booth.photoUrls.length > 0);
+  const { booth } = merchant;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -111,24 +109,17 @@ function MerchantInfo({
 
       <PhotoStrip label="업체 사진" altPrefix={`${merchant.name} 사진`} urls={merchant.photoUrls} />
 
-      {boothsWithPhotos.length > 0 && (
+      {booth && booth.photoUrls.length > 0 && (
         <section className="flex flex-col gap-2">
           <h4 className="text-sm font-bold text-(--base-color)">부스 위치</h4>
-          <BoothLocationPhotos booths={merchant.booths} />
+          <BoothLocationPhotos urls={booth.photoUrls} />
         </section>
       )}
 
-      {merchant.booths.length > 0 && (
+      {booth?.feePolicy && (
         <section className="flex flex-col gap-2">
           <h4 className="text-sm font-bold text-(--base-color)">발렛 비용</h4>
-          <div className="flex flex-col gap-4">
-            {merchant.booths.map((booth) => (
-              <div key={booth.id} className="flex flex-col gap-2">
-                {hasManyBooths && <BoothName name={booth.name} />}
-                <FeePolicyTable feePolicy={booth.feePolicy} />
-              </div>
-            ))}
-          </div>
+          <FeePolicyTable feePolicy={booth.feePolicy} />
         </section>
       )}
     </div>
