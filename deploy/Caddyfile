@@ -46,6 +46,19 @@
 	}
 }
 
+{$LANDING_DOMAIN} {
+	encode zstd gzip
+	import security_headers
+	handle {
+		reverse_proxy landing:3004
+	}
+}
+
+{$APEX_DOMAIN} {
+	import security_headers
+	redir https://{$LANDING_DOMAIN}{uri} permanent
+}
+
 {$ADMIN_DOMAIN} {
 	encode zstd gzip
 	import security_headers
