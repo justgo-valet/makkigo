@@ -19,6 +19,8 @@ services:
       VALET_DOMAIN: ${VALET_DOMAIN:-valet.makkigo.com}
       TICKETS_DOMAIN: ${TICKETS_DOMAIN:-tickets.makkigo.com}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.makkigo.com}
+      LANDING_DOMAIN: ${LANDING_DOMAIN:-www.makkigo.com}
+      APEX_DOMAIN: ${APEX_DOMAIN:-makkigo.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -68,6 +70,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    logging: *logging
+
+  # 서비스 소개 랜딩(www.makkigo.com). 환경변수 · DB 없음.
+  # caddy 의 depends_on 에 넣지 않는다: 랜딩이 실패해도 고객 · 요원 · 포털 · 어드민은 그대로 열려야 함
+  landing:
+    image: ghcr.io/justgo-valet/makkigo-landing:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
+    restart: unless-stopped
     logging: *logging
 
   merchant-upload-cleanup:

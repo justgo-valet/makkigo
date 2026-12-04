@@ -36,7 +36,19 @@ printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-
 
 remove_old_app_images
 # 진행 표시 줄이 SSM 출력(24,000자)을 채워 실제 오류를 가리므로 끈다.
-compose --profile migrate pull --quiet
+# 랜딩 이미지는 2026-12 부터 만든다. 그보다 옛 태그로 되돌릴 때는 랜딩만 빼고 띄운다.
+compose --profile migrate pull --quiet --ignore-pull-failures
+if docker image inspect "${APP_IMAGE_PREFIX}landing:$IMAGE_TAG" >/dev/null 2>&1; then
+  has_landing=true
+else
+  has_landing=false
+fi
+for target in users valetagents tickets admin migrate; do
+  docker image inspect "${APP_IMAGE_PREFIX}$target:$IMAGE_TAG" >/dev/null 2>&1 || {
+    echo "could not pull image ${APP_IMAGE_PREFIX}$target:$IMAGE_TAG" >&2
+    exit 1
+  }
+done
 
 if compose run --rm --no-deps merchant-upload-cleanup test -f "$CLEANUP_RUNNER"; then
   has_cleanup_runner=true
@@ -62,6 +74,10 @@ compose up -d postgres
 compose run --rm migrate
 
 scale_args=""
+if [ "$has_landing" != true ]; then
+  echo "image $IMAGE_TAG has no landing image; starting without the landing container"
+  scale_args="$scale_args --scale landing=0"
+fi
 if [ "$has_cleanup_runner" != true ]; then
   echo "image $IMAGE_TAG has no merchant-upload-cleanup runner; starting without the cleanup container"
   scale_args="$scale_args --scale merchant-upload-cleanup=0"
