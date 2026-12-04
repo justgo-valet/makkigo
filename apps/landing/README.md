@@ -27,7 +27,7 @@ pnpm --filter @makkigo/landing build
 
 ## 배포 범위
 
-기존 앱과 같은 `standalone` 출력으로 빌드하며, 소개 페이지는 빌드 시 미리 렌더링됩니다. 빌드 후 `pnpm start:landing`으로 실행합니다. 현재 Docker·Caddy·운영 배포에는 추가하지 않았습니다. 공개 도메인, 문의 채널과 사업자 표기는 확정 후 반영해야 합니다.
+기존 앱과 같은 `standalone` 출력으로 빌드하며, 소개 페이지는 빌드 시 미리 렌더링됩니다. 빌드 후 `pnpm start:landing`으로 실행합니다. 운영에서는 `www.makkigo.com` 으로 배포합니다(Docker 이미지 `landing` · Caddy, `makkigo.com` 은 www 로 이동) → [deployment.md](../../docs/architecture/deployment.md). 문의 채널과 사업자 표기는 확정 후 반영해야 합니다.
 
 ## UI 참고 및 사진
 

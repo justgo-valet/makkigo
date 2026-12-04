@@ -21,6 +21,9 @@ RUN pnpm --filter @makkigo/tickets build
 FROM deps AS build-admin
 RUN pnpm --filter @makkigo/admin build
 
+FROM deps AS build-landing
+RUN pnpm --filter @makkigo/landing build
+
 FROM node:22-alpine AS users
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3001
@@ -68,6 +71,18 @@ EXPOSE 3003
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3003/api/health || exit 1
 CMD ["node", "apps/admin/server.js"]
+
+FROM node:22-alpine AS landing
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3004
+COPY --from=build-landing --chown=node:node /repo/apps/landing/.next/standalone ./
+COPY --from=build-landing --chown=node:node /repo/apps/landing/.next/static ./apps/landing/.next/static
+COPY --from=build-landing --chown=node:node /repo/apps/landing/public ./apps/landing/public
+USER node
+EXPOSE 3004
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO /dev/null http://127.0.0.1:3004/ || exit 1
+CMD ["node", "apps/landing/server.js"]
 
 FROM deps AS migrate
 WORKDIR /repo/packages/database
