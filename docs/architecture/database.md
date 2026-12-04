@@ -38,6 +38,7 @@
 | 발렛 | `valet_sessions`(`ticket_number` 포함), `merchant_ticket_counters`(업체 · 날짜별 마지막 티켓 번호) | #9, `20261121090000_valet_ticket_number` |
 | 알림 | `push_devices`, `notifications` | #9 |
 | 위치 | `location_use_logs` (위치정보 이용 사실 확인자료) | [#96](https://github.com/justgo-valet/makkigo/pull/96) |
+| 행운 스크래치 | `lucky_events`(기간 · 대상 업체 범위 · 한 번 더 확률 · 최대 횟수 · 유의사항), `lucky_event_merchants`(고른 업체), `lucky_prizes`(이름 · 사진 · 가액 · 총/하루 수량 · 확률), `lucky_scratches`(티켓 한 장의 긁기 시도 · 결과 · 그림 · 번호 확인 · 지급 상태) | `20261204090000_add_lucky_scratch` → [lucky-scratch.md](../planning/lucky-scratch.md) |
 
 
 ## 관계
@@ -58,7 +59,11 @@ staff ─┬─ staff_social_accounts · staff_refresh_tokens · staff_login_cod
                                                  ├─ merchant_admins ── merchant_admin_refresh_tokens
                                                  └─ merchant_import_targets? (수집해 온 업체만)
 
-admins ── admin_refresh_tokens   (다른 테이블과 연결 없음)
+admins ── admin_refresh_tokens
+
+lucky_events ─┬─ lucky_event_merchants ── merchants
+  (admins 가 만듦) ├─ lucky_prizes
+               └─ lucky_scratches ── valet_sessions · users? · lucky_prizes? · admins?(지급 처리)
 
 valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?, 처리 요원 staff ×3, location_use_logs, notifications)
 ```
@@ -129,6 +134,15 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - `merchant_id` · `merchant_admin_id` 는 `SET NULL`. 연락처는 숫자만
 - 이름 · 연락처는 개인정보라 **처리(발급 완료 · 거절)한 뒤 30일이 지나면 행을 지웁니다**. 따로 정리 작업 없이 어드민이 계정 요청 목록을 열 때 지움
 - 대기 중인 요청이 걸린 업체는 업체 수집이 삭제 표시하지 않습니다
+
+## 행운 스크래치 (`20261204090000_add_lucky_scratch`)
+
+- 확률은 정수 ppm(1,000,000 = 100%)으로 저장합니다. 상품 확률 합 + `retry_probability_ppm` ≤ 1,000,000 은 어드민 저장 때 서버가 검사합니다.
+- `lucky_scratches` 는 **티켓(발렛 세션) 한 장의 시도 하나**가 한 행입니다. "한 번 더" 가 나오면 같은 세션에 `attempt` 2, 3 … 이 이어지고, `UNIQUE(valet_session_id, attempt)` 로 같은 시도를 두 번 기록하지 않습니다.
+- 긁을 수 있는 티켓(자격)은 저장하지 않고 조회 때 세션에서 계산합니다(회원 · 티켓 있음 · 이벤트 기간 · 대상 업체 · 같은 회원/업체/날짜의 첫 세션).
+- `symbols` 는 화면에 보여 줄 그림 3개라 다시 열어도 같은 그림이 보입니다.
+- 회원 행이 지워져도 당첨 기록은 남깁니다(`user_id` → `SET NULL`). 지급 처리 어드민도 `SET NULL`.
+- 상품 수량 초과는 긁을 때 `lucky_prizes` 행을 `FOR UPDATE` 로 잠그고 당첨 수를 세어 막습니다.
 
 ## 코드로 표현 못 하는 제약
 

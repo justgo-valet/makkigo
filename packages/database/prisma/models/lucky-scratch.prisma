@@ -1,0 +1,110 @@
+// 행운 스크래치: 발렛 티켓 뒷면을 긁어 상품에 당첨되는 기간 한정 이벤트 → docs/planning/lucky-scratch.md
+
+enum LuckyMerchantScope {
+    ALL
+    SELECTED
+}
+
+enum LuckyScratchOutcome {
+    WIN
+    RETRY
+    LOSE
+}
+
+enum LuckyDeliveryStatus {
+    PENDING
+    SENT
+    UNREACHABLE
+    CANCELLED
+}
+
+model LuckyEvent {
+    id                  Int                @id @default(autoincrement())
+    title               String
+    startsAt            DateTime           @map("starts_at") @db.Timestamptz(3)
+    endsAt              DateTime           @map("ends_at") @db.Timestamptz(3)
+    merchantScope       LuckyMerchantScope @map("merchant_scope")
+    // 1,000,000 = 100%. 상품 확률 합과 더해 1,000,000 이하
+    retryProbabilityPpm Int                @default(0) @map("retry_probability_ppm")
+    maxRetries          Int                @default(3) @map("max_retries")
+    rulesText           String             @map("rules_text")
+    createdByAdminId    Int                @map("created_by_admin_id")
+    createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+    updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+    deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+    createdByAdmin Admin                @relation("LuckyEventCreatedBy", fields: [createdByAdminId], references: [id])
+    merchants      LuckyEventMerchant[]
+    prizes         LuckyPrize[]
+    scratches      LuckyScratch[]
+
+    @@index([startsAt, endsAt])
+    @@map("lucky_events")
+}
+
+// merchantScope = SELECTED 일 때의 대상 업체
+model LuckyEventMerchant {
+    eventId    Int @map("event_id")
+    merchantId Int @map("merchant_id")
+
+    event    LuckyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+    merchant Merchant   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+    @@id([eventId, merchantId])
+    @@index([merchantId])
+    @@map("lucky_event_merchants")
+}
+
+model LuckyPrize {
+    id             Int      @id @default(autoincrement())
+    eventId        Int      @map("event_id")
+    name           String
+    imageKey       String   @map("image_key")
+    valueWon       Int      @map("value_won")
+    totalQuantity  Int      @map("total_quantity")
+    // 비우면 하루 제한 없음(하루는 한국 시간 0시 기준)
+    dailyQuantity  Int?     @map("daily_quantity")
+    probabilityPpm Int      @map("probability_ppm")
+    displayOrder   Int      @map("display_order")
+    createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+    updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+    event     LuckyEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+    scratches LuckyScratch[]
+
+    @@index([eventId, displayOrder])
+    @@map("lucky_prizes")
+}
+
+// 티켓 한 장의 긁기 시도 하나. "한 번 더" 가 나오면 같은 세션에 attempt 2, 3 … 이 이어짐
+model LuckyScratch {
+    id                       Int                  @id @default(autoincrement())
+    eventId                  Int                  @map("event_id")
+    valetSessionId           Int                  @map("valet_session_id")
+    // 회원 행이 지워져도 당첨 기록은 남김
+    userId                   Int?                 @map("user_id")
+    attempt                  Int
+    outcome                  LuckyScratchOutcome
+    prizeId                  Int?                 @map("prize_id")
+    // 보여 줄 그림 3개(상품 id 문자열 · "retry" · 꽝용 그림 이름). 다시 열어도 같은 그림
+    symbols                  String[]
+    createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+    phoneConfirmedAt         DateTime?            @map("phone_confirmed_at") @db.Timestamptz(3)
+    // WIN 일 때만. 처음은 PENDING
+    deliveryStatus           LuckyDeliveryStatus? @map("delivery_status")
+    deliveryHandledAt        DateTime?            @map("delivery_handled_at") @db.Timestamptz(3)
+    deliveryHandledByAdminId Int?                 @map("delivery_handled_by_admin_id")
+    deliveryMemo             String?              @map("delivery_memo")
+
+    event                  LuckyEvent   @relation(fields: [eventId], references: [id])
+    valetSession           ValetSession @relation(fields: [valetSessionId], references: [id])
+    user                   User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+    prize                  LuckyPrize?  @relation(fields: [prizeId], references: [id])
+    deliveryHandledByAdmin Admin?       @relation("LuckyScratchDeliveryHandledBy", fields: [deliveryHandledByAdminId], references: [id], onDelete: SetNull)
+
+    @@unique([valetSessionId, attempt])
+    @@index([eventId, outcome, createdAt])
+    @@index([userId, createdAt])
+    @@index([prizeId, createdAt])
+    @@map("lucky_scratches")
+}
