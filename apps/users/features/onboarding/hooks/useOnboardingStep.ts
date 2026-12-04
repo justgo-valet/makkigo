@@ -10,7 +10,11 @@ import type { OnboardingStep } from "@/features/onboarding/onboardingSteps";
 import type { OnboardingFormValues } from "@/features/onboarding/schemas/onboarding.schema";
 import type { ChangeEvent } from "react";
 
-const useOnboardingStep = (onboardingStep: OnboardingStep, onOpenCustomInput: () => void) => {
+const useOnboardingStep = (
+  onboardingStep: OnboardingStep,
+  onOpenCustomInput: () => void,
+  onConfirmBrand: () => Promise<void>,
+) => {
   const form = useFormContext<OnboardingFormValues>();
   const phoneNumber = useController({ name: "phoneNumber", control: form.control });
   const carBrand = useController({ name: "carBrand", control: form.control });
@@ -93,7 +97,10 @@ const useOnboardingStep = (onboardingStep: OnboardingStep, onOpenCustomInput: ()
       field: carBrand.field,
       error: form.formState.errors.carBrand,
       isCustomBrand,
-      onSelect: changeCarBrand,
+      onSelect: (brand: string) => {
+        changeCarBrand(brand);
+        void onConfirmBrand();
+      },
       onOpenCustomInput: handleOpenCustomBrand,
     },
     carBrandInput: {

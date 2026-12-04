@@ -31,6 +31,8 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   const [message, setMessage] = useState<string | null>(null);
   const [isPermissionDenied, setIsPermissionDenied] = useState(false);
   const isListeningRef = useRef(false);
+  const acceptsSpeechRef = useRef(false);
+  const isScanningRef = useRef(false);
   const fillPlateNumber = useEffectEvent(onPlateNumber);
 
   useEffect(() => onAppInputSupport(() => setIsSupported(true)), []);
@@ -38,6 +40,10 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   useEffect(
     () =>
       onAppSpeech(({ status, text }) => {
+        if (!acceptsSpeechRef.current) {
+          if (status === "listening") stopAppSpeech();
+          return;
+        }
         if (status === "partial") {
           setHeardText(text);
           return;
@@ -46,6 +52,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
         setIsListening(isListeningRef.current);
         setHeardText("");
         if (status === "listening") return;
+        acceptsSpeechRef.current = false;
         if (status === "final") {
           const plateNumber = parseSpokenPlateNumber(text);
           if (plateNumber) fillPlateNumber(plateNumber);
@@ -63,6 +70,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     const timer = setTimeout(() => {
       stopAppSpeech();
       isListeningRef.current = false;
+      acceptsSpeechRef.current = false;
       setIsListening(false);
       setHeardText("");
       setMessage(MESSAGES.failed);
@@ -72,6 +80,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
 
   useEffect(
     () => () => {
+      acceptsSpeechRef.current = false;
       if (isListeningRef.current) stopAppSpeech();
     },
     [],
@@ -83,9 +92,12 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   };
 
   const scan = async () => {
+    if (isScanningRef.current || isListeningRef.current) return;
     clearMessage();
+    isScanningRef.current = true;
     setIsScanning(true);
     const { status, lines } = await scanTextWithApp();
+    isScanningRef.current = false;
     setIsScanning(false);
     if (status === "cancelled") return;
     if (status === "success") {
@@ -99,9 +111,23 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   };
 
   const toggleListening = () => {
+    if (isScanningRef.current) return;
     clearMessage();
-    if (isListening) stopAppSpeech();
-    else startAppSpeech();
+    if (isListeningRef.current) stopAppSpeech();
+    else {
+      acceptsSpeechRef.current = true;
+      isListeningRef.current = true;
+      setIsListening(true);
+      startAppSpeech();
+    }
+  };
+
+  const stopListening = () => {
+    acceptsSpeechRef.current = false;
+    if (isListeningRef.current) stopAppSpeech();
+    isListeningRef.current = false;
+    setIsListening(false);
+    setHeardText("");
   };
 
   return {
@@ -113,8 +139,11 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     isPermissionDenied,
     scan,
     toggleListening,
+    stopListening,
+    clearMessage,
     openSettings: openAppSettings,
   };
 };
 
 export { usePlateInput };
+export type PlateInput = ReturnType<typeof usePlateInput>;

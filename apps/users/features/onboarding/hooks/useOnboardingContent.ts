@@ -22,7 +22,6 @@ const useOnboardingContent = () => {
     handleMoveToStep,
   } = useOnboarding();
   const form = useFormContext<OnboardingFormValues>();
-  const stepProps = useOnboardingStep(onboardingStep, openCustomInput);
   const { data: me } = useMe();
   const [hasAgreedConsents, setHasAgreedConsents] = useState(me?.requiredConsentsAgreed ?? false);
   const { verify: verifyNotDuplicated, isChecking } = useDuplicateCheck();
@@ -63,6 +62,7 @@ const useOnboardingContent = () => {
     handleMoveNextStep();
   };
 
+  const stepProps = useOnboardingStep(onboardingStep, openCustomInput, goForward);
   const keyboardInset = useKeyboardInset();
 
   return {
