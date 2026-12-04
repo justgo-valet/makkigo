@@ -81,7 +81,7 @@ export default function Home() {
             </div>
           </div>
           <a className="scroll-cue" href="#service" aria-label="서비스 소개로 이동">
-            <span>맡기고 알아보기</span>
+            <span>마끼고 알아보기</span>
             <span aria-hidden="true">↓</span>
           </a>
         </section>
