@@ -1,19 +1,17 @@
 "use client";
 
-import { Button, cn } from "@makkigo/ui";
-import { useRouter } from "next/navigation";
+import { cn } from "@makkigo/ui";
 import { useState } from "react";
 
 import AppHeader from "@/components/layouts/AppHeader";
 import NotificationSheet from "@/features/notification/NotificationSheet";
 
-import { useAddVehicle } from "../hooks/useAddVehicle";
 import { useCompletePickup } from "../hooks/useCompletePickup";
 import { useNotificationToggle } from "../hooks/useNotificationToggle";
 import { useParkValetSession } from "../hooks/useParkValetSession";
 import { useValetSessions } from "../hooks/useValetSessions";
 
-import AddVehicleSheet from "./AddVehicleSheet";
+import AddVehicleActions from "./AddVehicleActions";
 import EarlyPickupDialog from "./EarlyPickupDialog";
 import PlateConfirmSheet from "./PlateConfirmSheet";
 import VehicleBoard from "./VehicleBoard";
@@ -45,16 +43,7 @@ export default function VehicleManagement({
   });
   const pickupRequest = sessions.find(({ status }) => status === "PICKUP_REQUESTED");
   const [parkTarget, setParkTarget] = useState<ValetSession | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
   const parking = useParkValetSession({ staffId, onParked: () => setParkTarget(null) });
-  const router = useRouter();
-  const adding = useAddVehicle({
-    staffId,
-    onAdded: ({ merchantId = merchants[0]?.id }) => {
-      setAddOpen(false);
-      if (merchantId !== undefined) router.push(`/merchant-qr?merchant=${merchantId}`);
-    },
-  });
 
   const notifications = useNotificationToggle({ staffId });
   const [completeTarget, setCompleteTarget] = useState<ValetSession | null>(null);
@@ -98,30 +87,7 @@ export default function VehicleManagement({
         onSelectSession={selectSession}
       />
 
-      <div className="mt-auto pt-6">
-        <Button
-          type="button"
-          size="xl"
-          className="h-15 w-full rounded-[18px] text-[19px] font-bold"
-          onClick={() => {
-            adding.resetError();
-            setAddOpen(true);
-          }}
-        >
-          <svg
-            viewBox="0 0 22 22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.4}
-            strokeLinecap="round"
-            aria-hidden="true"
-            className="size-5.5"
-          >
-            <path d="M11 4.6v12.8M4.6 11h12.8" />
-          </svg>
-          차량 추가하기
-        </Button>
-      </div>
+      <AddVehicleActions staffId={staffId} merchants={merchants} />
 
       <PlateConfirmSheet
         title="주차 완료"
@@ -158,14 +124,6 @@ export default function VehicleManagement({
         toggleErrorMessage={notifications.errorMessage}
         onToggle={notifications.toggle}
         onClose={notifications.close}
-      />
-      <AddVehicleSheet
-        merchants={merchants}
-        open={addOpen}
-        isAdding={adding.isAdding}
-        errorMessage={adding.errorMessage}
-        onAdd={adding.add}
-        onClose={() => !adding.isAdding && setAddOpen(false)}
       />
     </div>
   );

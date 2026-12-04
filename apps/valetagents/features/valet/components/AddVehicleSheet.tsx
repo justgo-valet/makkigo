@@ -13,14 +13,15 @@ import { useState } from "react";
 
 import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
 
-import { formatPlateNumber } from "../formatters";
-import { usePlateInput } from "../hooks/usePlateInput";
-
 import type { AddVehicleInput } from "../apis/addVehicle";
+import type { PlateInput } from "../hooks/usePlateInput";
 
 const LABEL_CLASS = "gap-1 text-sm font-semibold text-(--base-color)";
 
 interface AddVehicleFormProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  plateInput: PlateInput;
   merchants: { id: number; name: string }[];
   isAdding: boolean;
   errorMessage: string | null;
@@ -29,16 +30,17 @@ interface AddVehicleFormProps {
 }
 
 function AddVehicleForm({
+  value,
+  onValueChange,
+  plateInput,
   merchants,
   isAdding,
   errorMessage,
   onAdd,
   onClose,
 }: Readonly<AddVehicleFormProps>) {
-  const [value, setValue] = useState("");
   const [merchantId, setMerchantId] = useState(merchants.length === 1 ? String(merchants[0].id) : "");
   const plateNumber = normalizePlateNumber(value);
-  const plateInput = usePlateInput((found) => setValue(formatPlateNumber(found)));
 
   return (
     <form
@@ -58,7 +60,7 @@ function AddVehicleForm({
         <Input
           id="add-vehicle-plate-number"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => onValueChange(event.target.value)}
           placeholder="62가 3214"
           autoComplete="off"
           required
