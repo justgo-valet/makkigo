@@ -46,6 +46,7 @@ model ValetSession {
     notifications   Notification[]
     locationUseLogs LocationUseLog[]
     guestConsents   GuestConsent[]
+    luckyScratches  LuckyScratch[]
 
     @@index([plateNumber, status])
     @@index([userId, createdAt])

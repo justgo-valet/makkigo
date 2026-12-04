@@ -63,7 +63,7 @@
 
 - **휴대폰 번호 확인**: 번호를 인증하지 않으므로 당첨 안내에서 번호 전체를 보여 주고 "내 번호가 맞아요" 를 받아 `phone_confirmed_at` 에 기록합니다. "번호 바꾸기" 는 기존 `PATCH /api/v1/users/me/phone-number` 를 씁니다. 확인 없이 닫으면 내 당첨 내역에 "번호 확인 전" 으로 남습니다.
 - 당첨자 번호는 `users.phone` 에서 읽습니다(복사해 두지 않음).
-- **지급 조건**: 그 발렛 세션이 **출차 완료(`COMPLETED`)된 뒤에만** 운영팀이 보냅니다(요원과 짠 가짜 주차 방지). 어드민 당첨자 목록에 세션 상태 · 부스 · 요원을 같이 보여 줍니다.
+- **지급 조건**: 그 발렛 세션이 **출차 완료(`COMPLETED`)된 뒤에만** 운영팀이 보냅니다(요원과 짠 가짜 주차 방지). 어드민 당첨자 목록에 세션 상태 · 업체 · 주차한 요원을 같이 보여 줍니다.
 - 지급 상태: `PENDING`(연락 대기) → `SENT`(보냄) / `UNREACHABLE`(연락 안 됨) / `CANCELLED`(취소). 처리한 어드민 · 시각 · 메모를 남깁니다.
 - 가액 **5만 원 초과** 상품은 당첨 안내 · 유의사항에 제세공과금(22%) 문구. 주민등록번호 · 배송지는 앱에서 받지 않고 운영팀이 따로 받습니다.
 
@@ -152,10 +152,10 @@
 - **상품**(이벤트 안): 이름, 사진, 가액(원), 총 수량, 하루 수량(비우면 제한 없음), 당첨 확률(%, 소수 넷째 자리까지 → ppm 저장), 순서. 확률 합 + 한 번 더 확률 ≤ 100% 검사. 가액 5만 원 초과면 제세공과금 경고.
 - 사진은 업체 사진과 같은 방식(`apps/admin/server/merchant/merchantPhotos.ts` 의 staging → 완료 때 검사 · 복사).
 - **시작한 뒤에는** 확률 · 대상 업체 · 한 번 더 설정을 바꿀 수 없고 수량만 늘릴 수 있음(참여 중인 회원에게 공정하게). 끝난 이벤트는 읽기만.
-- **당첨자**: 이벤트별 목록 — 당첨 시각, 상품, 회원 휴대폰(전체), 번호 확인 여부, 발렛 세션 상태 · 업체 · 부스 · 주차/출차 시각, 지급 상태, 메모. **출차 완료 전 세션은 "보냄" 으로 바꿀 수 없음**. 상태 변경은 처리 어드민 · 시각과 함께 기록.
+- **당첨자**: 이벤트별 목록 — 당첨 시각, 상품, 회원 휴대폰(전체), 번호 확인 여부, 발렛 세션 상태 · 업체 · 주차한 요원 · 주차/출차 시각, 지급 상태, 메모. **출차 완료 전 세션은 "보냄" 으로 바꿀 수 없음**. 상태 변경은 처리 어드민 · 시각과 함께 기록.
 - **현황**: 긁은 회원 수, 시도 수, 결과별 수, 상품별 남은 수량(오늘 · 전체).
 
-## 데이터 (Prisma 초안, `packages/database/prisma/models/lucky-scratch.prisma`)
+## 데이터 (1단계에서 반영됨 — 실제는 `packages/database/prisma/models/lucky-scratch.prisma`)
 
 ```prisma
 enum LuckyScratchOutcome { WIN RETRY LOSE }
@@ -225,7 +225,7 @@ model LuckyScratch {
 ```
 
 - 회원이 탈퇴해도 당첨 기록은 남기고(`user_id` 그대로), 지급 전 탈퇴면 어드민이 `CANCELLED` 로 바꿉니다.
-- 마이그레이션 이름 예: `2026xxxx_add_lucky_scratch`. [database.md](../architecture/database.md) 에 표를 더합니다.
+- 마이그레이션: `20261204090000_add_lucky_scratch`(1단계에서 만듦, 실제 스키마는 `packages/database/prisma/models/lucky-scratch.prisma`). 표 설명은 [database.md](../architecture/database.md#행운-스크래치-20261204090000_add_lucky_scratch).
 
 ## API 초안 (고객 앱, 요청 · 응답 형식은 `apps/users/libs/luckyScratch/contracts/`)
 

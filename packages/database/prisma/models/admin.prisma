@@ -10,6 +10,8 @@ model Admin {
     updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
     refreshTokens AdminRefreshToken[]
+    luckyEventsCreated       LuckyEvent[]   @relation("LuckyEventCreatedBy")
+    luckyDeliveriesHandled   LuckyScratch[] @relation("LuckyScratchDeliveryHandledBy")
 
     @@map("admins")
 }
