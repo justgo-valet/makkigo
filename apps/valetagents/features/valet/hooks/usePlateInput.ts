@@ -27,6 +27,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
   const [isSupported, setIsSupported] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isSpeechReady, setIsSpeechReady] = useState(false);
   const [heardText, setHeardText] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [isPermissionDenied, setIsPermissionDenied] = useState(false);
@@ -50,6 +51,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
         }
         isListeningRef.current = status === "listening";
         setIsListening(isListeningRef.current);
+        setIsSpeechReady(isListeningRef.current);
         setHeardText("");
         if (status === "listening") return;
         acceptsSpeechRef.current = false;
@@ -72,6 +74,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
       isListeningRef.current = false;
       acceptsSpeechRef.current = false;
       setIsListening(false);
+      setIsSpeechReady(false);
       setHeardText("");
       setMessage(MESSAGES.failed);
     }, SPEECH_TIME_LIMIT_MS);
@@ -118,6 +121,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
       acceptsSpeechRef.current = true;
       isListeningRef.current = true;
       setIsListening(true);
+      setIsSpeechReady(false);
       startAppSpeech();
     }
   };
@@ -127,6 +131,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     if (isListeningRef.current) stopAppSpeech();
     isListeningRef.current = false;
     setIsListening(false);
+    setIsSpeechReady(false);
     setHeardText("");
   };
 
@@ -134,6 +139,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     isSupported,
     isScanning,
     isListening,
+    isSpeechReady,
     heardText,
     message,
     isPermissionDenied,

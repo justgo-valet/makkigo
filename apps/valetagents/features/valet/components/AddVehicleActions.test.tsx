@@ -47,6 +47,7 @@ describe("vehicle entry shortcuts", () => {
     container.remove();
     Reflect.deleteProperty(window, "MakkigoApp");
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   const render = () => act(() => root.render(
@@ -88,20 +89,25 @@ describe("vehicle entry shortcuts", () => {
     await render();
     await click("말로 차량 번호 입력");
     expect(messages.at(-1)?.type).toBe("startSpeech");
+    expect(document.querySelector("#add-vehicle-plate-number")).toBeNull();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("차량 번호를 말해 주세요");
     await emit("makkigo:speech", { status: "listening", text: "" });
     await emit("makkigo:speech", { status: "partial", text: "육이 가" });
     expect(document.body.textContent).toContain("육이 가");
     await emit("makkigo:speech", { status: "final", text: "육이 가 삼이일사" });
     expect(input().value).toBe("62가 3214");
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
     expect(add).not.toHaveBeenCalled();
   });
 
   it("stops speech on close and reopens a fresh manual form", async () => {
     await render();
+    const microphone = container.querySelector('[aria-label="말로 차량 번호 입력"]');
     await click("말로 차량 번호 입력");
     await emit("makkigo:speech", { status: "listening", text: "" });
-    await click("닫기");
+    await click("취소");
     expect(messages.at(-1)?.type).toBe("stopSpeech");
+    await vi.waitFor(() => expect(document.activeElement).toBe(microphone));
     await click("차량 추가하기");
     expect(input().value).toBe("");
     expect(document.body.textContent).not.toContain("차량 번호를 말해 주세요");
@@ -119,7 +125,7 @@ describe("vehicle entry shortcuts", () => {
   it("cancels pending speech and ignores late events after closing", async () => {
     await render();
     await click("말로 차량 번호 입력");
-    await click("닫기");
+    await click("취소");
     expect(messages.at(-1)?.type).toBe("stopSpeech");
     await click("차량 추가하기");
     const stopCount = messages.filter(({ type }) => type === "stopSpeech").length;
@@ -137,5 +143,68 @@ describe("vehicle entry shortcuts", () => {
       .toEqual(["차량 추가하기"]);
     await click("차량 추가하기");
     expect(input()).not.toBeNull();
+  });
+
+  it("offers no camera or microphone buttons inside the add form", async () => {
+    await render();
+    await click("차량 추가하기");
+    const form = document.querySelector("form")!;
+    expect(form.textContent).not.toContain("카메라로 읽기");
+    expect(form.textContent).not.toContain("말로 입력");
+    expect([...form.querySelectorAll("button")].map((button) => button.textContent))
+      .toEqual(["닫기", "추가하기"]);
+  });
+
+  it("waits for the final result when speech is finished manually", async () => {
+    await render();
+    await click("말로 차량 번호 입력");
+    const finishButton = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "입력 완료",
+    )!;
+    expect(finishButton.disabled).toBe(true);
+    expect(document.body.textContent).toContain("마이크를 준비하고 있어요");
+    await click("입력 완료");
+    expect(messages.at(-1)?.type).toBe("startSpeech");
+    await emit("makkigo:speech", { status: "listening", text: "" });
+    expect(finishButton.disabled).toBe(false);
+    await emit("makkigo:speech", { status: "partial", text: "육이 가 삼이일사" });
+    await click("입력 완료");
+    expect(messages.at(-1)?.type).toBe("stopSpeech");
+    expect(document.querySelector("#add-vehicle-plate-number")).toBeNull();
+    expect(document.body.textContent).toContain("인식한 내용을 확인하고 있어요");
+    await emit("makkigo:speech", { status: "final", text: "육이 가 삼이일사" });
+    expect(input().value).toBe("62가 3214");
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("falls back to manual entry with speech permission feedback", async () => {
+    await render();
+    await click("말로 차량 번호 입력");
+    await emit("makkigo:speech", { status: "denied", text: "" });
+    expect(input().value).toBe("");
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(document.body.textContent).toContain("마이크 · 음성 인식 권한이 꺼져 있어요");
+    await click("설정 열기");
+    expect(messages.at(-1)?.type).toBe("openAppSettings");
+  });
+
+  it("returns to manual input if speech does not finish within the time limit", async () => {
+    vi.useFakeTimers();
+    await render();
+    await click("말로 차량 번호 입력");
+    await act(() => vi.advanceTimersByTime(30_000));
+    expect(messages.at(-1)?.type).toBe("stopSpeech");
+    expect(input().value).toBe("");
+    expect(document.body.textContent).toContain("지금은 쓸 수 없어요. 직접 입력해 주세요");
+  });
+
+  it("cancels the voice dialog on app back and ignores the delayed result", async () => {
+    await render();
+    await click("말로 차량 번호 입력");
+    await emit("makkigo:back", {});
+    expect(messages.at(-1)?.type).toBe("stopSpeech");
+    await emit("makkigo:speech", { status: "final", text: "육이 가 삼이일사" });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(add).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,6 @@ import {
   BottomSheetHeader,
 } from "@makkigo/ui/components/ui/bottom-sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@makkigo/ui/components/ui/select";
-import { CameraIcon, MicIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
@@ -21,7 +20,7 @@ const LABEL_CLASS = "gap-1 text-sm font-semibold text-(--base-color)";
 interface AddVehicleFormProps {
   value: string;
   onValueChange: (value: string) => void;
-  plateInput: PlateInput;
+  plateInput: Pick<PlateInput, "message" | "isPermissionDenied" | "openSettings">;
   merchants: { id: number; name: string }[];
   isAdding: boolean;
   errorMessage: string | null;
@@ -67,33 +66,6 @@ function AddVehicleForm({
           aria-invalid={errorMessage !== null}
           className="h-14 bg-white text-right text-2xl tabular-nums text-(--base-color) md:text-2xl"
         />
-        {plateInput.isSupported && (
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={plateInput.isScanning || plateInput.isListening}
-              onClick={plateInput.scan}
-            >
-              <CameraIcon />
-              카메라로 읽기
-            </Button>
-            <Button
-              type="button"
-              variant={plateInput.isListening ? "default" : "outline"}
-              size="lg"
-              disabled={plateInput.isScanning}
-              onClick={plateInput.toggleListening}
-            >
-              <MicIcon />
-              {plateInput.isListening ? "그만 듣기" : "말로 입력"}
-            </Button>
-          </div>
-        )}
-        {plateInput.isListening && (
-          <FieldDescription>{plateInput.heardText || "차량 번호를 말해 주세요"}</FieldDescription>
-        )}
         {plateInput.message && (
           <FieldDescription className="flex items-center justify-between gap-2">
             {plateInput.message}
