@@ -47,12 +47,14 @@ Use equal-width cells, 8px column gaps and 12px row gaps. Fit car images within 
 Verify with existing tests, lint and typecheck. Browser checks should cover 320px and wider phone widths and all session states.
 
 ## Open questions
-Landing publication: public domain, contact channel, store links and business information remain unconfirmed. Owner: product/operations. The draft links to existing services and makes no pricing, adoption or partner claims.
+Landing publication: public domain, contact channel and business information remain unconfirmed. Owner: product/operations. Store links were supplied by the user. The draft makes no pricing, adoption or partner claims.
 
 ## Landing page
 Draft, 2026-12-04. Scope: `apps/landing`, a public Korean service introduction independent of authenticated apps. Evidence: `docs/planning/overview.md`, existing brand SVG and documented service domains; visual reference https://www.sweedr.com/ inspected in desktop/mobile Chrome on 2026-12-04.
 
 Brand naming: use **마끼고** for all Korean service-name copy, including metadata, image alternative text and accessible labels.
+
+App downloads: the hero and closing section show paired App Store/Google Play actions for 마끼고 (Apple ID 6831286845, Android com.makkigo.user). The agent section shows the corresponding pair for 마끼고 파트너 (Apple ID 6831289732, Android com.makkigo.valetagent). Use the supplied Korean store URLs, a shared server component, explicit app/store accessible names and equal-width white buttons. Keep the merchant portal and web service links. Both download actions remain visible on every device and fit at 320px without truncation.
 
 Goal: explain digital valet and route customers to `app.makkigo.com`, agents to `valet.makkigo.com` and existing merchant administrators to `tickets.makkigo.com`. Keep the interactive example ticket, chronological usage steps and FAQ. The example is explicitly labelled and never sends real requests. Do not publish invented metrics, pricing, contacts or store destinations.
 

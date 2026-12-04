@@ -1,5 +1,6 @@
 import Image from "next/image";
 import SiteHeader from "./SiteHeader";
+import StoreButtons from "./StoreButtons";
 import ValetPreview from "./ValetPreview";
 
 const links = {
@@ -72,11 +73,9 @@ export default function Home() {
             </h1>
             <p className="hero-description">주차는 마끼고에 맡기세요. 당신의 시간을 보내세요.</p>
             <div className="hero-actions">
-              <a className="button light" href={links.customer}>
-                내 차 맡기러 가기 <span aria-hidden="true">↗</span>
-              </a>
-              <a className="button ghost" href="#partners">
-                파트너 서비스 <span aria-hidden="true">↗</span>
+              <StoreButtons app="customer" />
+              <a className="hero-partner-link" href="#partners">
+                파트너 서비스 알아보기 <span aria-hidden="true">↗</span>
               </a>
             </div>
           </div>
@@ -165,15 +164,16 @@ export default function Home() {
             </div>
             <div className="partner-grid">
               <article>
-                <p className="audience">발렛 요원</p>
+                <p className="audience">발렛 요원 · 마끼고 파트너</p>
                 <h3>현장의 흐름에 집중하세요.</h3>
                 <p>
                   차량 등록과 출차 요청 확인을 한곳에서.
                   <br />
                   주차 중인 차량과 출차 현황을 관리하세요.
                 </p>
-                <a className="button light" href={links.agent}>
-                  요원용 서비스 시작하기 <span aria-hidden="true">↗</span>
+                <StoreButtons app="partner" />
+                <a className="partner-web-link" href={links.agent}>
+                  웹에서 요원 서비스 열기 <span aria-hidden="true">↗</span>
                 </a>
               </article>
               <article>
@@ -215,9 +215,7 @@ export default function Home() {
             </h2>
             <div>
               <p>차를 맡긴 뒤의 시간을 더 가볍게 보내세요.</p>
-              <a className="button light" href={links.customer}>
-                마끼고 시작하기 <span aria-hidden="true">↗</span>
-              </a>
+              <StoreButtons app="customer" />
             </div>
           </div>
         </section>
