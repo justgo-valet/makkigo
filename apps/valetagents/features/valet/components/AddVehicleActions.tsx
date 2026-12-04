@@ -3,13 +3,14 @@
 import { Button } from "@makkigo/ui";
 import { CameraIcon, MicIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { formatPlateNumber } from "../formatters";
 import { useAddVehicle } from "../hooks/useAddVehicle";
 import { usePlateInput } from "../hooks/usePlateInput";
 
 import AddVehicleSheet from "./AddVehicleSheet";
+import SpeechInputDialog from "./SpeechInputDialog";
 
 interface AddVehicleActionsProps {
   staffId: number;
@@ -19,6 +20,7 @@ interface AddVehicleActionsProps {
 export default function AddVehicleActions({ staffId, merchants }: Readonly<AddVehicleActionsProps>) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
+  const microphoneRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const plateInput = usePlateInput((found) => setValue(formatPlateNumber(found)));
   const adding = useAddVehicle({
@@ -64,6 +66,7 @@ export default function AddVehicleActions({ staffId, merchants }: Readonly<AddVe
               <CameraIcon aria-hidden="true" className="size-6" />
             </Button>
             <Button
+              ref={microphoneRef}
               type="button"
               variant={plateInput.isListening ? "default" : "outline"}
               size="xl"
@@ -96,12 +99,21 @@ export default function AddVehicleActions({ staffId, merchants }: Readonly<AddVe
         onValueChange={setValue}
         plateInput={plateInput}
         merchants={merchants}
-        open={open}
+        open={open && !plateInput.isListening}
         isAdding={adding.isAdding}
         errorMessage={adding.errorMessage}
         onAdd={adding.add}
         onClose={closeForm}
       />
+      {open && plateInput.isListening && (
+        <SpeechInputDialog
+          isReady={plateInput.isSpeechReady}
+          heardText={plateInput.heardText}
+          onFinish={plateInput.toggleListening}
+          onClose={closeForm}
+          onRestoreFocus={() => microphoneRef.current?.focus()}
+        />
+      )}
     </>
   );
 }
