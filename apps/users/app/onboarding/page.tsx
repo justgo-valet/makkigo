@@ -89,12 +89,14 @@ export default function OnboardingContent() {
             stepProps={stepProps}
           />
         </div>
-        <div className="relative z-10 flex flex-col gap-2 pt-2 shrink-0 bg-background">
-          {isSubmitStep && <FieldError>{submitErrorMessage}</FieldError>}
-          <Button type="submit" size="lg" className="h-12 w-full shadow-none" disabled={isBusy}>
-            {isSubmitStep ? "시작하기" : "다음으로"}
-          </Button>
-        </div>
+        {(onboardingStep !== "CAR_BRAND" || isCustomInput) && (
+          <div className="relative z-10 flex flex-col gap-2 pt-2 shrink-0 bg-background">
+            {isSubmitStep && <FieldError>{submitErrorMessage}</FieldError>}
+            <Button type="submit" size="lg" className="h-12 w-full shadow-none" disabled={isBusy}>
+              {isSubmitStep ? "시작하기" : "다음으로"}
+            </Button>
+          </div>
+        )}
       </form>
       <ConsentSheet open={isConsentSheetOpen} onAgreed={handleConsentsAgreed} />
     </AnimatedOnboarding>
