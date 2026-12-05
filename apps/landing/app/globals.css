@@ -185,44 +185,30 @@ h1 .hero-brand {
   margin-top: 36px;
 }
 .store-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: min(100%, 340px);
+  --badge-height: 44px;
+  --badge-clear-space: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(2 * var(--badge-clear-space));
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--badge-clear-space);
+  background: #fff;
 }
 .store-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 10px 12px;
-  background: #fff;
-  color: var(--ink);
-  border: 1px solid #e3e5e7;
-  border-radius: 8px;
+  display: block;
+  flex: 0 0 auto;
+  line-height: 0;
 }
-.store-button:hover {
-  background: #e7edf3;
+.store-badge {
+  display: block;
+  height: var(--badge-height);
+  width: auto;
+  max-width: none;
 }
-.store-button svg {
-  width: 23px;
-  height: 27px;
-  flex-shrink: 0;
-}
-.store-button > span {
-  display: grid;
-  gap: 3px;
-}
-.store-button small {
-  font-size: 9px;
-  line-height: 1.2;
-}
-.store-button strong {
-  font-size: 15px;
-  font-weight: 650;
-  white-space: nowrap;
-  line-height: 1.2;
+.store-badge-google {
+  height: 45px;
 }
 .hero-partner-link,
 .partner-web-link {
@@ -659,6 +645,7 @@ h1 .hero-brand {
   line-height: 1.7;
 }
 .footer-inner {
+  flex-wrap: wrap;
   border-top: 1px solid #424446;
   padding-block: 45px;
   display: flex;
@@ -679,6 +666,13 @@ h1 .hero-brand {
   display: block;
   font-size: 11px;
   margin-top: 30px;
+  color: #b9bcc0;
+}
+.footer-inner .store-credits {
+  width: 100%;
+  margin-top: 0;
+  font-size: 11px;
+  line-height: 1.8;
   color: #b9bcc0;
 }
 .site-footer nav {
@@ -964,14 +958,13 @@ h1 .hero-brand {
     gap: 8px;
   }
 }
+@media (max-width: 390px) {
+  .store-buttons {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 @media (max-width: 370px) {
-  .store-button strong {
-    font-size: 13px;
-  }
-  .store-button {
-    gap: 8px;
-    padding-inline: 10px;
-  }
   .container {
     width: calc(100% - 40px);
   }

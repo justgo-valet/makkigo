@@ -72,7 +72,7 @@ export default function Home() {
               <span className="hero-brand">마끼고</span>
             </h1>
             <p className="hero-description">주차는 마끼고에 맡기세요. 당신의 시간을 보내세요.</p>
-            <div className="hero-actions">
+            <div className="hero-actions" id="customer-download">
               <StoreButtons app="customer" />
               <a className="hero-partner-link" href="#partners">
                 파트너 서비스 알아보기 <span aria-hidden="true">↗</span>
@@ -215,7 +215,9 @@ export default function Home() {
             </h2>
             <div>
               <p>차를 맡긴 뒤의 시간을 더 가볍게 보내세요.</p>
-              <StoreButtons app="customer" />
+              <a className="button light" href="#customer-download">
+                마끼고 앱 다운로드 <span aria-hidden="true">↑</span>
+              </a>
             </div>
           </div>
         </section>
@@ -240,6 +242,12 @@ export default function Home() {
               업체 관리자 <span aria-hidden="true">↗</span>
             </a>
           </nav>
+          <p className="store-credits">
+            Apple 및 Apple 로고는 미국 및 다른 국가에 등록된 Apple Inc.의 상표입니다. App Store는
+            Apple Inc.의 서비스 마크입니다.
+            <br />
+            Google Play 및 Google Play 로고는 Google LLC의 상표입니다.
+          </p>
         </div>
       </footer>
     </>
