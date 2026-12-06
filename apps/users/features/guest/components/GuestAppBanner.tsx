@@ -12,10 +12,10 @@ export default function GuestAppBanner({
   if (!storeUrl) return null;
 
   const title = luckyEndsAt
-    ? "행운 스크래치는 마끼고 앱에서만 할 수 있어요"
+    ? "행운 스크래치는 앱에서만 할 수 있어요"
     : "마끼고 앱으로 더 편하게 이용하세요";
   const description = luckyEndsAt
-    ? `앱에 가입하고 발렛을 맡기면 티켓 뒷면을 긁어 경품을 받을 수 있어요 · ${formatLuckyEndDate(luckyEndsAt)}까지`
+    ? `가입하고 티켓을 긁어 경품을 받아 보세요 · ${formatLuckyEndDate(luckyEndsAt)}까지`
     : "출차 준비 · 완료를 알림으로 받아 보세요";
 
   return (
