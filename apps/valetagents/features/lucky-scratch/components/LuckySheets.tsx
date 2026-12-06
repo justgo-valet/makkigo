@@ -130,6 +130,12 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
   const { event, wins } = page;
   const winNotice = page.winNotice;
   const phoneForm = useStaffPhone(wins?.phone ?? null, page.refresh);
+  // 시트 위에 시트를 겹치지 않게, 지금 시트를 닫고 번호 시트를 연다
+  const editPhone = () => {
+    page.closeSheet();
+    page.closeWinNotice();
+    phoneForm.open();
+  };
 
   return (
     <>
@@ -167,7 +173,7 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
         {page.winsLoading && <p className="text-sm text-(--tertiary-color)">불러오는 중…</p>}
         {wins && (
           <div className="flex flex-col gap-3">
-            <PhoneNotice phone={wins.phone} onEdit={phoneForm.open} />
+            <PhoneNotice phone={wins.phone} onEdit={editPhone} />
             {wins.items.length === 0 ? (
               <p className="py-4 text-center text-sm text-(--tertiary-color)">아직 당첨 내역이 없어요.</p>
             ) : (
@@ -204,7 +210,7 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
             <PrizeImage prize={winNotice} size={120} />
             <p className="text-sm text-(--tertiary-color) tabular-nums">{formatWon(winNotice.valueWon)} 상당</p>
             <div className="w-full">
-              {wins ? <PhoneNotice phone={wins.phone} onEdit={phoneForm.open} /> : <p className="text-sm text-(--tertiary-color)">…</p>}
+              {wins ? <PhoneNotice phone={wins.phone} onEdit={editPhone} /> : <p className="text-sm text-(--tertiary-color)">…</p>}
             </div>
             <p className="text-sm break-keep text-(--tertiary-color)">
               출차 완료 전에는 상품을 보내 드리지 않아요. 당첨은 내 당첨 내역에서 다시 볼 수 있어요.
