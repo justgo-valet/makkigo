@@ -59,6 +59,14 @@ const parkValetSession = async (
 
   if (parked) return { ok: false, reason: parked };
 
+  // 업체에 발행된 티켓 디자인이 없으면 티켓 없이 주차 완료가 되고 고객 · 요원 화면에 티켓이 안 나온다.
+  // 원인을 운영 로그로 가려내기 위한 한 줄. 차량 번호는 남기지 않는다.
+  console.info("Valet parked", {
+    valetSessionId,
+    merchantId,
+    hasTicketVersion: ticketVersionId !== null,
+  });
+
   return {
     ok: true,
     notice:
