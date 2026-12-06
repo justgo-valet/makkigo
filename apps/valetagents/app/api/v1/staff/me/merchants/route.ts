@@ -11,6 +11,10 @@ const ERROR_RESPONSES = {
   AUTH_REQUIRED: { status: 401, message: "로그인이 필요합니다." },
   VALET_AGENT_REQUIRED: { status: 403, message: "발렛 요원만 업체에 등록할 수 있습니다." },
   MERCHANT_NOT_FOUND: { status: 404, message: "업체를 찾을 수 없습니다." },
+  TICKET_DESIGN_REQUIRED: {
+    status: 409,
+    message: "티켓 디자인이 아직 없는 업체입니다. 업체에서 티켓 디자인을 만든 뒤 등록해 주세요.",
+  },
   BANK_ACCOUNT_REQUIRED: { status: 400, message: "입금 계좌를 입력해 주세요." },
   NAME_REQUIRED: { status: 400, message: "이름을 입력해 주세요." },
   WORK_TIME_REQUIRED: { status: 400, message: "근무 시간을 골라 주세요." },

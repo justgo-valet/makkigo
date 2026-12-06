@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ensureMerchantBooth, Prisma, prisma } from "database";
+import { ensureMerchantBooth, findLatestTicketVersionId, Prisma, prisma } from "database";
 
 import { parseWorkTime } from "@/server/staff/workTime";
 
@@ -10,6 +10,7 @@ type RegisterMerchantFailure =
   | "AUTH_REQUIRED"
   | "VALET_AGENT_REQUIRED"
   | "MERCHANT_NOT_FOUND"
+  | "TICKET_DESIGN_REQUIRED"
   | "BANK_ACCOUNT_REQUIRED"
   | "NAME_REQUIRED"
   | "WORK_TIME_REQUIRED"
@@ -46,6 +47,12 @@ const registerMerchant = async (
 
       const merchants = await tx.merchant.count({ where: { id: { in: merchantIds }, deletedAt: null } });
       if (merchants !== merchantIds.length) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
+      // 티켓 디자인이 없는 업체에 등록하면 주차 완료를 해도 고객 · 요원 화면에 티켓이 나오지 않는다.
+      for (const merchantId of merchantIds) {
+        if ((await findLatestTicketVersionId(tx, merchantId)) === null) {
+          throw new RegisterMerchantError("TICKET_DESIGN_REQUIRED");
+        }
+      }
       if (!bankAccount && staff.bankAccounts.length === 0) {
         throw new RegisterMerchantError("BANK_ACCOUNT_REQUIRED");
       }
