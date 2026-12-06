@@ -13,6 +13,7 @@ import type { MapArea, MapPoint, StartView } from "@/features/merchant/merchantM
 import type { SavedMapView } from "@/features/merchant/merchantMapNavigation.store";
 import type {
   KakaoCustomOverlay,
+  KakaoLatLng,
   KakaoLatLngBounds,
   KakaoMap,
   KakaoMapsApi,
@@ -82,6 +83,31 @@ const centerAt = (maps: KakaoMapsApi, map: KakaoMap, point: MapPoint, level: num
   map.setCenter(toLatLng(maps, point));
 };
 
+/** 지도에서 가리지 않는 칸: 위는 검색칸 아래, 아래는 목록 시트 · 업체 카드 높이(px) */
+interface MapViewport {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * 점이 가리지 않는 칸의 가운데에 오게 하는 지도 중심. 지도 영역은 화면 전체라
+ * 그냥 가운데에 두면 시트 윗변 근처에 걸린다.
+ */
+const centerShownAt = (
+  maps: KakaoMapsApi,
+  map: KakaoMap,
+  point: MapPoint,
+  containerHeight: number,
+  { top, bottom }: MapViewport,
+) => {
+  const projection = map.getProjection();
+  const at = projection.containerPointFromCoords(toLatLng(maps, point));
+  const shownY = (top + containerHeight - bottom) / 2;
+  return projection.coordsFromContainerPoint(
+    new maps.Point(at.x, at.y + containerHeight / 2 - shownY),
+  );
+};
+
 /** 점들이 검색칸 · 목록 시트에 가리지 않고 다 보이게. 하나면 그 주변. */
 const fitPoints = (
   maps: KakaoMapsApi,
@@ -135,6 +161,8 @@ interface MerchantMapViewOptions {
   fix: LocationFix | null;
   /** 처음 업체 전부를 보여줄 때 아래 목록 시트에 가리지 않게 둘 높이(px) */
   startPaddingBottom: number;
+  /** 지금 가리지 않는 칸. 내 위치를 따라가는 중이면 이 칸 가운데에 둔다. */
+  viewport: MapViewport;
   /** 사용자가 지도를 끌기 시작할 때(목록 시트를 접으려고) */
   onUserDragStart: () => void;
   /** 고른 핀(업체 카드를 띄운 업체) */
@@ -155,12 +183,17 @@ const SELECTED_PIN_Z_INDEX = 3;
  * 업체 찾기 지도. 업체 목록을 받은 뒤 시작 위치(→ `MapEntry`)로 지도를 만들고,
  * 핀은 업체 전부를 올리되 넓게 보면 묶는다. 목록은 `searchedArea` 기준이며, 지도를 옮기면
  * `isAreaChanged` 가 켜져 "이 지역에서 다시 찾기"(`searchHere`)를 보여준다.
+ *
+ * 내 위치 따라가기(네이버 지도처럼): 내 위치 버튼 · 처음 받은 위치로 켜지고, 그동안 내 위치를
+ * 가리지 않는 칸 가운데에 둔다(시트를 끌거나 높이가 바뀌어도). 지도를 끌거나, 핀 · 목록의 업체를
+ * 고르거나, 넓혀 보면 꺼진다. 따라가는 동안 지도가 옮겨지면 목록도 그 범위로 다시 찾는다.
  */
 const useMerchantMapView = ({
   appKey,
   merchants,
   fix,
   startPaddingBottom,
+  viewport,
   onUserDragStart,
   selectedMerchantId,
   onSelectMerchant,
@@ -168,13 +201,48 @@ const useMerchantMapView = ({
 }: MerchantMapViewOptions) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const myLocationOverlayRef = useRef<KakaoCustomOverlay | null>(null);
+  const myPositionRef = useRef<MapPoint | null>(null);
+  const followingRef = useRef(false);
+  /** 부드럽게 옮기는 중: 멈추면(idle) 목록을 그 범위로 다시 찾는다. */
+  const searchOnIdleRef = useRef(false);
   const pinsRef = useRef(new Map<number, Pin>());
   const [handle, setHandle] = useState<MapHandle | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [loadError, setLoadError] = useState<{ retryKey: number; message: string } | null>(null);
   const [startKind, setStartKind] = useState<StartView["kind"] | null>(null);
   const [areas, setAreas] = useState<MapAreas | null>(null);
+  const [isFollowingMe, setIsFollowingMe] = useState(false);
   const hasMerchants = merchants !== null;
+
+  const setFollowing = (following: boolean) => {
+    followingRef.current = following;
+    setIsFollowingMe(following);
+  };
+
+  const shownCenter = ({ maps, map }: MapHandle, point: MapPoint, shown = viewport) =>
+    centerShownAt(maps, map, point, containerRef.current?.clientHeight ?? 0, shown);
+
+  /** 지도 중심을 옮기고 목록을 그 범위로 다시 찾는다. 부드럽게면 멈춘 뒤에. */
+  const moveCenter = ({ map, syncArea }: MapHandle, target: KakaoLatLng, smooth: boolean) => {
+    const projection = map.getProjection();
+    const from = projection.containerPointFromCoords(map.getCenter());
+    const to = projection.containerPointFromCoords(target);
+    if (!smooth || Math.hypot(to.x - from.x, to.y - from.y) < 1) {
+      map.setCenter(target);
+      syncArea("search");
+      return;
+    }
+    searchOnIdleRef.current = true;
+    map.panTo(target);
+  };
+
+  /** 내 위치로: 넓게 보고 있었으면 주변 수준까지 확대하고, 가리지 않는 칸 가운데에 둔다. */
+  const moveToMyPosition = (current: MapHandle, position: MapPoint) => {
+    const level = Math.min(current.map.getLevel(), NEARBY_LEVEL);
+    const zooms = level !== current.map.getLevel();
+    if (zooms) current.map.setLevel(level);
+    moveCenter(current, shownCenter(current, position), !zooms);
+  };
 
   const readEntry = useEffectEvent((): { entry: MapEntry; paddingBottom: number } => {
     const list = merchants ?? [];
@@ -198,9 +266,16 @@ const useMerchantMapView = ({
     });
     return { entry: { kind: "start", view }, paddingBottom };
   });
-  const handleDragStart = useEffectEvent(() => onUserDragStart());
+  const handleDragStart = useEffectEvent(() => {
+    searchOnIdleRef.current = false;
+    setFollowing(false);
+    onUserDragStart();
+  });
   const handleMapClick = useEffectEvent(() => onMapClick());
-  const handleSelect = useEffectEvent((merchantId: number) => onSelectMerchant(merchantId));
+  const handleSelect = useEffectEvent((merchantId: number) => {
+    setFollowing(false);
+    onSelectMerchant(merchantId);
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -229,7 +304,11 @@ const useMerchantMapView = ({
             return previous && { ...previous, current: area };
           });
         };
-        const handleIdle = () => syncArea("idle");
+        const handleIdle = () => {
+          const searches = searchOnIdleRef.current;
+          searchOnIdleRef.current = false;
+          syncArea(searches ? "search" : "idle");
+        };
         const handleDrag = () => handleDragStart();
         const handleClick = () => handleMapClick();
         maps.event.addListener(map, "idle", handleIdle);
@@ -289,6 +368,7 @@ const useMerchantMapView = ({
       removeListeners?.();
       myLocationOverlayRef.current?.setMap(null);
       myLocationOverlayRef.current = null;
+      searchOnIdleRef.current = false;
       container.replaceChildren();
     };
   }, [appKey, hasMerchants, retryKey]);
@@ -354,6 +434,7 @@ const useMerchantMapView = ({
 
     const { maps, map, syncArea } = handle;
     const position = toLatLng(maps, nextFix.position);
+    myPositionRef.current = nextFix.position;
     if (myLocationOverlayRef.current) {
       myLocationOverlayRef.current.setPosition(position);
     } else {
@@ -367,15 +448,22 @@ const useMerchantMapView = ({
       });
     }
 
+    // 버튼으로 받은 위치는 따라가는 중일 때만 옮긴다(기다리는 사이 지도를 끌었으면 그대로).
+    if (nextFix.source === "button") {
+      if (followingRef.current) moveToMyPosition(handle, nextFix.position);
+      return;
+    }
+
     // 처음 들어와 자동으로 받은 위치는, 그사이 사용자가 지도를 옮겼으면 따라가지 않는다.
     const hasUserMoved =
       areas !== null && (!areas.isStart || !isSameArea(areas.current, areas.searched));
-    if (nextFix.source === "auto" && hasUserMoved) return;
+    if (hasUserMoved) return;
 
     map.setLevel(NEARBY_LEVEL);
-    map.setCenter(position);
-    syncArea(nextFix.source === "auto" ? "start" : "search");
-    if (nextFix.source === "auto") setStartKind("myLocation");
+    map.setCenter(shownCenter(handle, nextFix.position));
+    syncArea("start");
+    setStartKind("myLocation");
+    setFollowing(true);
   });
 
   useEffect(() => {
@@ -384,6 +472,17 @@ const useMerchantMapView = ({
     const frame = window.requestAnimationFrame(() => showFix(fix));
     return () => window.cancelAnimationFrame(frame);
   }, [fix, handle]);
+
+  // 따라가는 중에 시트 · 카드 높이가 바뀌면 내 위치를 새 칸 가운데로.
+  const followViewport = useEffectEvent((shown: MapViewport) => {
+    const position = myPositionRef.current;
+    if (!handle || !followingRef.current || !position) return;
+    moveCenter(handle, shownCenter(handle, position, shown), true);
+  });
+
+  useEffect(() => {
+    followViewport({ top: viewport.top, bottom: viewport.bottom });
+  }, [viewport.top, viewport.bottom]);
 
   const state = loadError?.retryKey === retryKey ? "error" : handle ? "ready" : "loading";
 
@@ -395,18 +494,41 @@ const useMerchantMapView = ({
     startKind,
     currentArea: areas?.current ?? null,
     searchedArea: areas?.searched ?? null,
-    isAreaChanged: areas !== null && !isSameArea(areas.current, areas.searched),
+    // 따라가는 동안 지도가 옮겨지는 것은 사용자가 옮긴 것이 아니다.
+    isAreaChanged: !isFollowingMe && areas !== null && !isSameArea(areas.current, areas.searched),
     isAtStart: areas?.isStart ?? true,
+    isFollowingMe,
     searchHere: () => handle?.syncArea("search"),
+    /**
+     * 내 위치 버튼: 따라가기를 켜고 마지막으로 받은 위치로 바로 옮긴다.
+     * 위치를 아직 모르면 새로 받은 위치(`source: "button"`)가 오면 옮긴다.
+     */
+    followMe: (lastPosition: MapPoint | null) => {
+      if (!handle) return;
+      setFollowing(true);
+      if (!lastPosition) return;
+      myPositionRef.current = lastPosition;
+      moveToMyPosition(handle, lastPosition);
+    },
+    /** 시트를 끄는 동안(`settled: false`) · 놓았을 때 그 높이로 내 위치를 따라간다. */
+    followSheet: (bottom: number, settled: boolean) => {
+      const position = myPositionRef.current;
+      if (!handle || !followingRef.current || !position) return;
+      const target = shownCenter(handle, position, { top: viewport.top, bottom });
+      if (settled) moveCenter(handle, target, true);
+      else handle.map.setCenter(target);
+    },
     /** 그 점을 가운데로 옮기고 그 범위로 다시 찾는다. */
     focus: (point: MapPoint) => {
       if (!handle) return;
+      setFollowing(false);
       centerAt(handle.maps, handle.map, point, NEARBY_LEVEL);
       handle.syncArea("search");
     },
     /** 한 번에 두 수준 넓혀 다시 찾는다. */
     zoomOutAndSearch: () => {
       if (!handle) return;
+      setFollowing(false);
       handle.map.setLevel(Math.min(handle.map.getLevel() + ZOOM_OUT_STEP, MAX_LEVEL));
       handle.syncArea("search");
     },

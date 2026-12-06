@@ -7,6 +7,7 @@ import FeePolicyTable from "@/features/merchant/components/FeePolicyTable";
 import { formatAddress, formatDistance } from "@/features/merchant/formatters";
 
 import type { MapMerchant } from "@/libs/merchant/contracts/merchantMap";
+import type { Ref } from "react";
 
 interface MerchantPinCardProps {
   merchant: MapMerchant;
@@ -15,6 +16,8 @@ interface MerchantPinCardProps {
   onClose: () => void;
   onOpenDetail: () => void;
   onChoose: () => void;
+  /** 카드 높이를 재려고(내 위치 버튼 · 지도 가운데를 카드 위로) */
+  cardRef?: Ref<HTMLElement>;
 }
 
 /** 지도에서 핀을 눌렀을 때 목록 시트 대신 뜨는 업체 카드(시안 ④). */
@@ -24,9 +27,11 @@ export default function MerchantPinCard({
   onClose,
   onOpenDetail,
   onChoose,
+  cardRef,
 }: Readonly<MerchantPinCardProps>) {
   return (
     <section
+      ref={cardRef}
       aria-label={`${merchant.name} 업체 카드`}
       className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[20px] bg-white px-5 pt-3 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.12)] animate-in slide-in-from-bottom-4 fade-in duration-200 ease-out"
     >

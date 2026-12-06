@@ -13,11 +13,15 @@ import type { MapPoint } from "@/features/merchant/merchantMapArea";
 /**
  * - `unavailable`: 내 위치를 쓰지 않음(스위치 꺼짐 · 앱 밖 브라우저). 버튼 · 안내 없음
  * - `off`: 주변 업체 찾기가 들어간 위치기반서비스 약관에 동의하지 않음. "내 위치 켜기"
- * - `locating` · `on` · `failed`: 위치를 받는 중 · 받음 · 못 받음(권한 거부, 15초 초과)
+ * - `locating` · `on` · `failed`: 위치를 받는 중 · 받음 · 못 받음(권한 거부, 15초 초과).
+ *   한 번이라도 받았으면 다시 받다 실패해도 `on`(마지막 위치를 그대로 씀)
  */
 type MapLocationStatus = "unavailable" | "off" | "locating" | "on" | "failed";
 
-/** 새로 받은 위치. `source` 가 `button` 이면 지도를 꼭 옮기고, `auto` 면 사용자가 지도를 옮기지 않았을 때만. */
+/**
+ * 새로 받은 위치. `button` 이면 내 위치를 따라가는 중일 때 옮기고,
+ * `auto`(들어올 때)면 사용자가 지도를 옮기지 않았을 때만 옮긴다.
+ */
 interface LocationFix {
   position: MapPoint;
   sequence: number;
@@ -44,11 +48,17 @@ const useMapLocation = (enabled: boolean) => {
   // 도착 알림용으로만 동의한(옛 약관) 회원은 "내 위치 켜기"에서 다시 묻는다.
   const agreed = me?.nearbyLocationAgreed === true;
 
+  const isLocatingRef = useRef(false);
+
   const locate = async (source: LocationFix["source"]) => {
+    // 받는 중에 또 누르면 새로 묻지 않고 오는 위치를 쓴다.
+    if (isLocatingRef.current) return;
+    isLocatingRef.current = true;
     setRequestState("locating");
     const position = await requestAppLocation();
+    isLocatingRef.current = false;
     if (!position) {
-      setRequestState("failed");
+      setRequestState(sequenceRef.current > 0 ? "on" : "failed");
       return;
     }
 
@@ -70,14 +80,16 @@ const useMapLocation = (enabled: boolean) => {
     if (available && agreed && !hasAutoLocatedRef.current) locateOnEnter();
   }, [agreed, available]);
 
-  const turnOn = () => {
-    if (!available || requestState === "locating") return;
+  /** 내 위치 버튼 · "내 위치 켜기". 동의했으면 위치를 새로 받고 `true`, 아니면 동의 시트를 연다. */
+  const locateMe = () => {
+    if (!available) return false;
     if (agreed) {
       void locate("button");
-      return;
+      return true;
     }
     setConsentErrorMessage(null);
     setIsConsentOpen(true);
+    return false;
   };
 
   const agreeAndLocate = async () => {
@@ -111,8 +123,9 @@ const useMapLocation = (enabled: boolean) => {
   return {
     status,
     fix,
-    position: status === "on" ? (fix?.position ?? null) : null,
-    turnOn,
+    /** 마지막으로 받은 내 위치(다시 받는 중에도 유지) */
+    position: available && agreed ? (fix?.position ?? null) : null,
+    locateMe,
     consentSheet: {
       open: isConsentOpen,
       isAgreeing,
