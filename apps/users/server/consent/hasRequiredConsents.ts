@@ -19,14 +19,21 @@ const hasRequiredConsents = async (userId: number) => {
   );
 };
 
-const hasAgreedToConsent = async (userId: number, type: ConsentType) => {
-  const latestConsent = await prisma.userConsent.findFirst({
+const findLatestConsent = (userId: number, type: ConsentType) =>
+  prisma.userConsent.findFirst({
     where: { userId, type },
     orderBy: { createdAt: "desc" },
-    select: { agreed: true },
+    select: { agreed: true, documentVersion: true },
   });
 
-  return latestConsent?.agreed === true;
-};
+type LatestConsent = Awaited<ReturnType<typeof findLatestConsent>>;
 
-export { hasAgreedToConsent, hasRequiredConsents };
+/** 가장 최근 기록이 동의인지. `minDocumentVersion` 을 주면 그 시행일 이후 약관에 동의했어야 한다. */
+const isAgreedConsent = (consent: LatestConsent, minDocumentVersion?: string) =>
+  consent?.agreed === true &&
+  (minDocumentVersion === undefined || consent.documentVersion >= minDocumentVersion);
+
+const hasAgreedToConsent = async (userId: number, type: ConsentType, minDocumentVersion?: string) =>
+  isAgreedConsent(await findLatestConsent(userId, type), minDocumentVersion);
+
+export { findLatestConsent, hasAgreedToConsent, hasRequiredConsents, isAgreedConsent };

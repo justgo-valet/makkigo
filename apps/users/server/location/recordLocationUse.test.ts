@@ -10,19 +10,25 @@ vi.mock("@/server/consent/hasRequiredConsents", () => ({
   hasAgreedToConsent: mocks.hasAgreedToConsent,
 }));
 
+import { NEARBY_MERCHANTS_LOCATION_TERMS_VERSION } from "@/libs/consent/contracts/consents";
+
 import { recordLocationUse } from "./recordLocationUse";
 
 describe("recordLocationUse", () => {
   afterEach(() => vi.clearAllMocks());
 
-  it("위치기반서비스 동의가 없으면 기록하지 않고 거절", async () => {
+  it("주변 업체 찾기가 들어간 위치기반서비스 약관 동의가 없으면 기록하지 않고 거절", async () => {
     mocks.hasAgreedToConsent.mockResolvedValue(false);
 
     await expect(recordLocationUse(7, { purpose: "NEARBY_MERCHANTS" })).resolves.toEqual({
       ok: false,
       reason: "LOCATION_CONSENT_REQUIRED",
     });
-    expect(mocks.hasAgreedToConsent).toHaveBeenCalledWith(7, "LOCATION_BASED_SERVICE");
+    expect(mocks.hasAgreedToConsent).toHaveBeenCalledWith(
+      7,
+      "LOCATION_BASED_SERVICE",
+      NEARBY_MERCHANTS_LOCATION_TERMS_VERSION,
+    );
     expect(mocks.create).not.toHaveBeenCalled();
   });
 

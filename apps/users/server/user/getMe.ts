@@ -1,24 +1,30 @@
 import "server-only";
 import { prisma } from "database";
 
-import { hasAgreedToConsent, hasRequiredConsents } from "@/server/consent/hasRequiredConsents";
+import { NEARBY_MERCHANTS_LOCATION_TERMS_VERSION } from "@/libs/consent/contracts/consents";
+import {
+  findLatestConsent,
+  hasRequiredConsents,
+  isAgreedConsent,
+} from "@/server/consent/hasRequiredConsents";
 
 import type { MeResponse } from "@/libs/user/contracts/me";
 
 const getMe = async (userId: number): Promise<MeResponse> => {
-  const [user, requiredConsentsAgreed, locationAgreed] = await Promise.all([
+  const [user, requiredConsentsAgreed, locationConsent] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { phone: true, vehicle: { select: { id: true } } },
     }),
     hasRequiredConsents(userId),
-    hasAgreedToConsent(userId, "LOCATION_BASED_SERVICE"),
+    findLatestConsent(userId, "LOCATION_BASED_SERVICE"),
   ]);
 
   return {
     requiredConsentsAgreed,
     onboardingCompleted: Boolean(user.phone && user.vehicle),
-    locationAgreed,
+    locationAgreed: isAgreedConsent(locationConsent),
+    nearbyLocationAgreed: isAgreedConsent(locationConsent, NEARBY_MERCHANTS_LOCATION_TERMS_VERSION),
   };
 };
 
