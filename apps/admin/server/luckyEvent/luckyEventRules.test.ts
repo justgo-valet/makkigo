@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { luckyEventBodySchema, luckyPrizeBodySchema, percentToPpm } from "@/libs/luckyEvent/contracts";
 
-import { checkEventCreate, checkEventDelete, checkEventUpdate, checkPrizeCreate, checkPrizeDelete, checkPrizeUpdate } from "./luckyEventRules";
+import { checkDeliveryUpdate, checkEventCreate, checkEventDelete, checkEventUpdate, checkPrizeCreate, checkPrizeDelete, checkPrizeUpdate } from "./luckyEventRules";
 
 const day = (offset: number) => new Date(Date.UTC(2026, 11, 10 + offset));
 const NOW = day(0);
@@ -131,5 +131,13 @@ describe("상품", () => {
     expect(checkPrizeDelete(upcoming, 0, NOW)).toBeNull();
     expect(checkPrizeDelete(upcoming, 1, NOW)).toBe("PRIZES_LOCKED");
     expect(checkPrizeDelete(live, 0, NOW)).toBe("PRIZES_LOCKED");
+  });
+});
+
+describe("지급 처리 규칙", () => {
+  it("보냄은 출차 완료 뒤에만", () => {
+    expect(checkDeliveryUpdate("SENT", "PARKED")).toBe("SESSION_NOT_COMPLETED");
+    expect(checkDeliveryUpdate("SENT", "COMPLETED")).toBeNull();
+    expect(checkDeliveryUpdate("CANCELLED", "PARKED")).toBeNull();
   });
 });

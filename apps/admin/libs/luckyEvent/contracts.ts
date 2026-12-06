@@ -83,6 +83,16 @@ const luckyPrizeBodySchema = z
     message: "하루 수량은 총 수량보다 클 수 없어요.",
   });
 
+const luckyDeliveryStatuses = ["PENDING", "SENT", "UNREACHABLE", "CANCELLED"] as const;
+const MAX_LUCKY_DELIVERY_MEMO_LENGTH = 500;
+const LUCKY_DELIVERY_LABELS = { PENDING: "연락 대기", SENT: "보냄", UNREACHABLE: "연락 안 됨", CANCELLED: "취소" } as const;
+const luckyDeliveryBodySchema = z
+  .object({
+    status: z.enum(luckyDeliveryStatuses),
+    memo: z.string().trim().max(MAX_LUCKY_DELIVERY_MEMO_LENGTH).nullable(),
+  })
+  .strict();
+
 type LuckyEventPhase = "UPCOMING" | "LIVE" | "ENDED";
 
 const luckyEventPhase = (event: { startsAt: Date; endsAt: Date }, now: Date): LuckyEventPhase => {
@@ -96,6 +106,10 @@ const percentToPpm = (percent: number) => Math.round(percent * 10_000);
 const ppmToPercent = (ppm: number) => ppm / 10_000;
 
 export {
+  LUCKY_DELIVERY_LABELS,
+  luckyDeliveryBodySchema,
+  luckyDeliveryStatuses,
+  MAX_LUCKY_DELIVERY_MEMO_LENGTH,
   DEFAULT_AGENT_DAILY_LIMIT,
   DEFAULT_AGENT_LUCKY_RULES,
   DEFAULT_LUCKY_RULES,
@@ -120,4 +134,5 @@ export type LuckyEventBody = z.input<typeof luckyEventBodySchema>;
 export type LuckyEventInput = z.output<typeof luckyEventBodySchema>;
 export type LuckyPrizeBody = z.input<typeof luckyPrizeBodySchema>;
 export type LuckyPrizeInput = z.output<typeof luckyPrizeBodySchema>;
+export type LuckyDeliveryBody = z.input<typeof luckyDeliveryBodySchema>;
 export type { LuckyEventPhase };

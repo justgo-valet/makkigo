@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@makkigo/ui/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@makkigo/ui/components/ui/table";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { formatWon } from "@/features/common/formatters";
@@ -33,6 +34,11 @@ export default async function LuckyEventPage({ params }: Readonly<{ params: Prom
         action={
           <div className="flex items-center gap-3">
             <StatusBadge {...PHASE_BADGE[event.phase]} />
+            {event.phase !== "UPCOMING" && (
+              <Link href={`/lucky-events/${event.id}/winners`} className="text-sm text-primary hover:underline">
+                당첨자 · 현황
+              </Link>
+            )}
             {event.phase === "UPCOMING" && <DeleteLuckyEventButton eventId={event.id} title={event.title} />}
           </div>
         }

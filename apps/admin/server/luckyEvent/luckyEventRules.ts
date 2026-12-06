@@ -115,6 +115,10 @@ const checkPrizeDelete = (event: { startsAt: Date; endsAt: Date }, wonCount: num
 const checkEventDelete = (event: { startsAt: Date; endsAt: Date }, now: Date) =>
   luckyEventPhase(event, now) === "UPCOMING" ? null : ("EVENT_STARTED" as const);
 
+// 상품은 그 발렛이 출차 완료된 뒤에만 "보냄"(가짜 주차 방지)
+const checkDeliveryUpdate = (status: string, sessionStatus: string) =>
+  status === "SENT" && sessionStatus !== "COMPLETED" ? ("SESSION_NOT_COMPLETED" as const) : null;
+
 const LUCKY_RULE_MESSAGES: Record<LuckyRuleError | "EVENT_STARTED" | "EVENT_OVERLAP", string> = {
   EVENT_ENDED: "끝난 이벤트는 고칠 수 없어요.",
   EVENT_PAST_END: "끝 시각이 이미 지났어요. 앞으로의 시각을 골라 주세요.",
@@ -129,6 +133,7 @@ const LUCKY_RULE_MESSAGES: Record<LuckyRuleError | "EVENT_STARTED" | "EVENT_OVER
 };
 
 export {
+  checkDeliveryUpdate,
   checkEventCreate,
   checkEventDelete,
   checkEventUpdate,

@@ -154,3 +154,45 @@ describe("행운 스크래치 이벤트 저장", () => {
     expect(await service.readLuckyEvent(created.id)).toBeNull();
   });
 });
+
+describe("행운 스크래치 당첨자 지급 처리", () => {
+  it("출차 완료 전에는 보냄으로 못 바꾸고, 완료 뒤에는 처리자 · 메모와 함께 기록", async () => {
+    const winners = await import("./luckyWinners");
+    const created = await service.createLuckyEvent(adminId, eventBody());
+    if (!created.ok) throw new Error("setup");
+    const prize = await service.createLuckyPrize(created.id, prizeBody());
+    if (!prize.ok) throw new Error("setup");
+    const session = await prisma.valetSession.create({
+      data: { plateNumber: `12가${Math.floor(Math.random() * 9000) + 1000}`, merchantId, status: "PARKED", parkedAt: new Date() },
+    });
+    const scratch = await prisma.luckyScratch.create({
+      data: {
+        eventId: created.id,
+        valetSessionId: session.id,
+        attempt: 1,
+        outcome: "WIN",
+        prizeId: prize.id,
+        symbols: [`prize:${prize.id}`, `prize:${prize.id}`, `prize:${prize.id}`],
+        deliveryStatus: "PENDING",
+      },
+    });
+    expect(await winners.updateLuckyDelivery(created.id, scratch.id, adminId, { status: "SENT", memo: null })).toEqual({
+      ok: false,
+      reason: "SESSION_NOT_COMPLETED",
+    });
+    expect(await winners.updateLuckyDelivery(created.id, scratch.id, adminId, { status: "UNREACHABLE", memo: "부재" })).toEqual({ ok: true });
+    await prisma.valetSession.update({ where: { id: session.id }, data: { status: "COMPLETED", completedAt: new Date() } });
+    expect(await winners.updateLuckyDelivery(created.id, scratch.id, adminId, { status: "SENT", memo: "문자 발송" })).toEqual({ ok: true });
+    const list = await winners.listLuckyWinners(created.id, { page: 1 });
+    expect(list.total).toBe(1);
+    expect(list.winners[0]?.deliveryStatus).toBe("SENT");
+    expect(list.winners[0]?.deliveryMemo).toBe("문자 발송");
+    expect((await winners.readLuckyStats(created.id)).wins).toBe(1);
+    expect(await winners.updateLuckyDelivery(created.id + 1, scratch.id, adminId, { status: "SENT", memo: null })).toEqual({
+      ok: false,
+      reason: "NOT_FOUND",
+    });
+    await prisma.luckyScratch.deleteMany({ where: { valetSessionId: session.id } });
+    await prisma.valetSession.delete({ where: { id: session.id } });
+  });
+});
