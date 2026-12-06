@@ -30,7 +30,17 @@ const toUserTicket = (
   parkedBeforeLuckyEvent = false,
 ): UserTicket | null => {
   const design = ticketDesignSchema.safeParse(session?.ticketVersion?.design);
-  if (!session || !design.success) return null;
+  if (!session || !design.success) {
+    // 티켓이 안 보이는 원인(티켓 디자인 없음 · 형식 불일치)을 운영 로그로 가려내기 위한 한 줄
+    if (session) {
+      console.warn("Ticket not shown", {
+        valetSessionId: session.id,
+        merchantId: session.merchantId,
+        hasTicketVersion: session.ticketVersionId !== null,
+      });
+    }
+    return null;
+  }
   return {
     sessionId: session.id,
     design: design.data,
