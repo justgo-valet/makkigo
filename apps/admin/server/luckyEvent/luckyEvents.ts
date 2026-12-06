@@ -31,10 +31,11 @@ const lockEvent = async (tx: Tx, eventId: number) => {
   return rows.length === 1;
 };
 
-const hasOverlap = async (tx: Tx, input: { startsAt: Date; endsAt: Date }, exceptId?: number) =>
+const hasOverlap = async (tx: Tx, input: { audience: LuckyEventInput["audience"]; startsAt: Date; endsAt: Date }, exceptId?: number) =>
   (await tx.luckyEvent.count({
     where: {
       deletedAt: null,
+      audience: input.audience,
       ...(exceptId ? { id: { not: exceptId } } : {}),
       startsAt: { lt: input.endsAt },
       endsAt: { gt: input.startsAt },
@@ -48,12 +49,14 @@ const merchantsExist = async (tx: Tx, input: LuckyEventInput) => {
 };
 
 const eventData = (input: LuckyEventInput) => ({
+  audience: input.audience,
   title: input.title,
   startsAt: input.startsAt,
   endsAt: input.endsAt,
   merchantScope: input.merchantScope,
   retryProbabilityPpm: input.retryProbabilityPpm,
   maxRetries: input.maxRetries,
+  dailyLimitPerPerson: input.dailyLimitPerPerson,
   rulesText: input.rulesText,
 });
 
@@ -88,6 +91,8 @@ const updateLuckyEvent = async (eventId: number, input: LuckyEventInput, now = n
     const stored = await tx.luckyEvent.findUniqueOrThrow({
       where: { id: eventId },
       select: {
+        audience: true,
+        dailyLimitPerPerson: true,
         startsAt: true,
         endsAt: true,
         merchantScope: true,
@@ -212,6 +217,7 @@ const listLuckyEvents = async (now = new Date()) => {
     orderBy: [{ startsAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
+      audience: true,
       title: true,
       startsAt: true,
       endsAt: true,
@@ -237,6 +243,8 @@ const readLuckyEvent = async (eventId: number, now = new Date()) => {
       startsAt: true,
       endsAt: true,
       merchantScope: true,
+      audience: true,
+      dailyLimitPerPerson: true,
       retryProbabilityPpm: true,
       maxRetries: true,
       rulesText: true,

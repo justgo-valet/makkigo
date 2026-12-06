@@ -17,6 +17,8 @@ type LuckyRuleError =
   | "TOO_MANY_PRIZES";
 
 type StoredEvent = {
+  audience: LuckyEventInput["audience"];
+  dailyLimitPerPerson: number | null;
   startsAt: Date;
   endsAt: Date;
   merchantScope: LuckyEventInput["merchantScope"];
@@ -50,13 +52,16 @@ const checkEventUpdate = (
   const phase = luckyEventPhase(stored, now);
   if (phase === "ENDED") return "EVENT_ENDED";
   if (input.endsAt <= now) return "EVENT_PAST_END";
+  // 상품 · 확률이 대상에 맞춰져 있으므로 대상은 만든 뒤 바꿀 수 없다
+  if (input.audience !== stored.audience) return "EVENT_LOCKED_FIELD";
   if (phase === "LIVE") {
     const locked =
       input.startsAt.getTime() !== stored.startsAt.getTime() ||
       input.merchantScope !== stored.merchantScope ||
       (input.merchantScope === "SELECTED" && !sameIds(input.merchantIds, stored.merchantIds)) ||
       input.retryProbabilityPpm !== stored.retryProbabilityPpm ||
-      input.maxRetries !== stored.maxRetries;
+      input.maxRetries !== stored.maxRetries ||
+      input.dailyLimitPerPerson !== stored.dailyLimitPerPerson;
     if (locked) return "EVENT_LOCKED_FIELD";
   }
   if (prizePpmSum + input.retryProbabilityPpm > PPM_TOTAL) return "PROBABILITY_OVER";
@@ -113,14 +118,14 @@ const checkEventDelete = (event: { startsAt: Date; endsAt: Date }, now: Date) =>
 const LUCKY_RULE_MESSAGES: Record<LuckyRuleError | "EVENT_STARTED" | "EVENT_OVERLAP", string> = {
   EVENT_ENDED: "끝난 이벤트는 고칠 수 없어요.",
   EVENT_PAST_END: "끝 시각이 이미 지났어요. 앞으로의 시각을 골라 주세요.",
-  EVENT_LOCKED_FIELD: "시작한 이벤트는 시작 시각 · 대상 업체 · 확률 · 한 번 더 설정을 바꿀 수 없어요.",
+  EVENT_LOCKED_FIELD: "대상(고객 / 발렛 기사)은 만든 뒤 바꿀 수 없고, 시작한 이벤트는 시작 시각 · 대상 업체 · 확률 · 한 번 더 · 하루 장수를 바꿀 수 없어요.",
   PROBABILITY_OVER: "상품 확률과 한 번 더 확률을 합해 100%를 넘을 수 없어요.",
   PRIZES_LOCKED: "시작한 이벤트(또는 당첨이 나온 상품)는 상품을 더하거나 지울 수 없어요.",
   QUANTITY_DECREASE: "시작한 이벤트는 수량을 줄일 수 없어요. 늘리기만 할 수 있어요.",
   QUANTITY_BELOW_WON: "이미 당첨된 수보다 적게 정할 수 없어요.",
   TOO_MANY_PRIZES: `상품은 이벤트마다 ${MAX_LUCKY_PRIZES}개까지예요.`,
   EVENT_STARTED: "시작한 이벤트는 지울 수 없어요.",
-  EVENT_OVERLAP: "기간이 겹치는 이벤트가 있어요. 이벤트는 한 번에 하나만 진행할 수 있어요.",
+  EVENT_OVERLAP: "같은 대상(고객 / 발렛 기사)에 기간이 겹치는 이벤트가 있어요. 대상마다 한 번에 하나만 진행할 수 있어요.",
 };
 
 export {

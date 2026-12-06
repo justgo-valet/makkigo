@@ -11,12 +11,13 @@
 - **앞면은 업체가 꾸민 디자인 그대로**입니다. 뒷면은 마끼고가 만든 카드입니다.
 - 결과는 **처음 긁을 때 서버가 정합니다.** 화면은 결과를 보여 주기만 합니다.
 - 상품 · 확률 · 수량 · 기간은 **슈퍼 어드민**이 이벤트마다 정하고, 상품은 **운영팀이 직접** 보냅니다.
+- **발렛 기사도 긁습니다**: 기사가 주차를 완료한 티켓을 파트너 앱 "발렛 티켓" 메뉴에서 긁습니다. 고객 이벤트와 **따로 만든 기사 이벤트**(상품 · 확률 · 기간 · 하루 장수가 따로)로 정합니다 → [발렛 기사 이벤트](#발렛-기사-이벤트).
 
 ## 용어
 
 | 말 | 뜻 |
 |---|---|
-| 이벤트 | 기간이 정해진 행운 스크래치 한 회차. 동시에 진행하는 이벤트는 하나 |
+| 이벤트 | 기간이 정해진 행운 스크래치 한 회차. **대상(`audience`)이 고객(`CUSTOMER`) 또는 발렛 기사(`AGENT`)** 이고, 대상마다 동시에 진행하는 이벤트는 하나(고객 · 기사 이벤트는 기간이 겹쳐도 됨) |
 | 긁는 칸 | 티켓 뒷면의 금박 3칸 한 벌 |
 | 시도 | 긁는 칸 한 벌을 긁는 것. 티켓마다 1번, "한 번 더" 가 나오면 같은 티켓에 시도가 이어짐(2, 3 …) |
 | 결과 | `WIN`(당첨) · `RETRY`(한 번 더) · `LOSE`(꽝) |
@@ -49,7 +50,7 @@
 - 상품 확률 합 + 한 번 더 확률 ≤ 1,000,000 (어드민 저장 때 검사).
 - 고른 상품이 **총 수량이나 오늘(한국 시간) 수량을 다 썼으면 꽝** — 다른 상품으로 넘기지 않습니다(공개한 확률과 실제가 같게).
 - 수량 초과 방지: 상품 행을 `SELECT … FOR UPDATE` 로 잠그고 지금까지 당첨 수를 센 뒤 기록.
-- 같은 시도를 두 번 보내도 한 번만 기록: `UNIQUE(valet_session_id, attempt)`. 이미 있으면 그 결과를 그대로 돌려줌.
+- 같은 시도를 두 번 보내도 한 번만 기록: `UNIQUE(event_id, valet_session_id, attempt)`(고객 · 기사 이벤트가 같은 티켓을 각자 긁으므로 이벤트까지 묶음). 이미 있으면 그 결과를 그대로 돌려줌.
 - 결과와 함께 **보여 줄 그림 3개(`symbols`)도 서버가 정해 저장**합니다(다시 열어도 같은 그림).
   - `WIN`: 그 상품 그림 3개. `RETRY`: "한 번 더" 그림 3개.
   - `LOSE`: 상품 그림 · "한 번 더" · 꽝용 그림(차 · 티켓 · 핸들 · P) 중 섞되 **3개가 같으면 안 됨**. "거의 당첨"(같은 상품 2개 + 다른 그림)은 꽝의 **20% 이하**.
@@ -71,6 +72,18 @@
 
 - 이벤트가 끝나면 긁지 않은 칸은 사라집니다(뒷면에 "이벤트가 끝났어요").
 - 모든 상품을 다 쓰면 그 뒤 티켓에는 칸을 만들지 않고 "상품이 모두 나갔어요".
+
+## 발렛 기사 이벤트
+
+> 2026-12-06 사용자 결정: 기사도 긁되, 고객 이벤트와 **상품 · 확률을 따로** 두고 슈퍼 어드민에서 고객 · 기사 설정을 따로 정한다.
+
+- **어떤 티켓**: 기사가 **주차를 완료한**(그 세션을 주차한 요원 = 그 기사) 티켓. 고객과 같이 **주차 완료 뒤**부터 긁을 수 있습니다. 고객이 비회원이어도 기사는 긁을 수 있습니다(티켓은 있어야 함).
+- **어떤 이벤트**: 주차 시각이 진행 중인 **기사 이벤트**(`audience = AGENT`) 기간 안이고 업체가 대상일 때. 고객 이벤트와 결과 · 상품 · 수량이 섞이지 않습니다(같은 티켓에 고객 긁기 · 기사 긁기가 각각 있을 수 있음).
+- **하루 장수**: 기사 한 명이 하루(한국 시간)에 긁을 수 있는 티켓 수 `daily_limit_per_person`(어드민 기본 10장). 넘는 티켓은 칸이 생기지 않습니다. 가짜 주차로 칸을 늘리는 것을 막는 장치입니다. 고객 쪽은 "같은 업체 하루 1장" 규칙이 이미 있어 보통 비워 둡니다.
+- **결과 · 한 번 더 · 수량 · 그림**: 고객과 같은 규칙(서버가 처음 긁을 때 정함, 상품 소진이면 꽝).
+- **지급**: 고객과 같이 그 세션이 **출차 완료(`COMPLETED`)된 뒤에만** 운영팀이 보냅니다. 연락처는 `staff.phone`(비어 있을 수 있음 → 당첨 안내에서 번호를 받거나 확인).
+- **기록**: `lucky_scratches.staff_id` 에 기사, `user_id` 는 비움.
+- **파트너 앱(`apps/valetagents`)**: 메뉴에 **"발렛 티켓"** — 내가 주차한 세션의 티켓 목록(오늘 · 최근), 긁을 수 있는 티켓에 "긁기" 표시, 누르면 고객 앱과 같은 뒷면 긁기 카드. 내 당첨 내역 · 경품 안내 · 유의사항(기사용 기본 문안)도 이 메뉴 안에.
 
 ## 고객 앱 (`apps/users`)
 
@@ -148,36 +161,39 @@
 
 ## 슈퍼 어드민 (`apps/admin`)
 
-- **이벤트 목록 · 만들기 · 고치기**: 이름, 기간, 대상 업체(모든 업체 / 고른 업체 — 업체 검색으로 고름), "한 번 더" 확률, 한 번 더 최대 횟수(기본 3), 유의사항(기본 문안이 채워진 글), 지급 기한 문구, 문의처. 기간이 겹치는 이벤트는 저장하지 않음.
+- **이벤트 목록 · 만들기 · 고치기**: **누가 긁나요(고객 / 발렛 기사 — 만든 뒤 못 바꿈)**, 이름, 기간, 대상 업체(모든 업체 / 고른 업체 — 업체 검색으로 고름), "한 번 더" 확률, 한 번 더 최대 횟수(기본 3), 한 사람당 하루 최대 장수(기사 기본 10, 고객은 비움), 유의사항(대상별 기본 문안이 채워진 글), 지급 기한 문구, 문의처. **같은 대상**에 기간이 겹치는 이벤트는 저장하지 않음(고객 · 기사 이벤트는 함께 진행 가능).
 - **상품**(이벤트 안): 이름, 사진, 가액(원), 총 수량, 하루 수량(비우면 제한 없음), 당첨 확률(%, 소수 넷째 자리까지 → ppm 저장), 순서. 확률 합 + 한 번 더 확률 ≤ 100% 검사. 가액 5만 원 초과면 제세공과금 경고.
 - 사진은 업체 사진과 같은 방식(staging → 저장 때 검사 · 복사). staging 은 수명 주기 규칙이 걸린 `merchants/staging/`, 최종 위치는 EC2 역할 · CloudFront 가 이미 허용하는 `merchants/final/lucky/{eventId}/`(인프라 변경 없음).
 - 2단계 구현: 화면 `/lucky-events`(목록) · `/lucky-events/new` · `/lucky-events/{id}`(상품 · 설정), 규칙은 `apps/admin/server/luckyEvent/luckyEventRules.ts`.
-- **시작한 뒤에는** 확률 · 대상 업체 · 한 번 더 설정을 바꿀 수 없고 수량만 늘릴 수 있음(참여 중인 회원에게 공정하게). 끝난 이벤트는 읽기만.
+- **시작한 뒤에는** 확률 · 대상 업체 · 한 번 더 설정 · 하루 장수를 바꿀 수 없고 수량만 늘릴 수 있음(참여 중인 회원에게 공정하게). 끝난 이벤트는 읽기만.
 - **당첨자**: 이벤트별 목록 — 당첨 시각, 상품, 회원 휴대폰(전체), 번호 확인 여부, 발렛 세션 상태 · 업체 · 주차한 요원 · 주차/출차 시각, 지급 상태, 메모. **출차 완료 전 세션은 "보냄" 으로 바꿀 수 없음**. 상태 변경은 처리 어드민 · 시각과 함께 기록.
 - **현황**: 긁은 회원 수, 시도 수, 결과별 수, 상품별 남은 수량(오늘 · 전체).
 
 ## 데이터 (1단계에서 반영됨 — 실제는 `packages/database/prisma/models/lucky-scratch.prisma`)
 
 ```prisma
+enum LuckyAudience { CUSTOMER AGENT }
 enum LuckyScratchOutcome { WIN RETRY LOSE }
 enum LuckyMerchantScope { ALL SELECTED }
 enum LuckyDeliveryStatus { PENDING SENT UNREACHABLE CANCELLED }
 
 model LuckyEvent {
     id                  Int                @id @default(autoincrement())
+    audience            LuckyAudience      @default(CUSTOMER)   // 고객 / 발렛 기사 이벤트
     title               String
     startsAt            DateTime           @map("starts_at") @db.Timestamptz(3)
     endsAt              DateTime           @map("ends_at") @db.Timestamptz(3)
     merchantScope       LuckyMerchantScope @map("merchant_scope")
     retryProbabilityPpm Int                @default(0) @map("retry_probability_ppm")
     maxRetries          Int                @default(3) @map("max_retries")
+    dailyLimitPerPerson Int?               @map("daily_limit_per_person")   // 한 사람 하루 최대 장수
     rulesText           String             @map("rules_text")
     createdByAdminId    Int                @map("created_by_admin_id")
     createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
     updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
     deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
     // relations: merchants LuckyEventMerchant[], prizes LuckyPrize[], scratches LuckyScratch[]
-    @@index([startsAt, endsAt])
+    @@index([audience, startsAt, endsAt])
     @@map("lucky_events")
 }
 
@@ -206,7 +222,8 @@ model LuckyScratch {
     id               Int                  @id @default(autoincrement())
     eventId          Int                  @map("event_id")
     valetSessionId   Int                  @map("valet_session_id")
-    userId           Int                  @map("user_id")
+    userId           Int?                 @map("user_id")    // 고객 이벤트
+    staffId          Int?                 @map("staff_id")   // 기사 이벤트
     attempt          Int                  // 1, 한 번 더면 2, 3 …
     outcome          LuckyScratchOutcome
     prizeId          Int?                 @map("prize_id")
@@ -217,15 +234,16 @@ model LuckyScratch {
     deliveryHandledAt DateTime?           @map("delivery_handled_at") @db.Timestamptz(3)
     deliveryHandledByAdminId Int?         @map("delivery_handled_by_admin_id")
     deliveryMemo     String?              @map("delivery_memo")
-    @@unique([valetSessionId, attempt])
+    @@unique([eventId, valetSessionId, attempt])
     @@index([eventId, outcome, createdAt])
     @@index([userId, createdAt])
+    @@index([staffId, createdAt])
     @@index([prizeId, createdAt])
     @@map("lucky_scratches")
 }
 ```
 
-- 회원이 탈퇴해도 당첨 기록은 남기고(`user_id` 그대로), 지급 전 탈퇴면 어드민이 `CANCELLED` 로 바꿉니다.
+- 회원 · 기사 행이 지워져도 당첨 기록은 남기고(`user_id` · `staff_id` → `SET NULL`), 지급 전 탈퇴면 어드민이 `CANCELLED` 로 바꿉니다.
 - 마이그레이션: `20261204090000_add_lucky_scratch`(1단계에서 만듦, 실제 스키마는 `packages/database/prisma/models/lucky-scratch.prisma`). 표 설명은 [database.md](../architecture/database.md#행운-스크래치-20261204090000_add_lucky_scratch).
 
 ## API 초안 (고객 앱, 요청 · 응답 형식은 `apps/users/libs/luckyScratch/contracts/`)
@@ -285,6 +303,7 @@ model LuckyScratch {
 9. `feat(users)`: 홈 "발렛 티켓" 카드 "긁기" 배지 · 앱 안 안내 시트
 10. `feat(admin)`: 당첨자 목록 · 지급 상태 · 현황
 11. `feat(tickets)`: 편집기 안내 상자
+11-1. `feat(valetagents)`: 기사 긁기 API(자격: 내가 주차 · 하루 장수) + 메뉴 "발렛 티켓" · 긁기 · 내 당첨 내역(어드민의 고객 / 기사 이벤트 구분은 2단계에 반영됨)
 12. `docs`: [screens.md](../design/screens.md) · [api.md](../architecture/api.md) · [database.md](../architecture/database.md) · [decisions.md](../decisions.md)
 
 시안 파일의 긁기 코드(`paintFoil` · `attachFoil` · `cleared` · `setupScratch` · `revealCell`)와 뒤집기 CSS(`.flip-wrap` · `.flip-inner` · `.face`)를 참고해 React 컴포넌트로 옮기면 됩니다.

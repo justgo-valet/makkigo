@@ -7,6 +7,7 @@ import { formatDateTime } from "@/features/common/formatters";
 import PageHeader from "@/features/common/PageHeader";
 import StatusBadge from "@/features/common/StatusBadge";
 import { PHASE_BADGE } from "@/features/luckyEvents/luckyFormat";
+import { LUCKY_AUDIENCE_LABELS } from "@/libs/luckyEvent/contracts";
 import { requireAdminPage } from "@/server/auth/adminSession";
 import { listLuckyEvents } from "@/server/luckyEvent/luckyEvents";
 
@@ -33,6 +34,7 @@ export default async function LuckyEventsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>이름</TableHead>
+              <TableHead>누가 긁나요</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>기간</TableHead>
               <TableHead>대상 업체</TableHead>
@@ -43,7 +45,7 @@ export default async function LuckyEventsPage() {
           <TableBody>
             {events.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-(--tertiary-color)">
+                <TableCell colSpan={7} className="py-10 text-center text-(--tertiary-color)">
                   아직 만든 이벤트가 없어요.
                 </TableCell>
               </TableRow>
@@ -55,6 +57,7 @@ export default async function LuckyEventsPage() {
                     {event.title}
                   </Link>
                 </TableCell>
+                <TableCell>{LUCKY_AUDIENCE_LABELS[event.audience]}</TableCell>
                 <TableCell>
                   <StatusBadge {...PHASE_BADGE[event.phase]} />
                 </TableCell>

@@ -9,7 +9,7 @@ import { DeleteLuckyEventButton, DeleteLuckyPrizeButton } from "@/features/lucky
 import LuckyEventForm from "@/features/luckyEvents/LuckyEventForm";
 import { formatPercent, PHASE_BADGE } from "@/features/luckyEvents/luckyFormat";
 import LuckyPrizeFormButton from "@/features/luckyEvents/LuckyPrizeFormButton";
-import { LUCKY_TAXABLE_VALUE_WON, PPM_TOTAL } from "@/libs/luckyEvent/contracts";
+import { LUCKY_AUDIENCE_LABELS, LUCKY_TAXABLE_VALUE_WON, PPM_TOTAL } from "@/libs/luckyEvent/contracts";
 import { requireAdminPage } from "@/server/auth/adminSession";
 import { parseId } from "@/server/common/parseId";
 import { readLuckyEvent } from "@/server/luckyEvent/luckyEvents";
@@ -29,7 +29,7 @@ export default async function LuckyEventPage({ params }: Readonly<{ params: Prom
     <>
       <PageHeader
         title={event.title}
-        description="이벤트 설정과 상품을 관리해요."
+        description={`${LUCKY_AUDIENCE_LABELS[event.audience]} 이벤트 · 설정과 상품을 관리해요.`}
         action={
           <div className="flex items-center gap-3">
             <StatusBadge {...PHASE_BADGE[event.phase]} />

@@ -38,7 +38,7 @@
 | 발렛 | `valet_sessions`(`ticket_number` 포함), `merchant_ticket_counters`(업체 · 날짜별 마지막 티켓 번호) | #9, `20261121090000_valet_ticket_number` |
 | 알림 | `push_devices`, `notifications` | #9 |
 | 위치 | `location_use_logs` (위치정보 이용 사실 확인자료) | [#96](https://github.com/justgo-valet/makkigo/pull/96) |
-| 행운 스크래치 | `lucky_events`(기간 · 대상 업체 범위 · 한 번 더 확률 · 최대 횟수 · 유의사항), `lucky_event_merchants`(고른 업체), `lucky_prizes`(이름 · 사진 · 가액 · 총/하루 수량 · 확률), `lucky_scratches`(티켓 한 장의 긁기 시도 · 결과 · 그림 · 번호 확인 · 지급 상태) | `20261204090000_add_lucky_scratch` → [lucky-scratch.md](../planning/lucky-scratch.md) |
+| 행운 스크래치 | `lucky_events`(고객 / 발렛 기사 대상 · 기간 · 대상 업체 범위 · 한 번 더 확률 · 최대 횟수 · 유의사항), `lucky_event_merchants`(고른 업체), `lucky_prizes`(이름 · 사진 · 가액 · 총/하루 수량 · 확률), `lucky_scratches`(티켓 한 장의 긁기 시도 · 결과 · 그림 · 번호 확인 · 지급 상태) | `20261204090000_add_lucky_scratch` → [lucky-scratch.md](../planning/lucky-scratch.md) |
 
 
 ## 관계
@@ -63,7 +63,7 @@ admins ── admin_refresh_tokens
 
 lucky_events ─┬─ lucky_event_merchants ── merchants
   (admins 가 만듦) ├─ lucky_prizes
-               └─ lucky_scratches ── valet_sessions · users? · lucky_prizes? · admins?(지급 처리)
+               └─ lucky_scratches ── valet_sessions · users?(고객) · staff?(기사) · lucky_prizes? · admins?(지급 처리)
 
 valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?, 처리 요원 staff ×3, location_use_logs, notifications)
 ```
@@ -138,10 +138,11 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 ## 행운 스크래치 (`20261204090000_add_lucky_scratch`)
 
 - 확률은 정수 ppm(1,000,000 = 100%)으로 저장합니다. 상품 확률 합 + `retry_probability_ppm` ≤ 1,000,000 은 어드민 저장 때 서버가 검사합니다.
-- `lucky_scratches` 는 **티켓(발렛 세션) 한 장의 시도 하나**가 한 행입니다. "한 번 더" 가 나오면 같은 세션에 `attempt` 2, 3 … 이 이어지고, `UNIQUE(valet_session_id, attempt)` 로 같은 시도를 두 번 기록하지 않습니다.
+- `lucky_scratches` 는 **티켓(발렛 세션) 한 장의 시도 하나**가 한 행입니다. "한 번 더" 가 나오면 같은 세션에 `attempt` 2, 3 … 이 이어지고, `UNIQUE(event_id, valet_session_id, attempt)` 로 같은 시도를 두 번 기록하지 않습니다.
+- 이벤트는 `audience`(`CUSTOMER` 고객 · `AGENT` 발렛 기사)로 나뉘고 상품 · 확률이 따로입니다. 같은 티켓을 고객 이벤트와 기사 이벤트가 각자 긁을 수 있어 유니크에 `event_id` 를 넣었습니다. 고객 긁기는 `user_id`, 기사 긁기는 `staff_id` 를 채웁니다. 대상마다 기간이 겹치지 않게 어드민이 advisory lock 으로 검사합니다. `daily_limit_per_person` 은 한 사람 하루 최대 장수(기사 이벤트용).
 - 긁을 수 있는 티켓(자격)은 저장하지 않고 조회 때 세션에서 계산합니다(회원 · 티켓 있음 · 이벤트 기간 · 대상 업체 · 같은 회원/업체/날짜의 첫 세션).
 - `symbols` 는 화면에 보여 줄 그림 3개라 다시 열어도 같은 그림이 보입니다.
-- 회원 행이 지워져도 당첨 기록은 남깁니다(`user_id` → `SET NULL`). 지급 처리 어드민도 `SET NULL`.
+- 회원 · 기사 행이 지워져도 당첨 기록은 남깁니다(`user_id` · `staff_id` → `SET NULL`). 지급 처리 어드민도 `SET NULL`.
 - 상품 수량 초과는 긁을 때 `lucky_prizes` 행을 `FOR UPDATE` 로 잠그고 당첨 수를 세어 막습니다.
 
 ## 코드로 표현 못 하는 제약

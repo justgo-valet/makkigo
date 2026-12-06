@@ -13,6 +13,11 @@ const MAX_LUCKY_PRIZE_QUANTITY = 1_000_000;
 // 5만 원이 넘으면 제세공과금(22%) 안내가 필요한 상품
 const LUCKY_TAXABLE_VALUE_WON = 50_000;
 const luckyMerchantScopes = ["ALL", "SELECTED"] as const;
+const luckyAudiences = ["CUSTOMER", "AGENT"] as const;
+const MAX_LUCKY_DAILY_LIMIT = 100;
+// 기사 이벤트는 가짜 주차로 긁는 칸을 늘리지 못하게 하루 장수를 기본으로 막는다
+const DEFAULT_AGENT_DAILY_LIMIT = 10;
+const LUCKY_AUDIENCE_LABELS = { CUSTOMER: "고객", AGENT: "발렛 기사" } as const;
 
 // 화면 문구 기본값. {기간} · {대상 업체} 는 고객 앱이 이벤트 값으로 바꿔 보여 준다.
 const DEFAULT_LUCKY_RULES = [
@@ -27,11 +32,23 @@ const DEFAULT_LUCKY_RULES = [
   "문의: 마이페이지 › 고객센터",
 ].join("\n");
 
+const DEFAULT_AGENT_LUCKY_RULES = [
+  "기간: {기간}",
+  "마끼고 파트너 발렛 기사가 기간 중 {대상 업체}에서 주차를 완료할 때마다 그 티켓 뒷면에 긁는 칸을 드려요. 하루 {하루 장수}장까지 긁을 수 있어요.",
+  '"한 번 더" 가 나오면 같은 티켓에서 바로 한 번 더 긁어요.',
+  "상품별 수량과 당첨 확률은 경품 안내에 있어요. 상품이 모두 나가면 이벤트가 일찍 끝날 수 있어요.",
+  "당첨된 상품은 그 발렛이 출차 완료된 뒤, 운영팀이 등록된 휴대폰 번호로 7일 안에 연락드려요. 고객 동의 없이 만든 주차 · 출차 기록은 당첨에서 빠질 수 있어요.",
+  "5만 원이 넘는 상품은 제세공과금(22%)이 있어요.",
+  "긁지 않은 칸은 이벤트가 끝나면 사라져요.",
+  "Apple은 이 이벤트의 후원사가 아니며 이벤트와 관련이 없어요.",
+].join("\n");
+
 const ppmSchema = z.number().int().min(0).max(PPM_TOTAL);
 const isoDateSchema = z.string().datetime({ offset: true }).transform((value) => new Date(value));
 
 const luckyEventBodySchema = z
   .object({
+    audience: z.enum(luckyAudiences),
     title: z.string().trim().min(1).max(MAX_LUCKY_EVENT_TITLE_LENGTH),
     startsAt: isoDateSchema,
     endsAt: isoDateSchema,
@@ -39,6 +56,7 @@ const luckyEventBodySchema = z
     merchantIds: z.array(z.number().int().positive()).max(MAX_LUCKY_SELECTED_MERCHANTS),
     retryProbabilityPpm: ppmSchema,
     maxRetries: z.number().int().min(0).max(MAX_LUCKY_RETRIES),
+    dailyLimitPerPerson: z.number().int().min(1).max(MAX_LUCKY_DAILY_LIMIT).nullable(),
     rulesText: z.string().trim().min(1).max(MAX_LUCKY_RULES_LENGTH),
   })
   .strict()
@@ -78,7 +96,12 @@ const percentToPpm = (percent: number) => Math.round(percent * 10_000);
 const ppmToPercent = (ppm: number) => ppm / 10_000;
 
 export {
+  DEFAULT_AGENT_DAILY_LIMIT,
+  DEFAULT_AGENT_LUCKY_RULES,
   DEFAULT_LUCKY_RULES,
+  LUCKY_AUDIENCE_LABELS,
+  luckyAudiences,
+  MAX_LUCKY_DAILY_LIMIT,
   LUCKY_TAXABLE_VALUE_WON,
   luckyEventBodySchema,
   luckyEventPhase,
