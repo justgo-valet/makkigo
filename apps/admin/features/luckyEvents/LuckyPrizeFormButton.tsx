@@ -53,12 +53,20 @@ const uploadPrizeImage = async (file: File) => {
   return reservation.key;
 };
 
+// 저장할 곳: 이미 있는 이벤트면 API, 만드는 중인 이벤트면 화면에만 담아 두었다가 이벤트와 함께 저장
+type PrizeTarget =
+  | { eventId: number; onDraftSave?: undefined }
+  | { eventId?: undefined; onDraftSave: (body: LuckyPrizeBody, previewUrl: string | null) => void };
+
+export type { StoredPrize as LuckyPrizeView };
+
 export default function LuckyPrizeFormButton({
   eventId,
+  onDraftSave,
   phase,
   prize,
   nextOrder = 0,
-}: Readonly<{ eventId: number; phase: LuckyEventPhase; prize?: StoredPrize; nextOrder?: number }>) {
+}: Readonly<PrizeTarget & { phase: LuckyEventPhase; prize?: StoredPrize; nextOrder?: number }>) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -72,7 +80,8 @@ export default function LuckyPrizeFormButton({
   const [preparing, setPreparing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const live = phase === "LIVE";
+  // 진행 중에 새로 더하는 상품(상품 없이 시작된 이벤트의 첫 상품)은 확률을 정해야 하므로 잠그지 않는다
+  const live = phase === "LIVE" && Boolean(prize);
 
   const reset = () => {
     setName(prize?.name ?? "");
@@ -138,6 +147,8 @@ export default function LuckyPrizeFormButton({
         <form
           onSubmit={async (submit) => {
             submit.preventDefault();
+            // 이벤트 만들기 폼 안에서 열려도 바깥 폼이 함께 제출되지 않게(React 이벤트는 portal 을 넘어 올라간다)
+            submit.stopPropagation();
             const probability = Number(percent);
             if (!Number.isFinite(probability) || probability < 0 || probability > 100) {
               return setError("당첨 확률은 0~100% 사이로 입력해 주세요.");
@@ -155,6 +166,14 @@ export default function LuckyPrizeFormButton({
                 displayOrder: Number(order),
                 imageStagingKey: file ? await uploadPrizeImage(file) : null,
               };
+              if (onDraftSave) {
+                // 미리보기 주소는 목록에서 계속 쓰므로 여기서 해제하지 않고 넘긴다
+                onDraftSave(body, preview);
+                setFile(null);
+                setPreview(null);
+                setOpen(false);
+                return;
+              }
               if (prize) await apiClient.patch(`lucky-events/${eventId}/prizes/${prize.id}`, { json: body });
               else await apiClient.post(`lucky-events/${eventId}/prizes`, { json: body });
               setOpen(false);

@@ -4,7 +4,11 @@ import { deliveryLabel, formatDateTime, formatProbability, formatUntil, splitByT
 
 import type { LuckyTicket, LuckyTicketScratch } from "@/libs/luckyScratch/contracts";
 
-const ticket = (parkedAt: string, scratch: Partial<LuckyTicketScratch> | null = null): LuckyTicket => ({
+const ticket = (
+  parkedAt: string,
+  scratch: Partial<LuckyTicketScratch> | null = null,
+  parkedBeforeEvent = false,
+): LuckyTicket => ({
   sessionId: 1,
   status: "PARKED",
   plateNumber: "12가3456",
@@ -21,6 +25,7 @@ const ticket = (parkedAt: string, scratch: Partial<LuckyTicketScratch> | null = 
     closedReason: null,
     ...scratch,
   },
+  parkedBeforeEvent,
 });
 
 describe("lucky scratch formatters", () => {
@@ -46,6 +51,7 @@ describe("lucky scratch formatters", () => {
   it("marks scratchable, won and closed tickets", () => {
     const at = "2026-12-06T01:00:00.000Z";
     expect(ticketMark(ticket(at))).toBeNull();
+    expect(ticketMark(ticket(at, null, true))).toEqual({ label: "시작 전 주차", tone: "muted" });
     expect(ticketMark(ticket(at, {}))).toEqual({ label: "긁기", tone: "scratch" });
     expect(
       ticketMark(ticket(at, { status: "DONE", results: [{ attempt: 1, outcome: "WIN", prizeId: 1, symbols: [] }] })),

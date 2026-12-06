@@ -116,6 +116,18 @@ export default function MypageContent() {
             />
           </MypageRow>
         </Link>
+        <Link href="/lucky-scratch" className="block w-full">
+          <MypageRow>
+            <span className="min-w-0 flex-1">행운 스크래치</span>
+            <Image
+              src="/icons/chevron_right.svg"
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+            />
+          </MypageRow>
+        </Link>
       </MypageSection>
 
       {mypage.notificationSettings.isAvailable && (

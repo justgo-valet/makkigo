@@ -6,15 +6,15 @@ import { useState } from "react";
 
 import AppHeader from "@/components/layouts/AppHeader";
 
-import { formatDateTime, formatPlateNumber, formatUntil, splitByToday, ticketMark } from "../formatters";
+import { formatDateTime, formatPlateNumber, splitByToday, ticketMark } from "../formatters";
 import { useLuckyTickets } from "../hooks/useLuckyTickets";
 
-import LuckySheets from "./LuckySheets";
+import LuckyEventBar from "./LuckyEventBar";
 import LuckyTicketDetail from "./LuckyTicketDetail";
+import LuckyWinNotice from "./LuckyWinNotice";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { CurrentLuckyEventResponse, LuckyTicket, LuckyTicketsResponse } from "@/libs/luckyScratch/contracts";
-import type { LuckySheet } from "../hooks/useLuckyTickets";
 
 interface LuckyTicketsProps {
   staffId: number;
@@ -38,7 +38,7 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
   const baseUrl = imageBaseUrl.endsWith("/") ? imageBaseUrl : `${imageBaseUrl}/`;
   const resolveAssetUrl = (path: string) => new URL(path, baseUrl).toString();
   const { today, earlier } = splitByToday(page.tickets.items, now);
-  const sheets = <LuckySheets page={page} />;
+  const winNotice = <LuckyWinNotice page={page} />;
 
   if (page.openedTicket) {
     return (
@@ -51,9 +51,8 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
           scratchError={page.scratchError}
           onScratch={page.scratch}
           onRevealed={page.revealed}
-          onOpenSheet={page.openSheet}
         />
-        {sheets}
+        {winNotice}
       </div>
     );
   }
@@ -66,28 +65,7 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
         최근 2주 동안 내가 주차를 완료한 티켓이에요.
       </p>
 
-      {page.event ? (
-        <section className="mt-4 rounded-2xl bg-white px-5 py-5 shadow-[0_6px_18px_rgba(3,9,15,0.06)] ring-1 ring-slate-100">
-          <p className="inline-flex rounded-full bg-(--primary-color)/10 px-2 py-0.5 text-xs font-bold tracking-wider text-(--primary-color)">
-            MAKKIGO
-          </p>
-          <h2 className="mt-2 text-xl font-bold tracking-tight text-(--base-color)">행운 스크래치</h2>
-          <p className="mt-1 text-sm break-keep text-(--tertiary-color)">
-            {page.event.title} · {formatUntil(page.event.endsAt)}
-          </p>
-          <p className="mt-1 text-sm text-(--tertiary-color)">
-            같은 그림 3개가 나오면 당첨!
-            {page.event.dailyLimit !== null && (
-              <span className="ml-1 tabular-nums">
-                오늘 {page.event.todayUsed}/{page.event.dailyLimit}장
-              </span>
-            )}
-          </p>
-          <LuckyLinks onOpen={page.openSheet} className="mt-4" tone="light" />
-        </section>
-      ) : (
-        <LuckyLinks onOpen={page.openSheet} className="mt-4" tone="light" onlyWins />
-      )}
+      {page.event && <LuckyEventBar event={page.event} className="mt-4" />}
 
       {page.ticketsError && <FieldError className="mt-4">{page.ticketsError}</FieldError>}
 
@@ -99,39 +77,7 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
           <TicketList title="최근" tickets={earlier} resolveAssetUrl={resolveAssetUrl} onOpen={page.openTicket} />
         </>
       )}
-      {sheets}
-    </div>
-  );
-}
-
-function LuckyLinks({
-  onOpen,
-  className,
-  tone,
-  onlyWins,
-}: Readonly<{ onOpen: (sheet: LuckySheet) => void; className?: string; tone: "dark" | "light"; onlyWins?: boolean }>) {
-  const links = onlyWins
-    ? ([["wins", "내 당첨 내역"]] as const)
-    : ([
-        ["prizes", "경품 안내"],
-        ["rules", "유의사항"],
-        ["wins", "내 당첨 내역"],
-      ] as const);
-  return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
-      {links.map(([sheet, label]) => (
-        <button
-          key={sheet}
-          type="button"
-          className={cn(
-            "rounded-full px-3 py-1.5 text-sm font-semibold",
-            tone === "dark" ? "bg-white/15 text-white" : "border border-input bg-white text-(--base-color)",
-          )}
-          onClick={() => onOpen(sheet)}
-        >
-          {label}
-        </button>
-      ))}
+      {winNotice}
     </div>
   );
 }

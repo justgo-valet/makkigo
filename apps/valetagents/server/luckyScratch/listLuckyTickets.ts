@@ -66,6 +66,16 @@ const listLuckyTickets = async (
   const eventOf = (session: (typeof sessions)[number]) =>
     windows.find((event) => session.parkedAt && isAgentEventFor(event, session.merchantId, session.parkedAt)) ?? null;
   const matched = sessions.map((session) => ({ session, event: eventOf(session) }));
+  // 칸이 없는 티켓 중, 그 업체가 대상인 진행 중 이벤트가 주차 뒤에 시작된 경우
+  const liveEventAfter = (session: (typeof sessions)[number]) =>
+    session.parkedAt !== null &&
+    windows.some(
+      (event) =>
+        now < event.endsAt &&
+        session.parkedAt! < event.startsAt &&
+        session.merchantId !== null &&
+        (event.merchantScope === "ALL" || event.merchantIds.includes(session.merchantId)),
+    );
   const eventIds = [...new Set(matched.flatMap(({ event }) => (event ? [event.id] : [])))];
 
   const [scratches, wins, todayUsed] = await Promise.all([
@@ -103,6 +113,7 @@ const listLuckyTickets = async (
               soldOut: isSoldOut(event.prizes, wins),
             })
           : null,
+        parkedBeforeEvent: !event && liveEventAfter(session),
       },
     ];
   });

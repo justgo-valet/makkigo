@@ -51,7 +51,7 @@ type TicketMark = { label: string; tone: "scratch" | "win" | "muted" } | null;
 // 목록 칸 오른쪽 표시
 const ticketMark = (ticket: LuckyTicket): TicketMark => {
   const { scratch } = ticket;
-  if (!scratch) return null;
+  if (!scratch) return ticket.parkedBeforeEvent ? { label: "시작 전 주차", tone: "muted" } : null;
   if (scratch.results.some((result) => result.outcome === "WIN")) return { label: "당첨", tone: "win" };
   switch (scratch.status) {
     case "READY":

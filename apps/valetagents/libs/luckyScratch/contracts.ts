@@ -79,6 +79,8 @@ interface LuckyTicket {
   design: TicketDesign;
   // 기사 이벤트 대상이 아니면 null
   scratch: LuckyTicketScratch | null;
+  // 대상 업체의 진행 중 기사 이벤트가 이 티켓 주차 뒤에 시작돼 칸이 없을 때 true(안내 문구용)
+  parkedBeforeEvent: boolean;
 }
 
 interface LuckyTicketEvent {

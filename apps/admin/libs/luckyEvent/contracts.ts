@@ -5,7 +5,8 @@ const PPM_TOTAL = 1_000_000;
 const MAX_LUCKY_EVENT_TITLE_LENGTH = 60;
 const MAX_LUCKY_RULES_LENGTH = 4000;
 const MAX_LUCKY_PRIZE_NAME_LENGTH = 40;
-const MAX_LUCKY_RETRIES = 10;
+// 한 번 더는 티켓당 최대 3번(어드민에서 고르지 않음). 마지막 시도에서 한 번 더가 뽑히면 꽝
+const LUCKY_MAX_RETRIES = 3;
 const MAX_LUCKY_SELECTED_MERCHANTS = 200;
 const MAX_LUCKY_PRIZES = 10;
 const MAX_LUCKY_PRIZE_VALUE_WON = 100_000_000;
@@ -55,7 +56,6 @@ const luckyEventBodySchema = z
     merchantScope: z.enum(luckyMerchantScopes),
     merchantIds: z.array(z.number().int().positive()).max(MAX_LUCKY_SELECTED_MERCHANTS),
     retryProbabilityPpm: ppmSchema,
-    maxRetries: z.number().int().min(0).max(MAX_LUCKY_RETRIES),
     dailyLimitPerPerson: z.number().int().min(1).max(MAX_LUCKY_DAILY_LIMIT).nullable(),
     rulesText: z.string().trim().min(1).max(MAX_LUCKY_RULES_LENGTH),
   })
@@ -83,6 +83,17 @@ const luckyPrizeBodySchema = z
     message: "하루 수량은 총 수량보다 클 수 없어요.",
   });
 
+// 이벤트는 상품과 함께 만든다(상품 없이 시작되면 모두 꽝). 상품마다 새로 올린 사진이 있어야 한다
+const luckyEventCreateBodySchema = z
+  .object({
+    event: luckyEventBodySchema,
+    prizes: z
+      .array(luckyPrizeBodySchema)
+      .min(1, "상품을 하나 이상 더해 주세요.")
+      .max(MAX_LUCKY_PRIZES, `상품은 이벤트마다 ${MAX_LUCKY_PRIZES}개까지예요.`),
+  })
+  .strict();
+
 const luckyDeliveryStatuses = ["PENDING", "SENT", "UNREACHABLE", "CANCELLED"] as const;
 const MAX_LUCKY_DELIVERY_MEMO_LENGTH = 500;
 const LUCKY_DELIVERY_LABELS = { PENDING: "연락 대기", SENT: "보냄", UNREACHABLE: "연락 안 됨", CANCELLED: "취소" } as const;
@@ -105,6 +116,15 @@ const luckyEventPhase = (event: { startsAt: Date; endsAt: Date }, now: Date): Lu
 const percentToPpm = (percent: number) => Math.round(percent * 10_000);
 const ppmToPercent = (ppm: number) => ppm / 10_000;
 
+// 티켓 한 장에서 상품이 나올 확률(ppm). 한 번 더가 나오면 같은 확률로 다시 뽑으므로
+// 상품 확률 × (1 + r + r² + … + r^최대 횟수). 시도마다 독립.
+const ticketWinPpm = (prizePpm: number, retryPpm: number, maxRetries = LUCKY_MAX_RETRIES) => {
+  const retry = retryPpm / PPM_TOTAL;
+  let attempts = 0;
+  for (let k = 0; k <= maxRetries; k += 1) attempts += retry ** k;
+  return Math.round(prizePpm * attempts);
+};
+
 export {
   LUCKY_DELIVERY_LABELS,
   luckyDeliveryBodySchema,
@@ -116,22 +136,25 @@ export {
   LUCKY_AUDIENCE_LABELS,
   luckyAudiences,
   MAX_LUCKY_DAILY_LIMIT,
+  LUCKY_MAX_RETRIES,
   LUCKY_TAXABLE_VALUE_WON,
   luckyEventBodySchema,
+  luckyEventCreateBodySchema,
   luckyEventPhase,
   luckyMerchantScopes,
   luckyPrizeBodySchema,
   MAX_LUCKY_EVENT_TITLE_LENGTH,
   MAX_LUCKY_PRIZE_NAME_LENGTH,
   MAX_LUCKY_PRIZES,
-  MAX_LUCKY_RETRIES,
   MAX_LUCKY_RULES_LENGTH,
   percentToPpm,
   PPM_TOTAL,
   ppmToPercent,
+  ticketWinPpm,
 };
 export type LuckyEventBody = z.input<typeof luckyEventBodySchema>;
 export type LuckyEventInput = z.output<typeof luckyEventBodySchema>;
+export type LuckyEventCreateBody = z.input<typeof luckyEventCreateBodySchema>;
 export type LuckyPrizeBody = z.input<typeof luckyPrizeBodySchema>;
 export type LuckyPrizeInput = z.output<typeof luckyPrizeBodySchema>;
 export type LuckyDeliveryBody = z.input<typeof luckyDeliveryBodySchema>;
