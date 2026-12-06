@@ -19,15 +19,10 @@ const sessionIds: number[] = [];
 
 const requireTestDatabaseUrl = () => {
   const value = process.env.TEST_DATABASE_URL;
-  if (!value)
-    throw new Error(
-      "TEST_DATABASE_URL is required for guest valet integration tests",
-    );
+  if (!value) throw new Error("TEST_DATABASE_URL is required for guest valet integration tests");
   const databaseName = new URL(value).pathname.replace(/^\//, "");
   if (!TEST_DATABASE_NAME_PATTERN.test(databaseName)) {
-    throw new Error(
-      `Refusing to mutate database without a test name: ${databaseName}`,
-    );
+    throw new Error(`Refusing to mutate database without a test name: ${databaseName}`);
   }
   return value;
 };
@@ -41,10 +36,7 @@ const design = (backgroundColor: string) => ({
 
 const plate = (prefix: string) => `${prefix}${suffix.slice(-4)}`;
 
-const park = async (
-  plateNumber: string,
-  data: { boothId: number; merchantId: number },
-) => {
+const park = async (plateNumber: string, data: { boothId: number; merchantId: number }) => {
   const session = await prisma.valetSession.create({
     data: {
       plateNumber,
@@ -74,11 +66,7 @@ beforeAll(async () => {
     ).id;
   staffId = await createStaff("staff");
   otherStaffId = await createStaff("other");
-  const createMerchant = async (
-    label: string,
-    agentId: number,
-    backgroundColor: string,
-  ) =>
+  const createMerchant = async (label: string, agentId: number, backgroundColor: string) =>
     prisma.merchant.create({
       data: {
         name: `guest-${label}-${suffix}`,
@@ -97,11 +85,7 @@ beforeAll(async () => {
             },
           },
         },
-        tickets: {
-          create: {
-            versions: { create: [{ design: design(backgroundColor) }] },
-          },
-        },
+        tickets: { create: { versions: { create: [{ design: design(backgroundColor) }] } } },
       },
       select: { id: true, booth: { select: { id: true } } },
     });
@@ -116,144 +100,98 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!prisma) return;
   await prisma.valetSession.deleteMany({ where: { id: { in: sessionIds } } });
-  await prisma.merchant.deleteMany({
-    where: { id: { in: [merchantId, otherMerchantId] } },
-  });
-  await prisma.staff.deleteMany({
-    where: { id: { in: [staffId, otherStaffId] } },
-  });
+  await prisma.merchant.deleteMany({ where: { id: { in: [merchantId, otherMerchantId] } } });
+  await prisma.staff.deleteMany({ where: { id: { in: [staffId, otherStaffId] } } });
   await prisma.$disconnect();
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
-  "guest valet integration",
-  () => {
-    it("tells a guest about a customer lucky scratch running at the merchant", async () => {
-      const admin = await prisma.admin.create({
+describe.skipIf(!process.env.TEST_DATABASE_URL)("guest valet integration", () => {
+  it("tells a guest about a customer lucky scratch running at the merchant", async () => {
+    const admin = await prisma.admin.create({
+      data: { loginId: `guest-lucky-${suffix}`, passwordHash: "x", name: "테스트" },
+    });
+    const endsAt = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
+    const event = (audience: "CUSTOMER" | "AGENT") =>
+      prisma.luckyEvent.create({
         data: {
-          loginId: `guest-lucky-${suffix}`,
-          passwordHash: "x",
-          name: "테스트",
+          audience,
+          title: "비회원 안내 테스트",
+          startsAt: new Date(NOW.getTime() - 60 * 60 * 1000),
+          endsAt,
+          merchantScope: "SELECTED",
+          merchants: { create: [{ merchantId }] },
+          rulesText: "x",
+          createdByAdminId: admin.id,
         },
       });
-      const endsAt = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
-      const event = (audience: "CUSTOMER" | "AGENT") =>
-        prisma.luckyEvent.create({
-          data: {
-            audience,
-            title: "비회원 안내 테스트",
-            startsAt: new Date(NOW.getTime() - 60 * 60 * 1000),
-            endsAt,
-            merchantScope: "SELECTED",
-            merchants: { create: [{ merchantId }] },
-            rulesText: "x",
-            createdByAdminId: admin.id,
-          },
-        });
-      try {
-        const agent = await event("AGENT");
-        await expect(
-          guest.getGuestLuckyEvent(merchantId, NOW),
-        ).resolves.toBeNull();
-        const customer = await event("CUSTOMER");
-        await expect(
-          guest.getGuestLuckyEvent(merchantId, NOW),
-        ).resolves.toEqual({ endsAt });
-        await expect(
-          guest.getGuestLuckyEvent(otherMerchantId, NOW),
-        ).resolves.toBeNull();
-        await expect(
-          guest.getGuestLuckyEvent(merchantId, endsAt),
-        ).resolves.toBeNull();
-        await prisma.luckyEvent.deleteMany({
-          where: { id: { in: [agent.id, customer.id] } },
-        });
-      } finally {
-        await prisma.luckyEvent.deleteMany({
-          where: { createdByAdminId: admin.id },
-        });
-        await prisma.admin.delete({ where: { id: admin.id } });
-      }
+    try {
+      await event("AGENT");
+      await expect(guest.getGuestLuckyEvent(merchantId, NOW)).resolves.toBeNull();
+      await event("CUSTOMER");
+      await expect(guest.getGuestLuckyEvent(merchantId, NOW)).resolves.toEqual({ endsAt });
+      await expect(guest.getGuestLuckyEvent(otherMerchantId, NOW)).resolves.toBeNull();
+      await expect(guest.getGuestLuckyEvent(merchantId, endsAt)).resolves.toBeNull();
+    } finally {
+      await prisma.luckyEvent.deleteMany({ where: { createdByAdminId: admin.id } });
+      await prisma.admin.delete({ where: { id: admin.id } });
+    }
+  });
+
+  it("shows a merchant only while it has an active agent, with its newest ticket", async () => {
+    await expect(guest.getGuestMerchant(merchantId)).resolves.toMatchObject({
+      merchant: { id: merchantId },
+      ticket: design("#111111"),
     });
-
-    it("shows a merchant only while it has an active agent, with its newest ticket", async () => {
-      await expect(guest.getGuestMerchant(merchantId)).resolves.toMatchObject({
-        merchant: { id: merchantId },
-        ticket: design("#111111"),
-      });
-      await prisma.boothAgent.updateMany({
-        where: { boothId: otherBoothId },
-        data: { blockedAt: NOW },
-      });
-      await expect(guest.getGuestMerchant(otherMerchantId)).resolves.toBeNull();
-      await prisma.boothAgent.updateMany({
-        where: { boothId: otherBoothId },
-        data: { blockedAt: null },
-      });
+    await prisma.boothAgent.updateMany({
+      where: { boothId: otherBoothId },
+      data: { blockedAt: NOW },
     });
-
-    it("finds a car only in the merchant's sessions", async () => {
-      await park(plate("11가"), { boothId, merchantId });
-      await park(plate("22가"), {
-        boothId: otherBoothId,
-        merchantId: otherMerchantId,
-      });
-
-      await expect(
-        guest.getGuestSession(merchantId, plate("11가"), NOW),
-      ).resolves.toMatchObject({
-        session: { plateNumber: plate("11가"), status: "PARKED" },
-        ticket: design("#111111"),
-      });
-      await expect(
-        guest.getGuestSession(merchantId, plate("22가"), NOW),
-      ).resolves.toBeNull();
-      await expect(
-        guest.getGuestSession(merchantId, plate("99가"), NOW),
-      ).resolves.toBeNull();
+    await expect(guest.getGuestMerchant(otherMerchantId)).resolves.toBeNull();
+    await prisma.boothAgent.updateMany({
+      where: { boothId: otherBoothId },
+      data: { blockedAt: null },
     });
+  });
 
-    it("requests pickup once and records consent", async () => {
-      const valetSessionId = await park(plate("44가"), { boothId, merchantId });
-      const request = () =>
-        guest.requestGuestPickup(
-          merchantId,
-          {
-            plateNumber: plate("44가"),
-            agreed: true,
-            documentVersion: "2026-10-31",
-          },
-          NOW,
-        );
+  it("finds a car only in the merchant's sessions", async () => {
+    await park(plate("11가"), { boothId, merchantId });
+    await park(plate("22가"), { boothId: otherBoothId, merchantId: otherMerchantId });
 
-      await expect(request()).resolves.toMatchObject({
-        ok: true,
-        valetSessionId,
-      });
-      await expect(request()).resolves.toEqual({
-        ok: false,
-        reason: "ALREADY_REQUESTED",
-      });
-
-      const session = await prisma.valetSession.findUniqueOrThrow({
-        where: { id: valetSessionId },
-        select: {
-          status: true,
-          baseFee: true,
-          guestConsents: {
-            select: { type: true, documentVersion: true },
-            orderBy: { type: "asc" },
-          },
-        },
-      });
-      expect(session).toEqual({
-        status: "PICKUP_REQUESTED",
-        baseFee: 14_000,
-        guestConsents: [
-          { type: "TERMS_OF_SERVICE", documentVersion: "2026-10-31" },
-          { type: "PRIVACY_THIRD_PARTY", documentVersion: "2026-10-31" },
-        ],
-      });
+    await expect(guest.getGuestSession(merchantId, plate("11가"), NOW)).resolves.toMatchObject({
+      session: { plateNumber: plate("11가"), status: "PARKED" },
+      ticket: design("#111111"),
     });
-  },
-);
+    await expect(guest.getGuestSession(merchantId, plate("22가"), NOW)).resolves.toBeNull();
+    await expect(guest.getGuestSession(merchantId, plate("99가"), NOW)).resolves.toBeNull();
+  });
+
+  it("requests pickup once and records consent", async () => {
+    const valetSessionId = await park(plate("44가"), { boothId, merchantId });
+    const request = () =>
+      guest.requestGuestPickup(
+        merchantId,
+        { plateNumber: plate("44가"), agreed: true, documentVersion: "2026-10-31" },
+        NOW,
+      );
+
+    await expect(request()).resolves.toMatchObject({ ok: true, valetSessionId });
+    await expect(request()).resolves.toEqual({ ok: false, reason: "ALREADY_REQUESTED" });
+
+    const session = await prisma.valetSession.findUniqueOrThrow({
+      where: { id: valetSessionId },
+      select: {
+        status: true,
+        baseFee: true,
+        guestConsents: { select: { type: true, documentVersion: true }, orderBy: { type: "asc" } },
+      },
+    });
+    expect(session).toEqual({
+      status: "PICKUP_REQUESTED",
+      baseFee: 14_000,
+      guestConsents: [
+        { type: "TERMS_OF_SERVICE", documentVersion: "2026-10-31" },
+        { type: "PRIVACY_THIRD_PARTY", documentVersion: "2026-10-31" },
+      ],
+    });
+  });
+});

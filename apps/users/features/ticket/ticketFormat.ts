@@ -22,7 +22,7 @@ const formatIssuedDate = (issuedAt: string | null) => {
 const describeTicketIssue = (ticket: UserTicket) =>
   [
     formatIssuedDate(ticket.issuedAt),
-    ticket.ticketNumber === null ? null : `티켓 ${formatTicketNumber(ticket.ticketNumber)}`,
+    ticket.ticketNumber === null ? null : `No. ${formatTicketNumber(ticket.ticketNumber)}`,
   ]
     .filter(Boolean)
     .join(" · ");

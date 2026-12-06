@@ -13,10 +13,7 @@ const getGuestSession = async (
 ): Promise<GuestSessionResponse> =>
   guestSessionResponseSchema.parse(
     await apiClient
-      .post(`guest/merchants/${merchantId}/session`, {
-        json: { plateNumber },
-        signal,
-      })
+      .post(`guest/merchants/${merchantId}/session`, { json: { plateNumber }, signal })
       .json(),
   );
 
@@ -27,11 +24,7 @@ const requestGuestPickup = async (
   guestSessionResponseSchema.parse(
     await apiClient
       .post(`guest/merchants/${merchantId}/pickup-request`, {
-        json: {
-          plateNumber,
-          agreed: true,
-          documentVersion: CONSENT_DOCUMENT_VERSION,
-        },
+        json: { plateNumber, agreed: true, documentVersion: CONSENT_DOCUMENT_VERSION },
       })
       .json(),
   );

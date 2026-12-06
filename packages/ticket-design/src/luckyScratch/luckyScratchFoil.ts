@@ -1,10 +1,8 @@
 // 은박 canvas 와 긁기 연출(시안의 paintFoil · cleared · dust · confetti 를 옮김)
 
 // 앱 본문 글꼴을 그대로 쓴다(next/font 가 바꾼 글꼴 이름까지). 못 읽으면 기본 글꼴 묶음
-const FALLBACK_FONT =
-  '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
-const foilFont = (canvas: HTMLCanvasElement) =>
-  getComputedStyle(canvas).fontFamily || FALLBACK_FONT;
+const FALLBACK_FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+const foilFont = (canvas: HTMLCanvasElement) => getComputedStyle(canvas).fontFamily || FALLBACK_FONT;
 const SILVER_STOPS = ["#f1f4f8", "#d9dfe7", "#c6cdd7", "#e9edf2"] as const;
 const SCRAPE_WIDTH = 22;
 
@@ -47,7 +45,7 @@ export const paintFoil = (canvas: HTMLCanvasElement) => {
   ctx.font = `700 ${Math.round(Math.min(height * 0.42, width * 0.6))}px ${font}`;
   ctx.fillText("?", width / 2, height / 2 - 4);
   if (height >= 56) {
-    ctx.font = `600 11px ${font}`;
+    ctx.font = `500 11px ${font}`;
     ctx.fillStyle = "#64748b";
     ctx.fillText("긁어 보세요", width / 2, height - 13);
   }
@@ -57,25 +55,14 @@ export const paintFoil = (canvas: HTMLCanvasElement) => {
 export type FoilPoint = { x: number; y: number };
 
 // 화면 좌표 → canvas 레이아웃 좌표(transform 으로 줄어든 상태도 맞게)
-export const foilPoint = (
-  canvas: HTMLCanvasElement,
-  clientX: number,
-  clientY: number,
-): FoilPoint => {
+export const foilPoint = (canvas: HTMLCanvasElement, clientX: number, clientY: number): FoilPoint => {
   const rect = canvas.getBoundingClientRect();
   const scaleX = rect.width ? canvas.offsetWidth / rect.width : 1;
   const scaleY = rect.height ? canvas.offsetHeight / rect.height : 1;
-  return {
-    x: (clientX - rect.left) * scaleX,
-    y: (clientY - rect.top) * scaleY,
-  };
+  return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
 };
 
-export const scrapeFoil = (
-  canvas: HTMLCanvasElement,
-  from: FoilPoint,
-  to: FoilPoint,
-) => {
+export const scrapeFoil = (canvas: HTMLCanvasElement, from: FoilPoint, to: FoilPoint) => {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.globalCompositeOperation = "destination-out";
@@ -110,15 +97,9 @@ export const buzz = (pattern: number | number[]) => {
   }
 };
 
-const pick = <T>(items: readonly T[]) =>
-  items[Math.floor(Math.random() * items.length)]!;
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
 
-const particle = (
-  className: string,
-  background: string,
-  left: number,
-  top: number,
-) => {
+const particle = (className: string, background: string, left: number, top: number) => {
   const node = document.createElement("span");
   node.className = className;
   node.style.background = background;
@@ -131,12 +112,7 @@ const particle = (
 // 긁을 때 떨어지는 금가루
 export const spawnDust = (clientX: number, clientY: number) => {
   for (let k = 0; k < 2; k += 1) {
-    const dust = particle(
-      "lsc-dust",
-      pick(["#C6CDD7", "#D9DFE7", "#AEB7C3", "#E9EDF2"]),
-      clientX,
-      clientY,
-    );
+    const dust = particle("lsc-dust", pick(["#C6CDD7", "#D9DFE7", "#AEB7C3", "#E9EDF2"]), clientX, clientY);
     dust.animate?.(
       [
         { transform: "translate(-50%, -50%)", opacity: 1 },
@@ -145,11 +121,7 @@ export const spawnDust = (clientX: number, clientY: number) => {
           opacity: 0,
         },
       ],
-      {
-        duration: 600 + Math.random() * 300,
-        easing: "cubic-bezier(.3,.6,.5,1)",
-        fill: "forwards",
-      },
+      { duration: 600 + Math.random() * 300, easing: "cubic-bezier(.3,.6,.5,1)", fill: "forwards" },
     );
     setTimeout(() => dust.remove(), 1000);
   }
@@ -161,12 +133,7 @@ export const spawnConfetti = (origin: DOMRect) => {
   const left = origin.left + origin.width / 2;
   const top = origin.top + origin.height / 2;
   for (let i = 0; i < 56; i += 1) {
-    const piece = particle(
-      i % 4 === 0 ? "lsc-confetti lsc-star" : "lsc-confetti",
-      pick(colors),
-      left,
-      top,
-    );
+    const piece = particle(i % 4 === 0 ? "lsc-confetti lsc-star" : "lsc-confetti", pick(colors), left, top);
     const angle = Math.random() * Math.PI * 2;
     const distance = 90 + Math.random() * 170;
     const dx = Math.cos(angle) * distance;
