@@ -8,12 +8,17 @@ INSTANCE_ID="${EC2_INSTANCE_ID:?EC2_INSTANCE_ID 가 필요합니다 (예: i-0b8a
 DEPLOY_ROLE="${DEPLOY_ROLE:-makkigo-github-deploy}"
 EC2_ROLE="${EC2_ROLE:-makkigo-prod-ec2}"
 IMAGE_BUCKET="${IMAGE_BUCKET:-makkigo-prod-image-apne2}"
+APP_LOG_GROUP="${APP_LOG_GROUP:-/makkigo/prod/app}"
+# 앱 오류 로그에 전화번호 · 차량 번호가 섞일 수 있어 짧게 둔다. 무료 구간(보관 5GB) 안에 두는 데도 도움이 됨
+APP_LOG_RETENTION_DAYS="${APP_LOG_RETENTION_DAYS:-14}"
+LOG_READER_USER="${LOG_READER_USER:-makkigo-log-reader}"
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 OIDC_HOST="token.actions.githubusercontent.com"
 OIDC_ARN="arn:aws:iam::${ACCOUNT_ID}:oidc-provider/${OIDC_HOST}"
 INSTANCE_ARN="arn:aws:ec2:${REGION}:${ACCOUNT_ID}:instance/${INSTANCE_ID}"
 PARAM_ARN="arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/makkigo/prod/*"
+APP_LOG_GROUP_ARN="arn:aws:logs:${REGION}:${ACCOUNT_ID}:log-group:${APP_LOG_GROUP}"
 
 echo "계정 ${ACCOUNT_ID}, 리전 ${REGION}, 저장소 ${REPO}, 인스턴스 ${INSTANCE_ID}"
 
@@ -139,6 +144,57 @@ fi
 aws iam attach-role-policy --role-name "$EC2_ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 aws iam put-role-policy --role-name "$EC2_ROLE" --policy-name makkigo-prod-params --policy-document file:///tmp/ec2-params-policy.json
 aws iam put-role-policy --role-name "$EC2_ROLE" --policy-name makkigo-prod-merchant-images --policy-document file:///tmp/ec2-merchant-images-policy.json
+
+echo "== 4. 앱 로그 그룹 ${APP_LOG_GROUP} (보관 ${APP_LOG_RETENTION_DAYS}일) + EC2 역할 쓰기 권한"
+# 로그 그룹은 여기서만 만든다. EC2 역할에는 스트림 만들기 · 쓰기만 주고 그룹 만들기 · 지우기 · 보관 기간 바꾸기는 주지 않는다
+# (서버가 털려도 이미 보낸 로그를 지우거나 다른 로그 그룹을 만들 수 없게).
+if aws logs describe-log-groups --region "$REGION" --log-group-name-prefix "$APP_LOG_GROUP" \
+  --query "logGroups[?logGroupName=='${APP_LOG_GROUP}'] | length(@)" --output text | grep -qx 1; then
+  echo "이미 있음"
+else
+  aws logs create-log-group --region "$REGION" --log-group-name "$APP_LOG_GROUP"
+  echo "만듦"
+fi
+aws logs put-retention-policy --region "$REGION" --log-group-name "$APP_LOG_GROUP" \
+  --retention-in-days "$APP_LOG_RETENTION_DAYS"
+cat >/tmp/ec2-app-logs-policy.json <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+    "Resource": "${APP_LOG_GROUP_ARN}:log-stream:*"
+  }]
+}
+JSON
+aws iam put-role-policy --role-name "$EC2_ROLE" --policy-name makkigo-prod-app-logs --policy-document file:///tmp/ec2-app-logs-policy.json
+
+echo "== 5. 로그 읽기 전용 사용자 ${LOG_READER_USER} (액세스 키는 만들지 않음)"
+# 이 앱 로그 그룹 읽기만 허용한다. 쓰기 · 지우기 · 다른 로그 그룹 · Logs Insights(훑은 양만큼 과금)는 없음.
+# HTTPS 가 아닌 요청과 서울 리전 밖 요청은 거부한다. 콘솔 로그인 비밀번호도 만들지 않는다.
+cat >/tmp/log-reader-policy.json <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["logs:FilterLogEvents", "logs:GetLogEvents", "logs:DescribeLogStreams"],
+    "Resource": ["${APP_LOG_GROUP_ARN}", "${APP_LOG_GROUP_ARN}:*"],
+    "Condition": {
+      "Bool": { "aws:SecureTransport": "true" },
+      "StringEquals": { "aws:RequestedRegion": "${REGION}" }
+    }
+  }]
+}
+JSON
+if aws iam get-user --user-name "$LOG_READER_USER" >/dev/null 2>&1; then
+  echo "이미 있음 — 정책만 갱신"
+else
+  aws iam create-user --user-name "$LOG_READER_USER" >/dev/null
+  echo "만듦"
+fi
+aws iam put-user-policy --user-name "$LOG_READER_USER" --policy-name read-app-logs --policy-document file:///tmp/log-reader-policy.json
+echo "액세스 키는 콘솔(IAM > 사용자 > ${LOG_READER_USER} > 보안 자격 증명)에서 만들고, 화면에서 바로 Claude 환경 설정에 넣는다."
+echo "키를 파일 · 채팅 · 저장소에 남기지 않는다. 90일마다 새로 만들고 옛 키는 지운다 → docs/operations/runbook.md#운영-로그-보기"
 
 echo
 echo "완료. GitHub Secrets 에 넣을 값:"
