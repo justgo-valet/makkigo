@@ -14,11 +14,11 @@ export default function LuckyEventBar({ event, className }: Readonly<{ event: Cu
       className={cn("flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm ring-1 ring-slate-100", className)}
     >
       <span aria-hidden="true">🎁</span>
-      <span className="min-w-0 flex-1 truncate text-(--base-color)">
-        행운 스크래치 진행 중
-        <span className="text-(--tertiary-color) tabular-nums">
-          {" "}
-          · {formatUntil(event.endsAt)}
+      {/* 좁은 화면에서도 기간 · 오늘 장수가 잘리지 않게 두 줄로 */}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-(--base-color)">행운 스크래치 진행 중</span>
+        <span className="text-xs text-(--tertiary-color) tabular-nums">
+          {formatUntil(event.endsAt)}
           {event.dailyLimit !== null && ` · 오늘 ${event.todayUsed}/${event.dailyLimit}장`}
         </span>
       </span>
