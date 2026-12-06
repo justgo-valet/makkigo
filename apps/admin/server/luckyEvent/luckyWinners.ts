@@ -13,8 +13,13 @@ import type { LuckyDeliveryStatus } from "database";
 
 const WINNERS_PAGE_SIZE = 50;
 
-const listLuckyWinners = async (eventId: number, options: { status?: LuckyDeliveryStatus; page: number }) => {
-  const where = { eventId, outcome: "WIN" as const, ...(options.status ? { deliveryStatus: options.status } : {}) };
+// eventId 를 빼면 모든 이벤트(지운 이벤트 제외)의 당첨자
+const listLuckyWinners = async (eventId: number | null, options: { status?: LuckyDeliveryStatus; page: number }) => {
+  const where = {
+    ...(eventId === null ? { event: { deletedAt: null } } : { eventId }),
+    outcome: "WIN" as const,
+    ...(options.status ? { deliveryStatus: options.status } : {}),
+  };
   const [total, rows] = await Promise.all([
     prisma.luckyScratch.count({ where }),
     prisma.luckyScratch.findMany({
@@ -30,6 +35,7 @@ const listLuckyWinners = async (eventId: number, options: { status?: LuckyDelive
         deliveryHandledAt: true,
         deliveryMemo: true,
         deliveryHandledByAdmin: { select: { name: true } },
+        event: { select: { id: true, title: true, audience: true } },
         prize: { select: { id: true, name: true, valueWon: true, imageKey: true } },
         user: { select: { id: true, phone: true } },
         staff: { select: { id: true, name: true, phone: true } },

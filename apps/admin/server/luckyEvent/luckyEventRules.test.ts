@@ -6,6 +6,7 @@ import { checkDeliveryUpdate, checkEventCreate, checkEventDelete, checkEventUpda
 
 const day = (offset: number) => new Date(Date.UTC(2026, 11, 10 + offset));
 const NOW = day(0);
+const ONE_PRIZE = [{ probabilityPpm: 50_000 }];
 const eventInput = (overrides: Partial<Record<string, unknown>> = {}) =>
   luckyEventBodySchema.parse({
     audience: "CUSTOMER",
@@ -67,12 +68,18 @@ describe("이벤트 입력", () => {
 
 describe("이벤트 만들기 · 고치기", () => {
   it("끝 시각이 지났으면 만들 수 없음", () => {
-    expect(checkEventCreate(eventInput({ startsAt: day(-5).toISOString(), endsAt: day(-1).toISOString() }), NOW)).toBe("EVENT_PAST_END");
+    expect(checkEventCreate(eventInput({ startsAt: day(-5).toISOString(), endsAt: day(-1).toISOString() }), ONE_PRIZE, NOW)).toBe("EVENT_PAST_END");
   });
   it("시작 시각이 지금이거나 지났으면 만들 수 없음(상품을 넣기 전에 시작되지 않게)", () => {
-    expect(checkEventCreate(eventInput({ startsAt: NOW.toISOString() }), NOW)).toBe("EVENT_PAST_START");
-    expect(checkEventCreate(eventInput({ startsAt: day(-1).toISOString() }), NOW)).toBe("EVENT_PAST_START");
-    expect(checkEventCreate(eventInput(), NOW)).toBeNull();
+    expect(checkEventCreate(eventInput({ startsAt: NOW.toISOString() }), ONE_PRIZE, NOW)).toBe("EVENT_PAST_START");
+    expect(checkEventCreate(eventInput({ startsAt: day(-1).toISOString() }), ONE_PRIZE, NOW)).toBe("EVENT_PAST_START");
+    expect(checkEventCreate(eventInput(), ONE_PRIZE, NOW)).toBeNull();
+  });
+  it("상품 없이는 만들 수 없고, 상품 확률 합 + 한 번 더 확률은 100% 이하 · 상품은 10개까지", () => {
+    expect(checkEventCreate(eventInput(), [], NOW)).toBe("PRIZES_REQUIRED");
+    expect(checkEventCreate(eventInput(), [{ probabilityPpm: 900_000 }], NOW)).toBeNull();
+    expect(checkEventCreate(eventInput(), [{ probabilityPpm: 900_001 }], NOW)).toBe("PROBABILITY_OVER");
+    expect(checkEventCreate(eventInput(), Array.from({ length: 11 }, () => ({ probabilityPpm: 0 })), NOW)).toBe("TOO_MANY_PRIZES");
   });
   it("시작 전 이벤트의 시작 시각을 지난 시각으로 당길 수 없음", () => {
     expect(checkEventUpdate(stored({ startsAt: day(2) }), eventInput({ startsAt: day(-1).toISOString() }), 0, NOW)).toBe("EVENT_PAST_START");
@@ -142,9 +149,10 @@ describe("상품", () => {
     expect(checkPrizeUpdate(upcoming, [], storedPrize, prizeInput({ totalQuantity: 9 }), NOW)).toBe("QUANTITY_BELOW_WON");
   });
   it("당첨이 나온 상품 · 진행 중 이벤트의 상품은 지울 수 없음", () => {
-    expect(checkPrizeDelete(upcoming, 0, NOW)).toBeNull();
-    expect(checkPrizeDelete(upcoming, 1, NOW)).toBe("PRIZES_LOCKED");
-    expect(checkPrizeDelete(live, 0, NOW)).toBe("PRIZES_LOCKED");
+    expect(checkPrizeDelete(upcoming, 0, 1, NOW)).toBeNull();
+    expect(checkPrizeDelete(upcoming, 1, 1, NOW)).toBe("PRIZES_LOCKED");
+    expect(checkPrizeDelete(live, 0, 1, NOW)).toBe("PRIZES_LOCKED");
+    expect(checkPrizeDelete(upcoming, 0, 0, NOW)).toBe("LAST_PRIZE");
   });
 });
 

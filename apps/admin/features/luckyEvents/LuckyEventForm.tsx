@@ -2,7 +2,7 @@
 
 import { getErrorMessage } from "@makkigo/api-client";
 import { Button, Field, FieldDescription, FieldError, FieldGroup, FieldLabel, Input } from "@makkigo/ui";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -14,17 +14,28 @@ import {
   DEFAULT_LUCKY_RULES,
   LUCKY_AUDIENCE_LABELS,
   LUCKY_MAX_RETRIES,
+  LUCKY_TAXABLE_VALUE_WON,
+  MAX_LUCKY_PRIZES,
   MAX_LUCKY_DAILY_LIMIT,
   MAX_LUCKY_EVENT_TITLE_LENGTH,
   MAX_LUCKY_RULES_LENGTH,
   percentToPpm,
+  PPM_TOTAL,
   ppmToPercent,
+  ticketWinPpm,
 } from "@/libs/luckyEvent/contracts";
 
-import { fromKstInput, toKstInput } from "./luckyFormat";
+import { formatPercent, fromKstInput, toKstInput } from "./luckyFormat";
+import LuckyPrizeFormButton from "./LuckyPrizeFormButton";
 
-import type { LuckyEventBody, LuckyEventPhase } from "@/libs/luckyEvent/contracts";
+import type { LuckyEventBody, LuckyEventCreateBody, LuckyEventPhase, LuckyPrizeBody } from "@/libs/luckyEvent/contracts";
+import type { LuckyPrizeView } from "./LuckyPrizeFormButton";
 import type { MerchantOption } from "@/libs/merchant/contracts";
+
+// 만드는 중인 이벤트의 상품(사진은 staging 에 올려 둔 상태). id 는 화면 안에서만 쓰는 번호
+type DraftPrize = { body: LuckyPrizeBody & { imageStagingKey: string }; view: LuckyPrizeView };
+
+const formatWon = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 
 type StoredEvent = {
   id: number;
@@ -56,6 +67,37 @@ export default function LuckyEventForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [drafts, setDrafts] = useState<DraftPrize[]>([]);
+  const creating = !event;
+  const draftPpm = drafts.reduce((sum, draft) => sum + draft.body.probabilityPpm, 0);
+  const retryPpm = Number.isFinite(Number(retryPercent)) ? percentToPpm(Number(retryPercent)) : 0;
+  const saveDraft = (index: number | null) => (body: LuckyPrizeBody, previewUrl: string | null) => {
+    const previous = index === null ? null : drafts[index];
+    const imageStagingKey = body.imageStagingKey ?? previous?.body.imageStagingKey;
+    const imageUrl = previewUrl ?? previous?.view.imageUrl;
+    if (!imageStagingKey || !imageUrl) return;
+    if (previous && previewUrl && previous.view.imageUrl !== previewUrl) URL.revokeObjectURL(previous.view.imageUrl);
+    const draft: DraftPrize = {
+      body: { ...body, imageStagingKey },
+      view: {
+        id: previous?.view.id ?? Date.now(),
+        name: body.name,
+        imageUrl,
+        valueWon: body.valueWon,
+        totalQuantity: body.totalQuantity,
+        dailyQuantity: body.dailyQuantity,
+        probabilityPpm: body.probabilityPpm,
+        displayOrder: body.displayOrder,
+      },
+    };
+    const next = index === null ? [...drafts, draft] : drafts.map((item, at) => (at === index ? draft : item));
+    setDrafts(next.toSorted((left, right) => left.body.displayOrder - right.body.displayOrder));
+    setError(null);
+  };
+  const removeDraft = (index: number) => {
+    URL.revokeObjectURL(drafts[index]!.view.imageUrl);
+    setDrafts(drafts.filter((_, at) => at !== index));
+  };
   const ended = phase === "ENDED";
   const locked = phase !== "UPCOMING";
 
@@ -70,6 +112,10 @@ export default function LuckyEventForm({
           return setError("시작 시각은 지금 이후로 골라 주세요. 시작 전에 상품을 넣어야 해요.");
         }
         if (!Number.isFinite(retry) || retry < 0 || retry > 100) return setError("한 번 더 확률은 0~100% 사이로 입력해 주세요.");
+        if (creating && drafts.length === 0) return setError("상품을 하나 이상 더해 주세요. 상품이 없으면 긁는 사람 모두 꽝이에요.");
+        if (creating && draftPpm + percentToPpm(retry) > PPM_TOTAL) {
+          return setError("상품 확률과 한 번 더 확률을 합해 100%를 넘을 수 없어요.");
+        }
         const body: LuckyEventBody = {
           audience,
           title,
@@ -90,7 +136,8 @@ export default function LuckyEventForm({
             setSaved(true);
             router.refresh();
           } else {
-            const created = await apiClient.post("lucky-events", { json: body }).json<{ id: number }>();
+            const createBody: LuckyEventCreateBody = { event: body, prizes: drafts.map((draft) => draft.body) };
+            const created = await apiClient.post("lucky-events", { json: createBody }).json<{ id: number }>();
             router.push(`/lucky-events/${created.id}`);
           }
         } catch (cause) {
@@ -210,6 +257,51 @@ export default function LuckyEventForm({
             </FieldDescription>
           </Field>
         </div>
+        {creating && (
+          <Field>
+            <div className="flex items-center justify-between">
+              <FieldLabel>상품</FieldLabel>
+              {drafts.length < MAX_LUCKY_PRIZES && (
+                <LuckyPrizeFormButton
+                  phase="UPCOMING"
+                  nextOrder={drafts.reduce((max, draft) => Math.max(max, draft.body.displayOrder + 1), 0)}
+                  onDraftSave={saveDraft(null)}
+                />
+              )}
+            </div>
+            {drafts.length === 0 ? (
+              <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-(--tertiary-color)">
+                상품을 하나 이상 더해 주세요. 상품(사진 · 수량 · 확률)과 함께 저장돼요.
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y rounded-md border bg-white">
+                {drafts.map((draft, index) => (
+                  <li key={draft.view.id} className="flex items-center gap-3 px-3 py-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 올리기 전 미리보기 */}
+                    <img src={draft.view.imageUrl} alt="" className="size-10 rounded-md border object-contain" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium">{draft.view.name}</span>
+                      <span className="text-xs text-(--tertiary-color) tabular-nums">
+                        {formatWon(draft.view.valueWon)} · 총 {draft.view.totalQuantity.toLocaleString("ko-KR")}개 · 확률{" "}
+                        {formatPercent(draft.view.probabilityPpm)}
+                        {draft.view.valueWon > LUCKY_TAXABLE_VALUE_WON && " · 제세공과금"}
+                      </span>
+                    </span>
+                    <LuckyPrizeFormButton phase="UPCOMING" prize={draft.view} onDraftSave={saveDraft(index)} />
+                    <Button type="button" variant="ghost" size="sm" aria-label={`${draft.view.name} 빼기`} onClick={() => removeDraft(index)}>
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <FieldDescription>
+              긁을 때마다: 상품 합계 {formatPercent(draftPpm)} · 한 번 더 {formatPercent(retryPpm)} · 꽝{" "}
+              {formatPercent(Math.max(0, PPM_TOTAL - draftPpm - retryPpm))}
+              {draftPpm > 0 && ` · 티켓 한 장에서 상품이 나올 확률 약 ${formatPercent(ticketWinPpm(draftPpm, retryPpm))}`}
+            </FieldDescription>
+          </Field>
+        )}
         <Field>
           <FieldLabel htmlFor="luckyRules">이벤트 유의사항</FieldLabel>
           <textarea
@@ -230,8 +322,8 @@ export default function LuckyEventForm({
         {saved && <p className="text-sm text-primary" role="status">저장했어요.</p>}
         {!ended && (
           <div>
-            <Button type="submit" disabled={pending}>
-              {pending ? "저장하는 중…" : event ? "저장" : "이벤트 만들기"}
+            <Button type="submit" disabled={pending || (creating && drafts.length === 0)}>
+              {pending ? "저장하는 중…" : event ? "저장" : `상품 ${drafts.length}개와 함께 이벤트 만들기`}
             </Button>
           </div>
         )}

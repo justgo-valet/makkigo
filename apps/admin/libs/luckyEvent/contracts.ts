@@ -83,6 +83,17 @@ const luckyPrizeBodySchema = z
     message: "하루 수량은 총 수량보다 클 수 없어요.",
   });
 
+// 이벤트는 상품과 함께 만든다(상품 없이 시작되면 모두 꽝). 상품마다 새로 올린 사진이 있어야 한다
+const luckyEventCreateBodySchema = z
+  .object({
+    event: luckyEventBodySchema,
+    prizes: z
+      .array(luckyPrizeBodySchema)
+      .min(1, "상품을 하나 이상 더해 주세요.")
+      .max(MAX_LUCKY_PRIZES, `상품은 이벤트마다 ${MAX_LUCKY_PRIZES}개까지예요.`),
+  })
+  .strict();
+
 const luckyDeliveryStatuses = ["PENDING", "SENT", "UNREACHABLE", "CANCELLED"] as const;
 const MAX_LUCKY_DELIVERY_MEMO_LENGTH = 500;
 const LUCKY_DELIVERY_LABELS = { PENDING: "연락 대기", SENT: "보냄", UNREACHABLE: "연락 안 됨", CANCELLED: "취소" } as const;
@@ -128,6 +139,7 @@ export {
   LUCKY_MAX_RETRIES,
   LUCKY_TAXABLE_VALUE_WON,
   luckyEventBodySchema,
+  luckyEventCreateBodySchema,
   luckyEventPhase,
   luckyMerchantScopes,
   luckyPrizeBodySchema,
@@ -142,6 +154,7 @@ export {
 };
 export type LuckyEventBody = z.input<typeof luckyEventBodySchema>;
 export type LuckyEventInput = z.output<typeof luckyEventBodySchema>;
+export type LuckyEventCreateBody = z.input<typeof luckyEventCreateBodySchema>;
 export type LuckyPrizeBody = z.input<typeof luckyPrizeBodySchema>;
 export type LuckyPrizeInput = z.output<typeof luckyPrizeBodySchema>;
 export type LuckyDeliveryBody = z.input<typeof luckyDeliveryBodySchema>;

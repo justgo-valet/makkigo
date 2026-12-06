@@ -18,14 +18,15 @@ const presignLuckyPrizeImage = async (contentType: MerchantPhotoMimeType) => {
   return { key, upload: await createUploadPost(key, contentType) };
 };
 
-// 검사를 통과하면 최종 위치로 복사해 그 경로를 돌려준다. 잘못된 업로드면 null
-const finalizeLuckyPrizeImage = async (eventId: number, stagingKey: string) => {
+// 검사를 통과하면 최종 위치(lucky/{folder}/)로 복사해 그 경로를 돌려준다. 잘못된 업로드면 null
+// folder 는 보통 이벤트 id, 이벤트를 상품과 함께 만들 때는 아직 id 가 없어 임의 문자열
+const finalizeLuckyPrizeImage = async (folder: number | string, stagingKey: string) => {
   const match = STAGING_PATTERN.exec(stagingKey);
   const contentType = match ? contentTypes[match[1] ?? ""] : undefined;
   if (!contentType) return null;
   const sourceETag = await inspectUpload(stagingKey, contentType);
   if (!sourceETag) return null;
-  const path = `merchants/final/lucky/${eventId}/${stagingKey.slice("merchants/staging/".length)}`;
+  const path = `merchants/final/lucky/${folder}/${stagingKey.slice("merchants/staging/".length)}`;
   await copyUpload({ sourceKey: stagingKey, destinationKey: path, sourceETag, contentType });
   await deleteObject(stagingKey).catch(() => undefined);
   return path;

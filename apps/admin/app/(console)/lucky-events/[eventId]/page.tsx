@@ -103,7 +103,7 @@ export default async function LuckyEventPage({ params }: Readonly<{ params: Prom
                       {event.phase !== "ENDED" && (
                         <div className="flex justify-end gap-2">
                           <LuckyPrizeFormButton eventId={event.id} phase={event.phase} prize={prize} />
-                          {event.phase === "UPCOMING" && prize.wonCount === 0 && (
+                          {event.phase === "UPCOMING" && prize.wonCount === 0 && event.prizes.length > 1 && (
                             <DeleteLuckyPrizeButton eventId={event.id} prizeId={prize.id} name={prize.name} />
                           )}
                         </div>
