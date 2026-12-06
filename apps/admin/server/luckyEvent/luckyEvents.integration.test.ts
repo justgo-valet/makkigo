@@ -24,6 +24,7 @@ let merchantId: number;
 const day = (offset: number) => new Date(Date.now() + offset * 24 * 60 * 60 * 1000);
 const eventBody = (overrides: Partial<Record<string, unknown>> = {}) =>
   luckyEventBodySchema.parse({
+    audience: "CUSTOMER",
     title: "행운 스크래치 테스트",
     startsAt: day(1).toISOString(),
     endsAt: day(10).toISOString(),
@@ -31,6 +32,7 @@ const eventBody = (overrides: Partial<Record<string, unknown>> = {}) =>
     merchantIds: [],
     retryProbabilityPpm: 100_000,
     maxRetries: 3,
+    dailyLimitPerPerson: null,
     rulesText: "기간: {기간}",
     ...overrides,
   });
@@ -87,6 +89,21 @@ describe("행운 스크래치 이벤트 저장", () => {
     expect(results.filter((result) => !result.ok && result.reason === "EVENT_OVERLAP")).toHaveLength(4);
     const next = await service.createLuckyEvent(adminId, eventBody({ startsAt: day(10).toISOString(), endsAt: day(20).toISOString() }));
     expect(next.ok).toBe(true);
+  });
+
+  it("고객 이벤트와 발렛 기사 이벤트는 같은 기간에 함께 있을 수 있고, 상품 · 확률이 따로다", async () => {
+    const customer = await service.createLuckyEvent(adminId, eventBody());
+    const agent = await service.createLuckyEvent(adminId, eventBody({ audience: "AGENT", dailyLimitPerPerson: 10 }));
+    expect(customer.ok && agent.ok).toBe(true);
+    if (!customer.ok || !agent.ok) return;
+    expect(await service.createLuckyEvent(adminId, eventBody({ audience: "AGENT" }))).toEqual({ ok: false, reason: "EVENT_OVERLAP" });
+    await service.createLuckyPrize(customer.id, prizeBody({ name: "치킨", probabilityPpm: 50_000 }));
+    await service.createLuckyPrize(agent.id, prizeBody({ name: "주유 상품권", probabilityPpm: 200_000 }));
+    expect((await service.readLuckyEvent(customer.id))?.prizes.map(({ name }) => name)).toEqual(["치킨"]);
+    const agentEvent = await service.readLuckyEvent(agent.id);
+    expect(agentEvent?.audience).toBe("AGENT");
+    expect(agentEvent?.dailyLimitPerPerson).toBe(10);
+    expect(agentEvent?.prizes.map(({ name }) => name)).toEqual(["주유 상품권"]);
   });
 
   it("상품 확률 합 + 한 번 더 확률이 100%를 넘지 않게 지킨다", async () => {

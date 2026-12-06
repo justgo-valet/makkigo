@@ -9,7 +9,11 @@ import { useState } from "react";
 import MerchantPicker from "@/features/common/MerchantPicker";
 import { apiClient } from "@/libs/common/apiClient";
 import {
+  DEFAULT_AGENT_DAILY_LIMIT,
+  DEFAULT_AGENT_LUCKY_RULES,
   DEFAULT_LUCKY_RULES,
+  LUCKY_AUDIENCE_LABELS,
+  MAX_LUCKY_DAILY_LIMIT,
   MAX_LUCKY_EVENT_TITLE_LENGTH,
   MAX_LUCKY_RETRIES,
   MAX_LUCKY_RULES_LENGTH,
@@ -24,6 +28,8 @@ import type { MerchantOption } from "@/libs/merchant/contracts";
 
 type StoredEvent = {
   id: number;
+  audience: "CUSTOMER" | "AGENT";
+  dailyLimitPerPerson: number | null;
   title: string;
   startsAt: Date;
   endsAt: Date;
@@ -39,6 +45,8 @@ export default function LuckyEventForm({
   phase = "UPCOMING",
 }: Readonly<{ event?: StoredEvent; phase?: LuckyEventPhase }>) {
   const router = useRouter();
+  const [audience, setAudience] = useState<"CUSTOMER" | "AGENT">(event?.audience ?? "CUSTOMER");
+  const [dailyLimit, setDailyLimit] = useState(event?.dailyLimitPerPerson ? String(event.dailyLimitPerPerson) : "");
   const [title, setTitle] = useState(event?.title ?? "");
   const [startsAt, setStartsAt] = useState(event ? toKstInput(event.startsAt) : "");
   const [endsAt, setEndsAt] = useState(event ? toKstInput(event.endsAt) : "");
@@ -61,6 +69,7 @@ export default function LuckyEventForm({
         if (!startsAt || !endsAt) return setError("시작 · 끝 시각을 입력해 주세요.");
         if (!Number.isFinite(retry) || retry < 0 || retry > 100) return setError("한 번 더 확률은 0~100% 사이로 입력해 주세요.");
         const body: LuckyEventBody = {
+          audience,
           title,
           startsAt: fromKstInput(startsAt),
           endsAt: fromKstInput(endsAt),
@@ -68,6 +77,7 @@ export default function LuckyEventForm({
           merchantIds: scope === "SELECTED" ? merchants.map(({ id }) => id) : [],
           retryProbabilityPpm: percentToPpm(retry),
           maxRetries: Number(maxRetries),
+          dailyLimitPerPerson: dailyLimit.trim() ? Number(dailyLimit) : null,
           rulesText,
         };
         setPending(true);
@@ -90,6 +100,34 @@ export default function LuckyEventForm({
       }}
     >
       <FieldGroup className="gap-5">
+        <Field>
+          <FieldLabel>누가 긁나요</FieldLabel>
+          <div className="flex gap-4 text-sm" role="radiogroup" aria-label="누가 긁나요">
+            {(["CUSTOMER", "AGENT"] as const).map((value) => (
+              <label key={value} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="luckyAudience"
+                  value={value}
+                  checked={audience === value}
+                  disabled={Boolean(event)}
+                  onChange={() => {
+                    setAudience(value);
+                    // 대상을 바꾸면 그 대상의 기본 문안 · 하루 장수로 채운다(직접 고친 문안은 두고)
+                    if (rulesText === DEFAULT_LUCKY_RULES || rulesText === DEFAULT_AGENT_LUCKY_RULES) {
+                      setRulesText(value === "AGENT" ? DEFAULT_AGENT_LUCKY_RULES : DEFAULT_LUCKY_RULES);
+                    }
+                    setDailyLimit(value === "AGENT" ? String(DEFAULT_AGENT_DAILY_LIMIT) : "");
+                  }}
+                />
+                {LUCKY_AUDIENCE_LABELS[value]}
+              </label>
+            ))}
+          </div>
+          <FieldDescription>
+            고객 이벤트는 고객 앱의 발렛 티켓, 발렛 기사 이벤트는 파트너 앱의 발렛 티켓에서 긁어요. 상품 · 확률 · 기간을 따로 정하고, 만든 뒤에는 바꿀 수 없어요.
+          </FieldDescription>
+        </Field>
         <Field>
           <FieldLabel htmlFor="luckyTitle">이름</FieldLabel>
           <Input
@@ -162,6 +200,15 @@ export default function LuckyEventForm({
             <FieldLabel htmlFor="luckyMaxRetries">한 번 더 최대 횟수 (티켓당)</FieldLabel>
             <Input id="luckyMaxRetries" type="number" min={0} max={MAX_LUCKY_RETRIES} step={1} value={maxRetries} disabled={locked} onChange={(change) => setMaxRetries(change.target.value)} />
           </Field>
+          <Field>
+            <FieldLabel htmlFor="luckyDailyLimit">한 사람당 하루 최대 장수 (비우면 제한 없음)</FieldLabel>
+            <Input id="luckyDailyLimit" type="number" min={1} max={MAX_LUCKY_DAILY_LIMIT} step={1} value={dailyLimit} disabled={locked} onChange={(change) => setDailyLimit(change.target.value)} />
+            <FieldDescription>
+              {audience === "AGENT"
+                ? "기사 한 명이 하루(한국 시간)에 긁을 수 있는 티켓 수예요. 가짜 주차로 긁는 칸을 늘리지 못하게 막아요."
+                : "고객은 이미 같은 업체 하루 1장으로 막혀 있어 보통 비워 둬요."}
+            </FieldDescription>
+          </Field>
         </div>
         <Field>
           <FieldLabel htmlFor="luckyRules">이벤트 유의사항</FieldLabel>
@@ -174,7 +221,7 @@ export default function LuckyEventForm({
             className="min-h-40 rounded-md border bg-white px-3 py-2 text-sm leading-relaxed disabled:opacity-50"
             onChange={(change) => setRulesText(change.target.value)}
           />
-          <FieldDescription>한 줄이 한 항목이에요. {"{기간}"} · {"{대상 업체}"} 는 고객 앱에서 이벤트 값으로 바뀌어 보여요. 상품 · 확률 표는 자동으로 붙어요.</FieldDescription>
+          <FieldDescription>한 줄이 한 항목이에요. {"{기간}"} · {"{대상 업체}"} · {"{하루 장수}"} 는 앱에서 이벤트 값으로 바뀌어 보여요. 상품 · 확률 표는 자동으로 붙어요.</FieldDescription>
         </Field>
         {locked && !ended && (
           <p className="text-sm text-(--tertiary-color)">시작한 이벤트는 이름 · 끝 시각 · 유의사항만 고칠 수 있어요.</p>

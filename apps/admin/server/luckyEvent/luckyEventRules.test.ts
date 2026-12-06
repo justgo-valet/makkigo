@@ -8,6 +8,7 @@ const day = (offset: number) => new Date(Date.UTC(2026, 11, 10 + offset));
 const NOW = day(0);
 const eventInput = (overrides: Partial<Record<string, unknown>> = {}) =>
   luckyEventBodySchema.parse({
+    audience: "CUSTOMER",
     title: "12월 행운 스크래치",
     startsAt: day(1).toISOString(),
     endsAt: day(20).toISOString(),
@@ -15,6 +16,7 @@ const eventInput = (overrides: Partial<Record<string, unknown>> = {}) =>
     merchantIds: [],
     retryProbabilityPpm: 100_000,
     maxRetries: 3,
+    dailyLimitPerPerson: null,
     rulesText: "기간: {기간}",
     ...overrides,
   });
@@ -30,6 +32,8 @@ const prizeInput = (overrides: Partial<Record<string, unknown>> = {}) =>
     ...overrides,
   });
 const stored = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  audience: "CUSTOMER" as const,
+  dailyLimitPerPerson: null as number | null,
   startsAt: day(-1),
   endsAt: day(20),
   merchantScope: "ALL" as const,
@@ -73,6 +77,13 @@ describe("이벤트 만들기 · 고치기", () => {
   it("진행 중 고른 업체는 순서만 달라도 같은 목록이면 통과", () => {
     const live = stored({ merchantScope: "SELECTED", merchantIds: [2, 1] });
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), merchantScope: "SELECTED", merchantIds: [1, 2] }), 0, NOW)).toBeNull();
+  });
+  it("대상(고객 / 발렛 기사)은 시작 전에도 바꿀 수 없음", () => {
+    expect(checkEventUpdate(stored({ startsAt: day(2) }), eventInput({ audience: "AGENT" }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
+  });
+  it("진행 중에는 하루 장수도 바꿀 수 없음", () => {
+    expect(checkEventUpdate(stored({ dailyLimitPerPerson: 10 }), eventInput({ startsAt: day(-1).toISOString(), dailyLimitPerPerson: 20 }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
+    expect(checkEventUpdate(stored({ startsAt: day(2), dailyLimitPerPerson: 10 }), eventInput({ dailyLimitPerPerson: 20 }), 0, NOW)).toBeNull();
   });
   it("끝난 이벤트는 고칠 수 없음", () => {
     expect(checkEventUpdate(stored({ startsAt: day(-10), endsAt: day(-1) }), eventInput(), 0, NOW)).toBe("EVENT_ENDED");
