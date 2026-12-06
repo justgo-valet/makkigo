@@ -12,6 +12,7 @@ import ValetStatusHeader from "@/features/home/components/ValetStatusHeader";
 import { useExitCompletion } from "@/features/home/hooks/useExitCompletion";
 import { useHome } from "@/features/home/hooks/useHome";
 import { useHomeHeader } from "@/features/home/hooks/useHomeHeader";
+import { useHomeLuckyScratch } from "@/features/luckyScratch/hooks/useHomeLuckyScratch";
 import ArrivalConfirmSheet from "@/features/merchant/components/ArrivalConfirmSheet";
 import MerchantSearchSheet from "@/features/merchant/components/MerchantSearchSheet";
 import { useMerchantSearchFlow } from "@/features/merchant/hooks/useMerchantSearchFlow";
@@ -37,6 +38,7 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
   const pickupRequest = usePickupRequestFlow();
   const cancelArrival = useCancelArrivalFlow();
   const arrivalDelay = useArrivalDelayFlow({ onStartArrival: merchantSearch.startArrival });
+  const luckyScratch = useHomeLuckyScratch({ canShowNotice: !exitCompletion.isOpen });
   const actionHandlers: Partial<Record<HomeActionKey, () => void>> = {
     EXIT_REQUEST: pickupRequest.open,
     CANCEL_ARRIVAL: cancelArrival.open,
@@ -135,7 +137,7 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
               ))}
             </div>
           )}
-          <HomeTicketCard />
+          <HomeTicketCard scratchHref={luckyScratch.scratchHref} />
         </div>
 
         <MerchantSearchSheet
@@ -218,6 +220,15 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
           confirmLabel="확인"
           onConfirm={arrivalDelay.close}
           onClose={arrivalDelay.close}
+        />
+        <ValetNoticeSheet
+          open={luckyScratch.notice.isOpen}
+          title="티켓 뒷면에 행운 스크래치가 있어요"
+          description={luckyScratch.notice.description}
+          confirmLabel="티켓 긁으러 가기"
+          closeLabel="확인"
+          onConfirm={luckyScratch.notice.go}
+          onClose={luckyScratch.notice.close}
         />
         <ValetNoticeSheet
           open={exitCompletion.isOpen}
