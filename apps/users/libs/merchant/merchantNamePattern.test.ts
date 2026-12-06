@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toMerchantNamePattern } from "@/server/merchant/merchantNamePattern";
+import { toMerchantNamePattern } from "@/libs/merchant/merchantNamePattern";
 
 const matches = (query: string, name: string) =>
   new RegExp(toMerchantNamePattern(query), "i").test(name);

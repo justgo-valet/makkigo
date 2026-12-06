@@ -14,7 +14,11 @@ import { useMerchantPick } from "@/features/merchant/hooks/useMerchantPick";
 import { useMerchantSheet } from "@/features/merchant/hooks/useMerchantSheet";
 import { areaCenter, distanceMeters, merchantsInArea } from "@/features/merchant/merchantMapArea";
 import { MERCHANT_MAP_USES_LOCATION } from "@/features/merchant/merchantMapConfig";
-import { setDetailFromMap } from "@/features/merchant/merchantMapNavigation.store";
+import {
+  markDetailFromMap,
+  markMapShown,
+  markSearchFromMap,
+} from "@/features/merchant/merchantMapNavigation.store";
 import { nextSnapOnTap } from "@/features/merchant/merchantSheet";
 import LocationConsentSheet from "@/features/valet/components/LocationConsentSheet";
 
@@ -22,6 +26,7 @@ import type { MapLocationStatus } from "@/features/merchant/hooks/useMapLocation
 import type { StartView } from "@/features/merchant/merchantMapArea";
 
 const HOME_PATH = "/";
+const SEARCH_PATH = "/merchants/search";
 const FLOATING_SHADOW = "shadow-[0_2px_10px_rgba(3,9,15,0.12)]";
 
 const START_DESCRIPTIONS: Record<Exclude<StartView["kind"], "myLocation">, string> = {
@@ -71,12 +76,22 @@ export default function MerchantMapScreen({
   const selectedMerchant =
     mapMerchants.merchants?.find(({ id }) => id === selectedMerchantId) ?? null;
 
-  // 업체 정보에서 지도로 돌아왔으면, 다음 업체 정보도 지도에서 연 것으로 새로 센다.
-  useEffect(() => setDetailFromMap(false), []);
+  // 업체 정보 · 검색에서 지도로 돌아왔으면, 다음에 여는 것도 지도에서 연 것으로 새로 센다.
+  useEffect(() => markMapShown(), []);
 
   const openMerchant = (merchantId: number) => {
-    setDetailFromMap(true);
+    markDetailFromMap();
     router.push(`/merchants/${merchantId}`);
+  };
+
+  const openSearch = () => {
+    const mapCenter = view.currentArea ? areaCenter(view.currentArea) : null;
+    markSearchFromMap(
+      location.position
+        ? { point: location.position, isMyLocation: true }
+        : mapCenter && { point: mapCenter, isMyLocation: false },
+    );
+    router.push(SEARCH_PATH);
   };
 
   const origin = view.searchedArea ? (location.position ?? areaCenter(view.searchedArea)) : null;
@@ -166,20 +181,28 @@ export default function MerchantMapScreen({
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </button>
-          <p className="min-w-0 flex-1 truncate text-base text-slate-500">업체명, 지역으로 검색</p>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#64748b"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
+          <button
+            type="button"
+            className="flex h-full min-w-0 flex-1 items-center gap-2 text-left"
+            onClick={openSearch}
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
+            <span className="min-w-0 flex-1 truncate text-base text-slate-500">
+              업체명 또는 초성으로 검색
+            </span>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#64748b"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+          </button>
         </div>
 
         {sheet.snap === "expanded" ? null : view.isAreaChanged ? (
