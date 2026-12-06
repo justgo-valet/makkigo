@@ -1,0 +1,160 @@
+// 금박 canvas 와 긁기 연출(시안의 paintFoil · cleared · dust · confetti 를 옮김)
+
+const FOIL_FONT = 'Ubuntu, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+const GOLD_STOPS = ["#fbe58f", "#f5c518", "#dca400", "#fbe07a"] as const;
+const SCRAPE_WIDTH = 22;
+
+const devicePixelRatio = () => Math.min(3, window.devicePixelRatio || 1);
+
+// 금박 크기는 화면 변형(뒤집기 · 시트 열림)의 영향을 받지 않게 레이아웃 크기로 잰다
+export const paintFoil = (canvas: HTMLCanvasElement) => {
+  const width = canvas.offsetWidth;
+  const height = canvas.offsetHeight;
+  if (width === 0 || height === 0) return false;
+  const dpr = devicePixelRatio();
+  canvas.width = Math.max(1, Math.round(width * dpr));
+  canvas.height = Math.max(1, Math.round(height * dpr));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, GOLD_STOPS[0]);
+  gradient.addColorStop(0.35, GOLD_STOPS[1]);
+  gradient.addColorStop(0.62, GOLD_STOPS[2]);
+  gradient.addColorStop(1, GOLD_STOPS[3]);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 0.2;
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  for (let x = -height; x < width; x += 9) {
+    ctx.beginPath();
+    ctx.moveTo(x, height);
+    ctx.lineTo(x + height, 0);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#0E3366";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.round(Math.min(height * 0.42, width * 0.6))}px ${FOIL_FONT}`;
+  ctx.fillText("?", width / 2, height / 2 - 4);
+  if (height >= 56) {
+    ctx.font = `700 11px ${FOIL_FONT}`;
+    ctx.fillStyle = "#7a5200";
+    ctx.fillText("긁어 보세요", width / 2, height - 13);
+  }
+  return true;
+};
+
+export type FoilPoint = { x: number; y: number };
+
+// 화면 좌표 → canvas 레이아웃 좌표(transform 으로 줄어든 상태도 맞게)
+export const foilPoint = (canvas: HTMLCanvasElement, clientX: number, clientY: number): FoilPoint => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = rect.width ? canvas.offsetWidth / rect.width : 1;
+  const scaleY = rect.height ? canvas.offsetHeight / rect.height : 1;
+  return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+};
+
+export const scrapeFoil = (canvas: HTMLCanvasElement, from: FoilPoint, to: FoilPoint) => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = SCRAPE_WIDTH;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+};
+
+// 투명해진 비율(11픽셀 간격 표본)
+export const clearedRatio = (canvas: HTMLCanvasElement) => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || canvas.width === 0 || canvas.height === 0) return 0;
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let cleared = 0;
+  let all = 0;
+  for (let k = 3; k < data.length; k += 4 * 11) {
+    all += 1;
+    if (data[k]! < 40) cleared += 1;
+  }
+  return all ? cleared / all : 0;
+};
+
+export const buzz = (pattern: number | number[]) => {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // 진동이 없는 기기 · 웹뷰는 무시
+  }
+};
+
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+const particle = (className: string, background: string, left: number, top: number) => {
+  const node = document.createElement("span");
+  node.className = className;
+  node.style.background = background;
+  node.style.left = `${left}px`;
+  node.style.top = `${top}px`;
+  document.body.appendChild(node);
+  return node;
+};
+
+// 긁을 때 떨어지는 금가루
+export const spawnDust = (clientX: number, clientY: number) => {
+  for (let k = 0; k < 2; k += 1) {
+    const dust = particle("lsc-dust", pick(["#F5C518", "#E2A800", "#FBE58F", "#C99A00"]), clientX, clientY);
+    dust.animate?.(
+      [
+        { transform: "translate(-50%, -50%)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${(Math.random() - 0.5) * 34}px), calc(-50% + ${30 + Math.random() * 46}px)) rotate(${Math.random() * 360}deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 600 + Math.random() * 300, easing: "cubic-bezier(.3,.6,.5,1)", fill: "forwards" },
+    );
+    setTimeout(() => dust.remove(), 1000);
+  }
+};
+
+// 당첨 꽃가루: 칸 가운데서 터져 아래로 떨어진다
+export const spawnConfetti = (origin: DOMRect) => {
+  const colors = ["#2170D6", "#81A9DA", "#FFFFFF", "#F5C518", "#FFE27A", "#1A5DB5"];
+  const left = origin.left + origin.width / 2;
+  const top = origin.top + origin.height / 2;
+  for (let i = 0; i < 56; i += 1) {
+    const piece = particle(i % 4 === 0 ? "lsc-confetti lsc-star" : "lsc-confetti", pick(colors), left, top);
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 90 + Math.random() * 170;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance - 70;
+    const rotation = Math.random() * 900 - 450;
+    piece.animate?.(
+      [
+        { transform: "translate(-50%, -50%) scale(.4)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rotation / 2}deg) scale(1)`,
+          opacity: 1,
+          offset: 0.3,
+        },
+        {
+          transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 560}px)) rotate(${rotation}deg) scale(1)`,
+          opacity: 0.85,
+        },
+      ],
+      {
+        duration: 1900 + Math.random() * 700,
+        delay: Math.random() * 120,
+        easing: "cubic-bezier(.2,.7,.4,1)",
+        fill: "forwards",
+      },
+    );
+    setTimeout(() => piece.remove(), 3000);
+  }
+};
