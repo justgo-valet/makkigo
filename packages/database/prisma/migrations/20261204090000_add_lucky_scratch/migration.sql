@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "LuckyAudience" AS ENUM ('CUSTOMER', 'AGENT');
+
+-- CreateEnum
 CREATE TYPE "LuckyMerchantScope" AS ENUM ('ALL', 'SELECTED');
 
 -- CreateEnum
@@ -10,12 +13,14 @@ CREATE TYPE "LuckyDeliveryStatus" AS ENUM ('PENDING', 'SENT', 'UNREACHABLE', 'CA
 -- CreateTable
 CREATE TABLE "lucky_events" (
     "id" SERIAL NOT NULL,
+    "audience" "LuckyAudience" NOT NULL DEFAULT 'CUSTOMER',
     "title" TEXT NOT NULL,
     "starts_at" TIMESTAMPTZ(3) NOT NULL,
     "ends_at" TIMESTAMPTZ(3) NOT NULL,
     "merchant_scope" "LuckyMerchantScope" NOT NULL,
     "retry_probability_ppm" INTEGER NOT NULL DEFAULT 0,
     "max_retries" INTEGER NOT NULL DEFAULT 3,
+    "daily_limit_per_person" INTEGER,
     "rules_text" TEXT NOT NULL,
     "created_by_admin_id" INTEGER NOT NULL,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -56,6 +61,7 @@ CREATE TABLE "lucky_scratches" (
     "event_id" INTEGER NOT NULL,
     "valet_session_id" INTEGER NOT NULL,
     "user_id" INTEGER,
+    "staff_id" INTEGER,
     "attempt" INTEGER NOT NULL,
     "outcome" "LuckyScratchOutcome" NOT NULL,
     "prize_id" INTEGER,
@@ -71,7 +77,7 @@ CREATE TABLE "lucky_scratches" (
 );
 
 -- CreateIndex
-CREATE INDEX "lucky_events_starts_at_ends_at_idx" ON "lucky_events"("starts_at", "ends_at");
+CREATE INDEX "lucky_events_audience_starts_at_ends_at_idx" ON "lucky_events"("audience", "starts_at", "ends_at");
 
 -- CreateIndex
 CREATE INDEX "lucky_event_merchants_merchant_id_idx" ON "lucky_event_merchants"("merchant_id");
@@ -86,10 +92,13 @@ CREATE INDEX "lucky_scratches_event_id_outcome_created_at_idx" ON "lucky_scratch
 CREATE INDEX "lucky_scratches_user_id_created_at_idx" ON "lucky_scratches"("user_id", "created_at");
 
 -- CreateIndex
+CREATE INDEX "lucky_scratches_staff_id_created_at_idx" ON "lucky_scratches"("staff_id", "created_at");
+
+-- CreateIndex
 CREATE INDEX "lucky_scratches_prize_id_created_at_idx" ON "lucky_scratches"("prize_id", "created_at");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "lucky_scratches_valet_session_id_attempt_key" ON "lucky_scratches"("valet_session_id", "attempt");
+CREATE UNIQUE INDEX "lucky_scratches_event_id_valet_session_id_attempt_key" ON "lucky_scratches"("event_id", "valet_session_id", "attempt");
 
 -- AddForeignKey
 ALTER TABLE "lucky_events" ADD CONSTRAINT "lucky_events_created_by_admin_id_fkey" FOREIGN KEY ("created_by_admin_id") REFERENCES "admins"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -111,6 +120,9 @@ ALTER TABLE "lucky_scratches" ADD CONSTRAINT "lucky_scratches_valet_session_id_f
 
 -- AddForeignKey
 ALTER TABLE "lucky_scratches" ADD CONSTRAINT "lucky_scratches_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "lucky_scratches" ADD CONSTRAINT "lucky_scratches_staff_id_fkey" FOREIGN KEY ("staff_id") REFERENCES "staff"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "lucky_scratches" ADD CONSTRAINT "lucky_scratches_prize_id_fkey" FOREIGN KEY ("prize_id") REFERENCES "lucky_prizes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
