@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@makkigo/ui";
-import { Car, CloudDownload, Inbox, LayoutDashboard, Sparkles, Store, UserCog } from "lucide-react";
+import { Car, CloudDownload, Gift, Inbox, LayoutDashboard, Sparkles, Store, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/merchant-account-requests", label: "계정 요청", icon: Inbox },
   { href: "/valet-sessions", label: "발렛 세션", icon: Car },
   { href: "/car-praises", label: "차종 칭찬 문구", icon: Sparkles },
+  { href: "/lucky-events", label: "행운 스크래치", icon: Gift },
 ] as const;
 
 export default function SidebarNav() {
