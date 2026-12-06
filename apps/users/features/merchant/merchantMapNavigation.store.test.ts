@@ -11,6 +11,7 @@ import {
   requestArrivalConfirm,
   resetMerchantMapEntry,
   saveMapView,
+  setSearchKeyword,
   stepsBackToHome,
   takeMapEntry,
   useMerchantMapNavigation,
@@ -60,7 +61,9 @@ describe("merchantMapNavigation", () => {
     saveMapView(SAVED_VIEW);
     markSearchFromMap({ point: SAVED_VIEW.center, isMyLocation: false });
     focusOnMap({ kind: "merchant", merchantId: 3 });
+    setSearchKeyword("스타");
     resetMerchantMapEntry();
+    expect(useMerchantMapNavigation.getState().searchKeyword).toBe("");
     expect(stepsBackToHome("detail")).toBeNull();
     expect(useMerchantMapNavigation.getState().searchOrigin).toBeNull();
     expect(takeMapEntry()).toEqual({ focus: null, savedView: null });
