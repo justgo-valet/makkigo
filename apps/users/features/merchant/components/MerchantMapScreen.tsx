@@ -281,9 +281,9 @@ export default function MerchantMapScreen({
             strokeLinecap="round"
             aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
             {location.status === "on" && <circle cx="12" cy="12" r="1.6" fill="currentColor" />}
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           </svg>
         </button>
       )}

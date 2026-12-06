@@ -120,7 +120,7 @@ export default function MerchantSearchScreen() {
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col bg-white">
-      <div className="flex shrink-0 items-center gap-1 pt-1 pb-3">
+      <div className="flex shrink-0 items-center gap-1 pt-3 pb-3">
         <button
           type="button"
           aria-label="지도로 돌아가기"
