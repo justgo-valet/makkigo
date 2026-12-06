@@ -27,6 +27,8 @@ model Staff {
   respondedSessions ValetSession[] @relation("SessionRespondedBy")
   completedSessions ValetSession[] @relation("SessionCompletedBy")
 
+  luckyScratches LuckyScratch[]
+
   @@map("staff")
 }
 

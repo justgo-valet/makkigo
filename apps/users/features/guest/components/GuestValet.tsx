@@ -30,11 +30,17 @@ const STATUS_LABELS = {
 interface GuestValetProps {
   merchant: { id: number; name: string };
   merchantTicket: TicketDesign | null;
+  // 진행 중인 행운 스크래치가 끝나는 시각(ISO). 있으면 앱 배너가 스크래치 안내로 바뀐다
+  luckyEndsAt?: string | null;
 }
 
 const formatPlate = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1");
 
-export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestValetProps>) {
+export default function GuestValet({
+  merchant,
+  merchantTicket,
+  luckyEndsAt = null,
+}: Readonly<GuestValetProps>) {
   useHiddenHeader();
   const guest = useGuestValet(merchant.id);
   const {
@@ -53,7 +59,7 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
     <div className="mx-auto h-full w-full max-w-[375px]">
       <div className="flex min-h-full flex-col rounded-lg bg-white px-6 py-6">
         <Image src={makkigoLogo} alt="마끼고" width={95} height={39} priority />
-        <GuestAppBanner />
+        <GuestAppBanner luckyEndsAt={luckyEndsAt} />
 
         {!session && !guest.isCompleted ? (
           <form className="flex flex-1 flex-col" onSubmit={guest.lookup}>
@@ -104,7 +110,6 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
             </button>
 
             <output className="mt-4 block text-center text-sm text-(--tertiary-color)">
-              {session?.ticketNumber ? `티켓 ${formatTicketNumber(session.ticketNumber)} · ` : ""}
               {plate} ·{" "}
               {guest.isCompleted || !session ? "출차 완료" : STATUS_LABELS[session.status]}
             </output>
@@ -132,9 +137,14 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
                 </section>
               )}
               {session?.ticketNumber ? (
-                <p className="mt-3 text-center text-sm font-semibold text-(--base-color) tabular-nums">
-                  티켓 {formatTicketNumber(session.ticketNumber)} · {plate}
-                </p>
+                <>
+                  <p className="mt-3 text-center text-sm font-semibold text-(--base-color) tabular-nums">
+                    {plate}
+                  </p>
+                  <p className="mt-0.5 text-center text-xs text-(--tertiary-color)/70 tabular-nums">
+                    No. {formatTicketNumber(session.ticketNumber)}
+                  </p>
+                </>
               ) : null}
             </div>
 

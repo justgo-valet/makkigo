@@ -105,7 +105,7 @@ function TicketRenderer({
       style={{
         ...rootBaseStyle,
         ...shapeStyles[design.shape],
-        aspectRatio: design.shape === "STUB_NOTCHES" ? "7 / 5" : ticketEditorShapePresets.some((shape) => shape === design.shape) ? "5 / 7" : undefined,
+        aspectRatio: getTicketAspectRatio(design.shape),
         backgroundColor: design.backgroundColor,
       }}
     >
@@ -150,5 +150,11 @@ function TicketRenderer({
   );
 }
 
-export { getTextStyle, TicketRenderer };
+// 티켓 모양의 화면 비율(편집기 모양은 고정 비율, 기존 모양은 앱이 정한 비율)
+function getTicketAspectRatio(shape: TicketShapePreset) {
+  if (shape === "STUB_NOTCHES") return "7 / 5";
+  return ticketEditorShapePresets.some((preset) => preset === shape) ? "5 / 7" : undefined;
+}
+
+export { getTextStyle, getTicketAspectRatio, shapeStyles as ticketShapeStyles, TicketRenderer };
 export type { ResolveTicketAssetUrl, TicketImageAltResolver, TicketRendererProps };

@@ -27,6 +27,7 @@ export default async function SettingsPage() {
       <SettingsContent
         staffId={staffId}
         staffName={settings.name}
+        staffPhone={settings.phone}
         workStartTime={settings.workStartTime}
         workEndTime={settings.workEndTime}
         bankAccount={settings.bankAccount}

@@ -24,9 +24,16 @@ export type {
   TicketTextLayer,
 } from "./ticketDesign";
 export { formatTicketNumber } from "./ticketNumber";
-export { getTextStyle, TicketRenderer } from "./TicketRenderer";
+export { getTextStyle, getTicketAspectRatio, TicketRenderer, ticketShapeStyles } from "./TicketRenderer";
 export type {
   ResolveTicketAssetUrl,
   TicketImageAltResolver,
   TicketRendererProps,
 } from "./TicketRenderer";
+export { LuckyScratchCard } from "./LuckyScratchCard";
+export type {
+  LuckyScratchCardProps,
+  LuckyScratchOutcome,
+  LuckyScratchPrize,
+  LuckyScratchResult,
+} from "./LuckyScratchCard";

@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 행운 스크래치 화면 시안(2026-11-29). 시안 "D 긁기" 가 최종안. A · B · C 는 슬롯 검토 기록. 요구사항: docs/planning/lucky-scratch.md -->
+</head>
+<body>
+<title>마끼고 슬롯 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Ubuntu:wght@400;500;700&display=swap">
+<style>
+/* Layout: 왼쪽 조작판 · 가운데 휴대폰 · 오른쪽 메모. 좁은 화면에서는 한 줄로 쌓는다. */
+:root {
+  /* 바깥 발표 화면 (테마 따라감) */
+  --page-bg: #eef2f8;
+  --page-fg: #03090f;
+  --page-muted: #5b6b82;
+  --page-card: #ffffff;
+  --page-line: #d9e2ee;
+  --page-accent: #2170d6;
+  --page-accent-soft: #e4eefb;
+  /* 앱 화면 (마끼고 토큰, 앱은 라이트만) — packages/ui/src/styles/globals.css */
+  --primary: #2170d6;
+  --secondary: #81a9da;
+  --tertiary: #64748b;
+  --base: #03090f;
+  --surface: #f7f9fc;
+  --border: #e5e5e5;
+  --brand-50: #eaf2fd;
+  --brand-100: #dce8f8;
+  --brand-200: #cfe0f5;
+  --brand-700: #1a5db5;
+  --brand-900: #0e3366;
+  --spark: #f5c518; /* 로고의 노란 포인트 색 */
+  --spark-deep: #c99a00;
+  --spark-soft: #fff4cc;
+  --font: "Ubuntu", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #0b1220; --page-fg: #e8eef7; --page-muted: #9aa9bf; --page-card: #131c2e;
+    --page-line: #26324a; --page-accent: #6aa5ee; --page-accent-soft: #1a2c4a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #0b1220; --page-fg: #e8eef7; --page-muted: #9aa9bf; --page-card: #131c2e;
+  --page-line: #26324a; --page-accent: #6aa5ee; --page-accent-soft: #1a2c4a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--page-bg); color: var(--page-fg); font-family: var(--font);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+  word-break: keep-all;
+}
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+
+.intro { max-width: 1180px; margin: 0 auto 24px; display: flex; flex-direction: column; gap: 6px; }
+.intro h1 { margin: 0; font-size: 24px; font-weight: 700; text-wrap: balance; }
+.intro p { margin: 0; color: var(--page-muted); font-size: 14px; line-height: 1.6; max-width: 70ch; }
+
+.stage { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; grid-template-columns: 240px minmax(0, 390px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1080px) { .stage { grid-template-columns: 240px minmax(0, 390px); } .notes { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .stage { grid-template-columns: minmax(0, 1fr); } .device { justify-self: center; } }
+
+.panel { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.ctl-title { margin: 0; font-size: 15px; font-weight: 700; }
+.mbar { display: none; }
+.ctl { display: flex; flex-direction: column; gap: 6px; }
+.ctl-label { font-size: 12px; font-weight: 700; color: var(--page-muted); letter-spacing: .04em; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; background: var(--page-bg); border-radius: 10px; padding: 3px; }
+.seg button { flex: 1 1 auto; border: 0; background: transparent; border-radius: 8px; padding: 7px 8px; font-size: 13px; cursor: pointer; color: var(--page-muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--page-card); color: var(--page-accent); font-weight: 700; box-shadow: 0 1px 3px rgba(3,9,15,.12); }
+.sim { border: 1px solid var(--page-accent); background: var(--page-accent-soft); color: var(--page-accent); border-radius: 10px; padding: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.hint { margin: 0; font-size: 12px; color: var(--page-muted); line-height: 1.5; }
+
+.notes h2 { margin: 0; font-size: 16px; }
+.notes h3 { margin: 0 0 6px; font-size: 13px; color: var(--page-accent); }
+.notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.55; }
+.notes li b { font-weight: 700; }
+
+/* ── 휴대폰 ─────────────────────────────── */
+.device { width: 390px; max-width: 100%; height: 800px; border-radius: 46px; padding: 10px; background: #0a0f18; box-shadow: 0 24px 60px rgba(3,9,15,.28); }
+.screen { position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: var(--surface); color: var(--base); font-family: var(--font); isolation: isolate; }
+.statusbar { position: absolute; inset: 0 0 auto; height: 40px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 700; pointer-events: none; }
+.statusbar .sb-icons { display: flex; gap: 5px; align-items: center; }
+.sb-bars { display: flex; gap: 2px; align-items: flex-end; height: 11px; }
+.sb-bars i { width: 3px; background: currentColor; border-radius: 1px; }
+.sb-batt { width: 24px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px; opacity: .9; }
+.sb-batt::before { content: ""; display: block; height: 100%; width: 70%; background: currentColor; border-radius: 1px; }
+.app { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; }
+.app::-webkit-scrollbar { display: none; }
+
+.app-header { height: 48px; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: 0 8px; }
+.icon-btn { width: 40px; height: 40px; border: 0; background: transparent; border-radius: 10px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.logo { justify-self: center; width: 95px; height: 39px; }
+.logo svg { width: 100%; height: 100%; display: block; }
+
+/* ── A안 · 마끼고 아케이드 ───────────────── */
+.a-root { min-height: 100%; padding-top: 40px; color: #fff; background: linear-gradient(180deg, var(--primary) 0%, var(--brand-700) 42%, var(--brand-900) 100%); padding-bottom: 24px; }
+.a-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 16px 14px; }
+.a-skyline { position: absolute; inset: auto 0 0; height: 120px; width: 100%; pointer-events: none; }
+.wordmark { position: relative; display: flex; align-items: flex-end; gap: 8px; }
+.wm-car { width: 70px; height: 30px; display: block; margin: 0 auto -2px; }
+.wm-text { display: flex; flex-direction: column; align-items: center; }
+.wm-top { font: 700 14px/1 var(--font); letter-spacing: .34em; color: var(--spark); margin-right: -.34em; }
+.wm-slot { font: 700 54px/.95 var(--font); letter-spacing: .03em; color: #fff; text-shadow: 0 3px 0 var(--brand-900), 0 8px 18px rgba(3,9,15,.35); }
+.flag { width: 40px; height: 50px; margin-bottom: 6px; }
+.flag.l { transform: rotate(-16deg); }
+.flag.r { transform: scaleX(-1) rotate(-16deg); }
+.a-rule { position: relative; font-size: 15px; font-weight: 700; }
+.a-period { position: relative; font-size: 13px; color: var(--brand-200); display: flex; gap: 6px; align-items: center; }
+.a-period button { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+
+.cab { position: relative; margin: 0 12px; background: #fff; color: var(--base); border-radius: 26px; padding: 14px 30px 16px; box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 16px 34px rgba(3,9,15,.32); display: flex; flex-direction: column; gap: 12px; }
+.bulbs { position: absolute; top: 22px; bottom: 22px; width: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+.bulbs.l { left: 9px; } .bulbs.r { right: 9px; }
+.bulb { width: 10px; height: 10px; border-radius: 50%; background: var(--brand-100); animation: bulb 1.6s ease-in-out infinite; }
+@keyframes bulb { 0%, 100% { background: var(--brand-100); box-shadow: none; } 45%, 55% { background: var(--spark); box-shadow: 0 0 9px 2px rgba(245,197,24,.7); } }
+.bulb:nth-child(even) { animation-name: bulb-blue; }
+@keyframes bulb-blue { 0%, 100% { background: var(--brand-100); box-shadow: none; } 45%, 55% { background: var(--primary); box-shadow: 0 0 8px 2px rgba(33,112,214,.45); } }
+.cab.spinning .bulb { animation-duration: .6s; }
+.cab.celebrate .bulb { animation: bulb-win .5s steps(1) infinite; }
+.cab.celebrate .bulb:nth-child(even) { animation-delay: .25s; }
+@keyframes bulb-win { 0% { background: var(--spark); box-shadow: 0 0 10px 3px rgba(245,197,24,.75); } 50% { background: #fff; box-shadow: 0 0 9px 2px rgba(255,255,255,.85); } }
+.cab.thud, .b-card.thud { animation: thud .2s ease-out; }
+@keyframes thud { 35% { transform: translateY(3px); } }
+.reel.hot { box-shadow: 0 0 0 3px var(--spark), 0 0 16px rgba(245,197,24,.7); }
+.cab-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progress { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.progress-text { font-size: 12px; color: var(--tertiary); }
+.progress-text b { color: var(--primary); }
+.pips { display: flex; gap: 4px; }
+.pip { width: 22px; height: 14px; display: block; }
+.book-btn { border: 0; background: var(--surface); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; color: var(--tertiary); cursor: pointer; flex-shrink: 0; }
+
+.reels { --cell: 54px; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 7px; border-radius: 16px; background: var(--brand-900); }
+.reel { position: relative; height: calc(var(--cell) * 3); overflow: hidden; background: #fff; border-radius: 10px; }
+.reel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(14,51,102,.30) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(14,51,102,.30) 100%); }
+.strip { will-change: transform; }
+.cell { height: var(--cell); display: grid; place-items: center; }
+.cell svg { width: 64%; height: 64%; display: block; }
+.payline { position: absolute; left: 3px; right: 3px; top: calc(50% - var(--cell) / 2); height: var(--cell); border-radius: 8px; border: 2px solid rgba(129,169,218,.95); pointer-events: none; }
+.payline::before, .payline::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; border: 6px solid transparent; transform: translateY(-50%); }
+.payline::before { left: -8px; border-left-color: var(--secondary); }
+.payline::after { right: -8px; border-right-color: var(--secondary); }
+.cell.hit { animation: hit 1s ease-in-out 3; border-radius: 8px; }
+@keyframes hit { 50% { background: var(--brand-50); transform: scale(1.06); } }
+
+.banner { border-radius: 14px; background: var(--brand-50); color: var(--primary); font-weight: 700; font-size: 14px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; text-align: center; }
+.banner.win { background: var(--spark); color: var(--brand-900); font-size: 16px; animation: pop .5s cubic-bezier(.3,1.5,.5,1); }
+.banner.tense { background: var(--spark-soft); color: var(--brand-900); }
+@keyframes pop { from { transform: scale(.92); } }
+.banner.lose, .banner.off { background: var(--surface); color: var(--tertiary); }
+.banner svg { width: 28px; height: 28px; flex-shrink: 0; }
+
+.prizes { display: flex; flex-direction: column; gap: 6px; }
+.prizes-label { font-size: 12px; color: var(--tertiary); font-weight: 500; }
+.prize-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.prize-chip { border: 1px solid #e3eaf4; background: #fff; border-radius: 12px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; text-align: left; min-width: 0; }
+.prize-chip svg { width: 30px; height: 30px; flex-shrink: 0; }
+.prize-chip span { display: flex; flex-direction: column; min-width: 0; }
+.prize-chip b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prize-chip small { font-size: 11px; color: var(--tertiary); }
+.prize-chip.out { opacity: .45; }
+
+.cab-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.chance { background: var(--surface); border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--tertiary); }
+.chance b { font-size: 18px; color: var(--primary); }
+.chance.zero b { color: var(--tertiary); }
+.spin { border: 0; height: 62px; min-width: 112px; padding: 0 22px; border-radius: 999px; background: var(--spark); color: var(--brand-900); font-weight: 700; font-size: 21px; cursor: pointer; box-shadow: 0 6px 0 var(--spark-deep), 0 10px 18px rgba(14,51,102,.3); transition: transform .08s, box-shadow .08s; animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 6px 0 var(--spark-deep), 0 0 0 7px rgba(245,197,24,.3), 0 10px 18px rgba(14,51,102,.3); } }
+.spin:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--spark-deep), 0 4px 8px rgba(14,51,102,.3); animation: none; }
+.spin:disabled { background: #b8c6d8; color: #fff; box-shadow: 0 6px 0 #8f9fb4; cursor: default; font-size: 15px; animation: none; }
+.spin { position: relative; overflow: hidden; }
+.spin::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform: skewX(-20deg); animation: shine 2.8s ease-in-out 1s infinite; pointer-events: none; }
+.spin:disabled::after { display: none; }
+@keyframes shine { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+.chance b.pop, .b-footer b.pop { display: inline-block; animation: pop-num .55s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop-num { from { transform: scale(1.7); color: var(--spark-deep); } }
+.burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; animation: burst-out .35s ease-in 1.35s forwards; }
+.rays { position: absolute; width: 200%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(rgba(245,197,24,.45) 0 9deg, rgba(245,197,24,0) 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: spin-rays 5s linear infinite; }
+.stamp { position: relative; font: 700 50px/1 var(--font); color: var(--spark); letter-spacing: .02em; text-shadow: 0 4px 0 var(--brand-900), 0 0 24px rgba(245,197,24,.85); animation: stamp .55s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes stamp { from { transform: scale(2.6) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(-5deg); opacity: 1; } }
+@keyframes spin-rays { to { transform: rotate(360deg); } }
+@keyframes burst-out { to { opacity: 0; transform: scale(1.08); } }
+.gift-btn { border: 0; background: var(--surface); border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--tertiary); cursor: pointer; }
+.gift-btn svg { width: 22px; height: 22px; }
+
+.a-links { margin: 16px 12px 0; background: rgba(255,255,255,.1); border-radius: 16px; overflow: hidden; }
+.a-links .row { color: #fff; }
+.a-links .row + .row { border-top: 1px solid rgba(255,255,255,.12); }
+.a-foot { margin: 12px 16px 0; font-size: 11px; color: rgba(255,255,255,.6); text-align: center; }
+
+.row { width: 100%; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 15px; cursor: pointer; text-align: left; }
+.chev { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* ── B안 · 마끼고 기본 ───────────────────── */
+.b-root { min-height: 100%; padding-top: 40px; display: flex; flex-direction: column; background: var(--surface); }
+.b-body { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 8px 16px 8px; }
+.b-title h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.b-title p { margin: 4px 0 0; font-size: 14px; color: var(--tertiary); }
+.b-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.b-root .reels { --cell: 58px; background: var(--surface); border: 1px solid var(--border); }
+.b-root .reel { border: 1px solid var(--border); }
+.b-root .reel::after { background: linear-gradient(180deg, rgba(247,249,252,.95) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(247,249,252,.95) 100%); }
+.b-root .payline { border-color: var(--primary); }
+.b-root .payline::before { border-left-color: var(--primary); }
+.b-root .payline::after { border-right-color: var(--primary); }
+.b-result { text-align: center; font-size: 15px; color: var(--tertiary); min-height: 22px; }
+.b-result.win { color: var(--brand-900); font-weight: 700; background: var(--spark); border-radius: 10px; padding: 8px; animation: pop .5s cubic-bezier(.3,1.5,.5,1); }
+.b-result.tense { color: var(--brand-900); font-weight: 700; }
+.b-section { display: flex; flex-direction: column; gap: 8px; }
+.b-section h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.b-list { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.b-list .row + .row { border-top: 1px solid var(--border); }
+.b-prize { display: flex; align-items: center; gap: 10px; }
+.b-prize svg { width: 36px; height: 36px; background: var(--surface); border-radius: 10px; padding: 3px; }
+.b-prize small { display: block; font-size: 12px; color: var(--tertiary); }
+.b-footer { position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(247,249,252,0), var(--surface) 28%); padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 6px; }
+.b-footer p { margin: 0; text-align: center; font-size: 13px; color: var(--tertiary); }
+.b-footer p b { color: var(--primary); }
+.btn-xl { height: 48px; border: 0; border-radius: 8px; width: 100%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 500; cursor: pointer; }
+.btn-xl:disabled { opacity: .5; cursor: default; }
+.btn-xl.outline { background: #fff; border: 1px solid var(--border); color: var(--tertiary); }
+
+.payline.tense { border-color: var(--spark); box-shadow: 0 0 0 3px rgba(245,197,24,.35), 0 0 16px rgba(245,197,24,.55); animation: tense .5s ease-in-out infinite alternate; }
+.payline.tense::before { border-left-color: var(--spark); }
+.payline.tense::after { border-right-color: var(--spark); }
+@keyframes tense { to { box-shadow: 0 0 0 5px rgba(245,197,24,.15), 0 0 22px rgba(245,197,24,.75); } }
+
+/* ── 홈 ──────────────────────────────── */
+.home { min-height: 100%; background: var(--surface); padding: 40px 0 20px; }
+.home-header { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.home-header .logo { justify-self: start; }
+.home-header nav { display: flex; gap: 12px; align-items: center; }
+.hdr-slot-wrap { position: relative; display: flex; }
+.hdr-slot { position: relative; display: block; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hdr-slot svg { display: block; width: 24px; height: 24px; }
+.hdr-badge { position: absolute; top: -6px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--spark); color: var(--brand-900); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+.hdr-bubble { position: absolute; top: calc(100% + 10px); right: -14px; z-index: 4; white-space: nowrap; border: 0; border-radius: 10px; padding: 7px 10px; background: var(--brand-900); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(3,9,15,.18); animation: bob 2.4s ease-in-out infinite; }
+.hdr-bubble::before { content: ""; position: absolute; top: -4px; right: 21px; width: 10px; height: 10px; border-radius: 2px; background: var(--brand-900); transform: rotate(45deg); }
+.hdr-bubble b { color: var(--spark); }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.tile.half { flex-direction: row; align-items: center; gap: 10px; padding: 14px 12px; }
+.tile.half .txt { min-width: 0; }
+.tile.half small { white-space: nowrap; }
+.slot-half { position: relative; }
+.slot-half em { font-style: normal; font-weight: 700; color: var(--primary); }
+.dot-badge { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--spark); box-shadow: 0 0 0 2px #fff; }
+.home-body { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+.home-status { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hs-text { min-width: 0; }
+.home-status h1 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot-pill { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px 0 10px; border-radius: 999px; border: 0; background: var(--spark); color: var(--brand-900); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--spark-deep); animation: breathe-pill 1.8s ease-in-out infinite; }
+.slot-pill svg { width: 18px; height: 18px; }
+.slot-pill svg * { stroke: var(--brand-900); }
+.slot-pill .pill-count { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--brand-900); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.slot-pill.zero { background: #fff; color: var(--tertiary); box-shadow: inset 0 0 0 1px var(--border); animation: none; padding: 0 12px 0 10px; }
+.slot-pill.zero svg * { stroke: var(--tertiary); }
+@keyframes breathe-pill { 50% { box-shadow: 0 3px 0 var(--spark-deep), 0 0 0 6px rgba(245,197,24,.28); } }
+.home-status p { margin: 6px 0 0; font-size: 14px; color: var(--tertiary); }
+.home-car { aspect-ratio: 16 / 9; max-width: 100%; display: grid; place-items: center; }
+.home-car img { width: 78%; height: auto; display: block; } /* 실제 앱 홈과 비슷한 크기 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { border: 1px solid var(--border); background: #fff; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; cursor: pointer; }
+.tile .ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(33,112,214,.1); display: grid; place-items: center; flex-shrink: 0; }
+.tile .ic svg { width: 22px; height: 22px; }
+.tile b { font-size: 15px; display: block; }
+.tile small { font-size: 13px; color: var(--tertiary); display: block; margin-top: 2px; }
+.tile.wide { flex-direction: row; align-items: center; width: 100%; }
+.tile.wide .txt { flex: 1; min-width: 0; }
+.tile.new { position: relative; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(33,112,214,.12); }
+.tag-new { position: absolute; top: -9px; right: 12px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .04em; }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; background: rgba(33,112,214,.1); color: var(--primary); margin-left: 6px; vertical-align: 1px; }
+
+/* ── 바텀시트 ─────────────────────────── */
+.overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); z-index: 20; animation: fade .5s cubic-bezier(.32,.72,0,1); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: #fff; border-radius: 16px 16px 0 0; max-height: 86%; overflow-y: auto; animation: sheet-in .5s cubic-bezier(.32,.72,0,1); color: var(--base); }
+.sheet .handle { width: 36px; height: 4px; border-radius: 999px; background: var(--border); margin: 12px auto 0; }
+.sheet-head { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sheet-head p { margin: 0; font-size: 14px; color: var(--tertiary); line-height: 1.55; }
+.sheet-body { padding: 14px 20px 0; font-size: 14px; line-height: 1.6; }
+.sheet-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: #334155; }
+.sheet-foot { padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 8px; }
+.win-art { position: relative; display: grid; place-items: center; padding: 18px 0 12px; overflow: hidden; }
+.win-art::before { content: ""; position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; margin: -140px 0 0 -140px; border-radius: 50%; background: repeating-conic-gradient(rgba(245,197,24,.32) 0 9deg, rgba(245,197,24,0) 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 22%, transparent 66%); mask: radial-gradient(circle, #000 22%, transparent 66%); animation: spin-rays 9s linear infinite; }
+.win-art svg { position: relative; width: 104px; height: 104px; background: var(--spark-soft); border-radius: 28px; padding: 14px; box-shadow: 0 0 0 4px #fff, 0 8px 24px rgba(201,154,0,.35); animation: stamp .6s cubic-bezier(.2,1.6,.4,1) both; }
+.info-box { margin-top: 12px; background: var(--surface); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--tertiary); }
+.event-box { margin-top: 14px; border: 1px solid var(--brand-200); background: var(--brand-50); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.event-box svg.slot-ic { width: 40px; height: 40px; flex-shrink: 0; }
+.event-box b { font-size: 15px; display: block; color: var(--base); }
+.event-box small { font-size: 13px; color: var(--tertiary); }
+.prize-item { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+.prize-item + .prize-item { border-top: 1px solid var(--border); }
+.prize-item svg { width: 48px; height: 48px; background: var(--surface); border-radius: 12px; padding: 4px; flex-shrink: 0; }
+.prize-item b { font-size: 15px; }
+.prize-item small { display: block; font-size: 12.5px; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+.mock-note { font-size: 11.5px; color: #8a6d1d; background: #fff7e0; border-radius: 8px; padding: 6px 8px; margin-top: 10px; }
+.hist-item { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; }
+.hist-item + .hist-item { border-top: 1px solid var(--border); }
+.hist-item span:last-child { color: var(--tertiary); font-variant-numeric: tabular-nums; }
+.hist-btn { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; border-top: 1px solid var(--border); }
+.hist-item:first-child { border-top: 0; }
+.hist-item span.warn { color: #c2410c; font-weight: 600; }
+.phone-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.phone-box small { display: block; font-size: 12px; color: var(--tertiary); }
+.phone-box b { display: block; margin-top: 2px; font-size: 21px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.phone-box p { margin: 6px 0 0; font-size: 12.5px; color: var(--tertiary); line-height: 1.5; }
+.field-label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--tertiary); }
+.field { width: 100%; height: 48px; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--base); background: #fff; }
+.field:focus { outline: 2px solid var(--primary); outline-offset: 0; }
+.field-error { margin: 6px 0 0; font-size: 13px; color: #dc2626; }
+@keyframes sheet-in { from { transform: translate3d(0, 100%, 0); } }
+@keyframes fade { from { opacity: 0; } }
+
+.confetti { position: absolute; width: 8px; height: 12px; border-radius: 2px; z-index: 30; pointer-events: none; }
+.confetti.star { width: 15px; height: 15px; border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* D 긁는 티켓 */
+.d-root { min-height: 100%; padding-top: 40px; display: flex; flex-direction: column; background: var(--surface); }
+.d-body { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 24px; }
+.tk-wrap { align-self: center; width: min(320px, 100%); filter: drop-shadow(0 2px 10px rgba(3,9,15,.18)); }
+.tk { position: relative; aspect-ratio: 5 / 7; max-width: 100%; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; background: #fff8ef; }
+.tk-design { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 44px 16px 16px; color: #4a2410; text-align: center; }
+.tk-band { position: absolute; top: 0; left: 0; right: 0; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #7a3e1d; color: #ffe9d1; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.tk-merchant { font-family: "AppleMyungjo", "Noto Serif KR", serif; font-size: 21px; font-weight: 700; }
+.tk-plate { font-size: 26px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.tk-meta { font-size: 12px; color: #8a5a3a; }
+.tk-scratch { position: relative; height: 38%; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 10px; background: var(--brand-900); border-top: 2px dashed rgba(255,248,239,.85); }
+.notch { position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); }
+.notch.l { left: -9px; } .notch.r { right: -9px; }
+.sc-head { display: flex; align-items: baseline; justify-content: space-between; }
+.sc-head b { font-size: 13px; letter-spacing: .04em; color: var(--spark); }
+.sc-head span { font-size: 11px; color: #b9c7e3; }
+.sc-row { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sc-cell { position: relative; overflow: hidden; border-radius: 10px; background: #fff; }
+.sc-pic { position: absolute; inset: 0; display: grid; place-items: center; }
+.sc-pic svg { width: 66%; height: 66%; display: block; }
+.foil-host { position: absolute; inset: 0; }
+.foil { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.foil.recover { animation: recover .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes recover { from { transform: scale(1.25); opacity: 0; } }
+.foil-off { position: absolute; inset: 0; display: grid; place-items: center; background: #3b4358; color: #9fb1d1; font-size: 26px; font-weight: 700; }
+.sc-cell.hot { box-shadow: 0 0 0 3px var(--spark), 0 0 14px rgba(245,197,24,.8); }
+.sc-cell.hit { animation: hit 1s ease-in-out 3; }
+.sc-msg { margin: 0; min-height: 18px; text-align: center; font-size: 13px; font-weight: 700; color: #cfe0f5; }
+.sc-msg.tense, .sc-msg.win { color: var(--spark); }
+.d-caption { margin: -8px 0 0; text-align: center; font-size: 12px; color: var(--tertiary); }
+.d-reveal { align-self: center; padding: 4px 8px; border: 0; background: none; color: var(--tertiary); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.dust { position: absolute; z-index: 30; width: 4px; height: 4px; border-radius: 1px; pointer-events: none; }
+.badge.gold { background: var(--spark); color: var(--brand-900); }
+.tk-pending { border-color: var(--spark) !important; box-shadow: 0 0 0 3px rgba(245,197,24,.25); }
+.banner.retry { background: var(--primary); color: #fff; }
+.b-result.retry { color: var(--primary); font-weight: 700; }
+
+/* D 긁는 티켓(편집기 모양) */
+.tk2-wrap { align-self: center; width: min(320px, 100%); filter: drop-shadow(0 2px 10px rgba(3,9,15,.18)); }
+.tk2-wrap.land { width: min(358px, 100%); }
+.tk2 { position: relative; max-width: 100%; overflow: hidden; container-type: inline-size; isolation: isolate; }
+.tk2-layers { position: absolute; }
+.tk2-layers .ly { position: absolute; left: 0; right: 0; text-align: center; line-height: 1.2; white-space: nowrap; }
+.tk2-stub { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px 12px 10px; border-top: 2px dashed color-mix(in srgb, var(--fg) 55%, transparent); }
+.tk2-stub.land { top: 0; bottom: 0; left: 74%; right: 0; border-top: 0; border-left: 2px dashed color-mix(in srgb, var(--fg) 55%, transparent); padding: 10px 8px; }
+.tk2-stub .sc-head { justify-content: center; }
+.tk2-stub .sc-head b { font-size: 11px; color: var(--fg); opacity: .9; letter-spacing: .06em; }
+.tk2-stub.land .sc-head b { font-size: 10px; }
+.tk2-stub .sc-row { gap: 7px; }
+.tk2-stub.land .sc-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.tk2-stub .sc-cell { box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 2px 6px rgba(0,0,0,.22); border-radius: 8px; }
+.d-body > .sc-msg { margin: -4px 0 0; color: var(--tertiary); }
+.d-body > .sc-msg.tense, .d-body > .sc-msg.win { color: var(--primary); }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(3,9,15,.15); cursor: pointer; padding: 0; }
+.sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary); }
+.ed-root { min-height: 100%; padding-top: 40px; background: #fff; }
+.ed-header { display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 12px 10px 4px; border-bottom: 1px solid var(--border); }
+.ed-title b { display: block; font-size: 17px; }
+.ed-title small { font-size: 12px; color: var(--tertiary); }
+.ed-saved { font-size: 12px; color: var(--tertiary); }
+.ed-save { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: rgba(33,112,214,.45); color: #fff; font-weight: 600; }
+.ed-canvas { display: grid; place-items: center; padding: 24px 16px; background-color: var(--surface); background-image: radial-gradient(rgba(100,116,139,.25) 1px, transparent 1px); background-size: 14px 14px; }
+.tk2-wrap.ed { width: min(240px, 100%); }
+.tk2-wrap.ed.land { width: min(320px, 100%); }
+.ed-guide { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; border-top: 2px dashed color-mix(in srgb, var(--fg) 75%, transparent); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fg) 18%, transparent) 0 6px, transparent 6px 12px); display: grid; place-items: center; padding: 6px 8px; }
+.ed-guide.land { top: 0; left: 74%; border-top: 0; border-left: 2px dashed color-mix(in srgb, var(--fg) 75%, transparent); }
+.ed-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; font-size: 10px; font-weight: 700; color: #fff; background: rgba(3,9,15,.65); padding: 3px 7px; border-radius: 999px; }
+.ed-guide.land .ed-label { transform: translate(-50%, -50%) rotate(90deg); }
+.ed-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; height: 100%; }
+.ed-guide.land .ed-cells { grid-template-columns: 1fr; grid-template-rows: repeat(3, 1fr); }
+.ed-cell.silver { background: linear-gradient(135deg, #f4f6fa, #c9d1dd 40%, #9fabbd 65%, #e8ecf2) !important; }
+.ed-cell { border-radius: 6px; background: linear-gradient(135deg, #fbe58f, #f5c518 40%, #dca400 65%, #fbe07a); box-shadow: 0 0 0 1.5px rgba(255,255,255,.8); opacity: .9; }
+.ed-panel { padding: 4px 16px 24px; }
+.ed-panel section { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.ed-panel h3 { margin: 0 0 10px; font-size: 13px; color: var(--tertiary); font-weight: 600; }
+.ed-panel ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--tertiary); line-height: 1.6; }
+.ed-shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ed-shape { height: 64px; border: 1px solid var(--border); border-radius: 12px; background: #fff; display: grid; place-items: center; cursor: pointer; }
+.ed-shape span { display: block; height: 40px; max-width: 48px; background: #cbd5e1; }
+.ed-shape.on { border-color: var(--primary); background: var(--brand-50); }
+.ed-shape.on span { background: var(--primary); }
+.ed-event { background: var(--brand-50); border-radius: 12px; padding: 12px 14px !important; margin-top: 12px; border: 1px solid var(--brand-200) !important; }
+.ed-event-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ed-event-row b { font-size: 14px; }
+.ed-event p { margin: 8px 0 0; font-size: 12.5px; color: #334155; line-height: 1.55; }
+.switch { position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; background: #cbd5e1; cursor: pointer; flex-shrink: 0; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch.on { background: var(--primary); }
+.switch.on span { transform: translateX(18px); }
+.controls .swatches .sw { width: 24px; height: 24px; }
+
+/* D 뒷면 긁기 */
+.flip-wrap { position: relative; align-self: center; width: min(320px, 100%); max-width: 100%; perspective: 1200px; }
+.flip-wrap.land { width: min(358px, 100%); }
+.flip-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,1.25,.5,1); }
+.flip-inner.flipped { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; filter: drop-shadow(0 3px 12px rgba(3,9,15,.2)); }
+.face.back { transform: rotateY(180deg); }
+.face .tk2 { width: 100%; height: 100%; }
+.face-btn { cursor: pointer; }
+.flip-inner.peek { animation: peek 1.9s ease-in-out .6s 1; }
+@keyframes peek { 0%, 100% { transform: rotateY(0); } 20% { transform: rotateY(-26deg) translateY(-6px); } 40% { transform: rotateY(0); } 58% { transform: rotateY(-15deg) translateY(-3px); } 76% { transform: rotateY(0); } }
+.flip-glow { position: absolute; inset: 8%; border-radius: 24px; background: radial-gradient(circle, rgba(245,197,24,.95), rgba(245,197,24,0) 70%); filter: blur(16px); opacity: 0; pointer-events: none; }
+.flip-wrap.peeking .flip-glow { animation: glow 1.9s ease-in-out .6s 1; }
+@keyframes glow { 20%, 58% { opacity: .9; } 0%, 40%, 76%, 100% { opacity: 0; } }
+.back-card { background: radial-gradient(120% 80% at 50% 0%, #1d4c9a 0%, #0e3366 55%, #0a2450 100%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6% 9% 5%; }
+.back-card::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(245,197,24,.35) 1px, transparent 1.5px); background-size: 18px 18px; opacity: .35; }
+.bk-eyebrow { position: relative; font-size: 3.2cqw; letter-spacing: .3em; font-weight: 700; color: var(--spark); }
+.bk-title { position: relative; font-size: 9cqw; font-weight: 700; color: var(--spark); text-shadow: 0 2px 0 #7a5200; line-height: 1.1; }
+.bk-sub { position: relative; font-size: 4cqw; font-weight: 500; color: #dce8f8; }
+.bk-chips { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 1cqw; }
+.bk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 3.4cqw; color: #fff; white-space: nowrap; }
+.bk-chip svg { width: 5.5cqw; height: 5.5cqw; }
+.bk-row { position: relative; width: 100%; flex: none; gap: 3cqw; }
+.bk-row .sc-cell { aspect-ratio: 3 / 4; }
+.back-card.land .bk-row { width: 86%; }
+.back-card.land .bk-row .sc-cell { aspect-ratio: 1 / 1; }
+.bk-hint { position: relative; font-size: 3.4cqw; color: #f5d76e; font-weight: 600; }
+.back-card.land .bk-hint { display: none; }
+.bk-row .sc-cell { border-radius: 10px; box-shadow: 0 0 0 2px rgba(245,197,24,.7), 0 4px 10px rgba(0,0,0,.3); }
+.bk-foot { position: relative; font-size: 3cqw; color: #9fb1d1; letter-spacing: .04em; }
+.back-card.land { padding: 6% 9% 4%; }
+.back-card.side { padding-left: 16%; padding-right: 16%; }
+.back-card.land .bk-title { font-size: 6.4cqw; }
+.back-card.land .bk-sub { font-size: 3cqw; }
+.back-card.land .bk-eyebrow { font-size: 2.4cqw; }
+.back-card.land .bk-foot { font-size: 2.4cqw; }
+.d-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -6px; }
+.flip-btn { border: 1px solid var(--border); background: #fff; color: var(--base); border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.flip-btn.strong { background: var(--spark); border-color: var(--spark); color: var(--brand-900); box-shadow: 0 3px 0 var(--spark-deep); }
+.ed-mini { display: inline-flex; gap: 3px; padding: 5px 6px; border-radius: 6px; background: var(--brand-900); }
+.ed-mini i { width: 12px; height: 16px; border-radius: 3px; background: linear-gradient(135deg, #fbe58f, #f5c518 45%, #dca400); }
+
+/* C 잭팟: A 의 구조에 어두운 배경 · 네온 테두리 · 금색 연출 */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.c-root { background: radial-gradient(120% 55% at 50% 0%, #1b2b6e 0%, #0b1233 45%, #05070f 100%); }
+.c-root .a-skyline g { fill: rgba(129,169,218,.07); }
+.c-root .wm-top { color: var(--spark); text-shadow: 0 0 8px rgba(245,197,24,.8); }
+.c-root .wm-slot { text-shadow: 0 0 6px #fff, 0 0 16px var(--spark), 0 0 30px #ff8a00, 0 4px 0 #7a2e00; }
+.c-root .a-period { color: #b9c7e3; }
+.c-root .cab { background: linear-gradient(180deg, #1b2240, #0c1124); color: #e8eefb; box-shadow: 0 0 0 2px rgba(129,169,218,.3), 0 0 32px rgba(33,112,214,.45), 0 16px 34px rgba(0,0,0,.6); }
+.c-root .bulb { animation-name: bulb-c; background: #3a2a10; }
+.c-root .bulb:nth-child(even) { animation-name: bulb-c2; }
+@keyframes bulb-c { 0%, 100% { background: #3a2a10; box-shadow: none; } 45%, 55% { background: #ffd84d; box-shadow: 0 0 10px 3px rgba(255,200,40,.8); } }
+@keyframes bulb-c2 { 0%, 100% { background: #3a1a10; box-shadow: none; } 45%, 55% { background: #ff8a3d; box-shadow: 0 0 10px 3px rgba(255,120,40,.75); } }
+.c-root .cab.celebrate .bulb { animation: bulb-win-c .5s steps(1) infinite; }
+@keyframes bulb-win-c { 0% { background: #ffd84d; box-shadow: 0 0 12px 4px rgba(255,200,40,.85); } 50% { background: #ff4d4d; box-shadow: 0 0 12px 4px rgba(255,77,77,.8); } }
+.c-root .progress-text { color: #b9c7e3; }
+.c-root .progress-text b { color: var(--spark); }
+.c-root .book-btn, .c-root .gift-btn, .c-root .chance { background: rgba(255,255,255,.07); color: #b9c7e3; }
+.c-root .book-btn svg *, .c-root .gift-btn svg * { stroke: var(--spark); }
+.c-root .chance b { color: var(--spark); }
+.c-root .reels { border: 4px solid transparent; padding: 7px; border-radius: 20px; background: linear-gradient(#05070f, #05070f) padding-box, conic-gradient(from var(--ang), #ff3d6e, #ff8a00, #f5c518, #3ddc84, #2170d6, #8a5cff, #ff3d6e) border-box; box-shadow: 0 0 18px rgba(255,138,0,.45), 0 0 40px rgba(33,112,214,.35); animation: neon-spin 4s linear infinite; }
+@keyframes neon-spin { to { --ang: 360deg; } }
+.c-root .cab.celebrate .reels { background: linear-gradient(#05070f, #05070f) padding-box, linear-gradient(135deg, #ff3d3d, #ff8a00, #ff3d3d) border-box; box-shadow: 0 0 26px rgba(255,61,61,.85), 0 0 64px rgba(255,138,0,.55); }
+.c-root .reel { background: linear-gradient(180deg, #a3acbd 0%, #fff 24%, #fff 76%, #a3acbd 100%); }
+.c-root .reel::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 74%, rgba(0,0,0,.35) 100%); }
+.c-root .payline { border-color: rgba(245,197,24,.9); box-shadow: 0 0 10px rgba(245,197,24,.45); }
+.c-root .payline::before { border-left-color: var(--spark); }
+.c-root .payline::after { border-right-color: var(--spark); }
+.c-root .banner { background: rgba(245,197,24,.12); color: var(--spark); }
+.c-root .banner.lose, .c-root .banner.off { background: rgba(255,255,255,.06); color: #9fb1d1; }
+.c-root .banner.tense { background: rgba(255,138,0,.2); color: #ffd84d; }
+.c-root .banner.retry { background: linear-gradient(90deg, #2170d6, #8a5cff); color: #fff; }
+.c-root .banner.win { background: linear-gradient(90deg, #ff3d3d, #ff8a00, #f5c518); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.c-root .prizes-label { color: #9fb1d1; }
+.c-root .prize-chip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); color: #fff; }
+.c-root .prize-chip small { color: #9fb1d1; }
+.c-root .spin { background: linear-gradient(180deg, #ffe07a, #f5a300); color: #4a1f00; box-shadow: 0 6px 0 #a35f00, 0 0 22px rgba(255,184,0,.55); }
+.c-root .spin:active:not(:disabled) { box-shadow: 0 2px 0 #a35f00, 0 0 14px rgba(255,184,0,.5); }
+.c-root .spin:disabled { background: #3b4358; color: #9fb1d1; box-shadow: 0 6px 0 #232a3d; }
+.c-root .rays { background: repeating-conic-gradient(rgba(255,150,0,.55) 0 9deg, rgba(255,61,61,0) 9deg 18deg); }
+.c-root .stamp { font-size: 60px; color: #ffd84d; -webkit-text-stroke: 1.5px #7a2e00; text-shadow: 0 1px 0 #e8b000, 0 2px 0 #d29a00, 0 3px 0 #b88200, 0 4px 0 #9a6a00, 0 5px 0 #7a4f00, 0 6px 0 #5e3a00, 0 10px 18px rgba(0,0,0,.6), 0 0 30px rgba(255,138,0,.9); }
+.c-root .a-links { background: rgba(255,255,255,.06); }
+.flash { position: absolute; inset: 0; z-index: 25; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255,210,80,.75), rgba(255,61,61,.55) 45%, rgba(255,61,61,0) 75%); animation: flash .8s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 핸드폰으로 열면: 휴대폰 틀 없이 앱 화면을 꽉 차게, 위에 A/B 전환 막대, 조작판 · 메모는 아래로 */
+@media (max-width: 700px) {
+  body { padding-block: 14px 40px; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--page-bg); }
+  .intro { margin-bottom: 10px; gap: 4px; }
+  .intro h1 { font-size: 20px; }
+  .intro p { font-size: 13px; line-height: 1.5; }
+  .mbar { display: flex; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; gap: 8px; align-items: center; background: var(--page-bg); padding-block: 8px; }
+  .mbar .seg { flex: 1; }
+  .mbar .seg button { padding: 7px 4px; }
+  .to-ctl { border: 1px solid var(--page-line); background: var(--page-card); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 700; color: var(--page-accent); white-space: nowrap; cursor: pointer; }
+  .stage { gap: 16px; }
+  .device { order: 1; justify-self: stretch; width: auto; max-width: none; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none;
+    margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+  .controls { order: 2; }
+  .notes { order: 3; }
+  .screen { height: auto; min-height: calc(100vh - 64px); min-height: calc(100svh - 64px - env(safe-area-inset-top, 0px)); border-radius: 0; overflow: clip; isolation: auto; }
+  .app { position: static; overflow: visible; }
+  .statusbar { display: none; }
+  .a-root, .b-root, .home { padding-top: 0; }
+  .overlay, .sheet, .confetti, .flash, .dust { position: fixed; }
+  .sheet { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .b-footer { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner, .flip-inner.peek, .flip-wrap.peeking .flip-glow, .foil.recover, .sc-cell.hit, .c-root .reels, .flash, .slot-pill, .hdr-bubble, .bulb, .cell.hit, .overlay, .sheet, .spin, .spin::after, .banner.win, .b-result.win, .payline.tense, .burst, .rays, .stamp, .win-art::before, .win-art svg, .cab.thud, .b-card.thud, .chance b.pop, .b-footer b.pop { animation: none !important; }
+  .spin::after { display: none; }
+  .flip-inner { transition: none; }
+  .bulb:nth-child(odd) { background: var(--primary); }
+}
+</style>
+
+<header class="intro">
+  <h1>마끼고 슬롯 시안</h1>
+  <p>대표님 레퍼런스(아케이드 슬롯)의 구성은 살리고, 색 · 글꼴 · 모양은 마끼고 앱 토큰으로 옮긴 화면 시안이에요. 슬롯은 실제로 돌아가요. '상태 바꿔 보기'에서 시안과 상태를 바꿔 볼 수 있어요. 당첨 확률은 데모라서 높게 잡았어요.</p>
+</header>
+
+<div class="mbar">
+  <div class="seg" role="group" aria-label="시안" data-key="variant">
+    <button type="button" id="mv-a" data-val="a">A 아케이드</button>
+    <button type="button" id="mv-b" data-val="b">B 기본</button>
+    <button type="button" id="mv-c" data-val="c">C 잭팟</button>
+    <button type="button" id="mv-d" data-val="d">D 긁기</button>
+  </div>
+  <button type="button" class="to-ctl" id="to-ctl" aria-label="상태 바꾸기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+</div>
+
+<div class="stage">
+  <aside class="panel controls" id="controls" aria-labelledby="ctl-title">
+    <h2 class="ctl-title" id="ctl-title">상태 바꿔 보기</h2>
+    <div class="ctl"><span class="ctl-label" id="lbl-variant">시안</span>
+      <div class="seg" role="group" aria-labelledby="lbl-variant" data-key="variant">
+        <button type="button" id="v-a" data-val="a">A 아케이드</button>
+        <button type="button" id="v-b" data-val="b">B 기본형</button>
+        <button type="button" id="v-c" data-val="c">C 잭팟</button>
+        <button type="button" id="v-d" data-val="d">D 긁기</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-screen">화면</span>
+      <div class="seg" role="group" aria-labelledby="lbl-screen" data-key="screen">
+        <button type="button" id="s-event" data-val="event">이벤트</button>
+        <button type="button" id="s-home" data-val="home">홈 카드</button>
+        <button type="button" id="s-exit" data-val="exit">완료 안내</button>
+        <button type="button" id="s-editor" data-val="editor">업체 편집기</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-shape">티켓 모양 (D)</span>
+      <div class="seg" role="group" aria-labelledby="lbl-shape" data-key="tkShape">
+        <button type="button" id="sh-rr" data-val="ROUND_RECT">둥근</button>
+        <button type="button" id="sh-sn" data-val="SIDE_NOTCH">오른쪽 홈</button>
+        <button type="button" id="sh-bn" data-val="BOTTOM_NOTCHES">아래 홈</button>
+        <button type="button" id="sh-st" data-val="STUB_NOTCHES">가로</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-color">배경색 (D)</span>
+      <div class="swatches" role="group" aria-labelledby="lbl-color" id="ctl-colors"></div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-ch">남은 기회</span>
+      <div class="seg" role="group" aria-labelledby="lbl-ch" data-key="chances">
+        <button type="button" id="c-0" data-val="0">0번</button>
+        <button type="button" id="c-1" data-val="1">1번</button>
+        <button type="button" id="c-3" data-val="3">3번</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-force">다음 결과</span>
+      <div class="seg" role="group" aria-labelledby="lbl-force" data-key="force">
+        <button type="button" id="f-random" data-val="random">랜덤</button>
+        <button type="button" id="f-win" data-val="win">당첨</button>
+        <button type="button" id="f-retry" data-val="retry">한 번 더</button>
+        <button type="button" id="f-lose" data-val="lose">꽝</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-ev">이벤트 상태</span>
+      <div class="seg" role="group" aria-labelledby="lbl-ev" data-key="ev">
+        <button type="button" id="e-live" data-val="live">진행 중</button>
+        <button type="button" id="e-soldout" data-val="soldout">상품 소진</button>
+        <button type="button" id="e-ended" data-val="ended">종료</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-scope">대상 업체</span>
+      <div class="seg" role="group" aria-labelledby="lbl-scope" data-key="scope">
+        <button type="button" id="sc-all" data-val="all">모든 업체</button>
+        <button type="button" id="sc-sel" data-val="selected">고른 업체만</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label" id="lbl-entry">홈 진입</span>
+      <div class="seg" role="group" aria-labelledby="lbl-entry" data-key="entry">
+        <button type="button" id="en-header" data-val="header">아이콘 밑</button>
+        <button type="button" id="en-split" data-val="split">반 칸 카드</button>
+      </div></div>
+    <button type="button" class="sim" id="simulate">발렛 1번 출차 완료하기</button>
+    <p class="hint" id="sim-hint">5번 채우면 기회가 1번 생기고 출차 완료 안내가 떠요.</p>
+  </aside>
+
+  <div class="device"><div class="screen" id="screen" aria-label="앱 화면 미리보기"></div></div>
+
+  <aside class="panel notes" id="notes" aria-live="polite"></aside>
+</div>
+
+<template id="logo-blue"><svg aria-hidden="true" viewBox="0 0 95.47 38.68" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(0.0 10.684)">
+<path d="M9.51607 0.784521C9.53881 0.784521 9.6525 0.784521 9.85715 0.784521C10.0845 0.784521 10.3233 0.784521 10.5734 0.784521C10.8463 0.784521 11.085 0.79589 11.2897 0.818629C11.5171 0.818629 11.6308 0.818629 11.6308 0.818629C12.3584 0.818629 12.9496 0.955061 13.4044 1.22792C13.8592 1.47805 14.2116 1.79639 14.4617 2.18295C14.7346 2.54677 14.9165 2.94469 15.0075 3.37673C15.0984 3.80876 15.1439 4.19532 15.1439 4.5364V21.8291C15.1439 21.8519 15.1325 21.9883 15.1098 22.2384C15.1098 22.4658 15.087 22.7387 15.0416 23.057C14.9961 23.3753 14.9279 23.7051 14.8369 24.0461C14.7687 24.3872 14.6664 24.6715 14.5299 24.8988C14.348 25.1717 14.0752 25.3877 13.7113 25.5469C13.3703 25.7061 13.0178 25.8311 12.654 25.9221C12.3129 25.9903 11.9946 26.0358 11.699 26.0585C11.4034 26.0585 11.2442 26.0585 11.2215 26.0585H5.04793C4.84328 26.0585 4.52494 26.0471 4.09291 26.0244C3.68361 25.9789 3.25158 25.8993 2.79681 25.7856C2.34204 25.6492 1.91 25.4559 1.50071 25.2058C1.11415 24.9557 0.829917 24.6146 0.648008 24.1826C0.329667 23.4322 0.147758 22.6477 0.102281 21.8291C0.0795421 21.0105 0.0795421 20.2033 0.102281 19.4075V7.1286C0.102281 7.06038 0.0795422 6.833 0.0340649 6.44644C0.0113263 6.03714 -4.30516e-05 5.58237 -4.30516e-05 5.08212C-4.30516e-05 4.55913 0.0340649 4.03615 0.102281 3.51316C0.170497 2.96743 0.295559 2.51266 0.477468 2.14884C0.704854 1.69407 1.01183 1.36436 1.39838 1.15971C1.78494 0.955062 2.2056 0.829999 2.66038 0.784521C3.13789 0.716306 3.6154 0.704937 4.09291 0.750414C4.59316 0.773152 5.04793 0.784521 5.45723 0.784521C6.18486 0.784521 6.86702 0.79589 7.5037 0.818629C8.16312 0.818629 8.83391 0.807259 9.51607 0.784521ZM24.2848 10.5735C24.3985 10.5735 24.5008 10.5849 24.5918 10.6076C24.7055 10.6303 24.8192 10.6417 24.9329 10.6417C25.0466 10.6645 25.1716 10.6872 25.3081 10.7099C25.4445 10.7099 25.5809 10.7213 25.7173 10.744C25.9675 10.7895 26.2176 10.8805 26.4677 11.0169C26.7178 11.1306 26.8998 11.3125 27.0134 11.5626C27.1726 11.8128 27.2522 12.1084 27.2522 12.4494C27.2522 12.6313 27.2408 12.8019 27.2181 12.9611C27.2181 13.0975 27.1954 13.2567 27.1499 13.4386C27.1044 13.6205 27.0476 13.8138 26.9793 14.0184C26.9339 14.2231 26.8315 14.3822 26.6724 14.4959C26.354 14.7233 26.0471 14.8711 25.7515 14.9393C25.3876 14.9848 24.9442 14.9962 24.4212 14.9734C23.8983 14.9507 23.4549 14.9507 23.091 14.9734C23.0683 14.9734 23.0456 14.9848 23.0228 15.0075H22.9887L22.9546 15.0416V15.144C22.9546 15.4168 22.9546 15.7465 22.9546 16.1331C22.9546 16.4969 22.9546 16.8835 22.9546 17.2928C22.9546 17.6793 22.9546 18.0659 22.9546 18.4524C22.9546 18.8163 22.9546 19.146 22.9546 19.4416C23.0001 20.624 23.0001 21.7836 22.9546 22.9206V23.3981C22.9546 23.6937 22.9432 24.0234 22.9205 24.3872C22.9205 24.7283 22.8978 25.0694 22.8523 25.4105C22.8068 25.7515 22.7272 26.0812 22.6135 26.3996C22.4998 26.6952 22.3407 26.9453 22.136 27.15C21.8631 27.4683 21.4993 27.6275 21.0446 27.6275C21.0446 27.6275 21.0218 27.6161 20.9763 27.5934C20.4306 27.5706 19.9872 27.4115 19.6461 27.1159C19.3278 26.8202 19.0777 26.4564 18.8958 26.0244C18.7366 25.5924 18.6343 25.149 18.5888 24.6942C18.5433 24.2167 18.5206 23.796 18.5206 23.4322V3.17208C18.5206 3.14934 18.5206 3.04701 18.5206 2.86511C18.5206 2.66046 18.5433 2.43307 18.5888 2.18295C18.6343 1.91008 18.7025 1.63722 18.7934 1.36436C18.9071 1.06875 19.0549 0.829999 19.2368 0.648089C19.396 0.488919 19.6234 0.375226 19.919 0.30701C20.2373 0.216055 20.5216 0.170578 20.7717 0.170578C21.2719 0.170578 21.6926 0.341118 22.0337 0.682199C22.352 1.00054 22.5339 1.34162 22.5794 1.70544C22.6476 2.04652 22.7045 2.41033 22.75 2.79689C22.7727 2.88784 22.7841 3.02428 22.7841 3.20619C22.8295 3.59274 22.8523 3.99067 22.8523 4.39996C22.875 4.80926 22.8978 5.21855 22.9205 5.62785C22.9205 5.87797 22.9205 6.1281 22.9205 6.37822C22.9432 6.60561 22.9546 6.84437 22.9546 7.09449C22.9319 7.23092 22.9205 7.36736 22.9205 7.50379C22.9432 7.61748 22.9546 7.73117 22.9546 7.84487V9.75491C22.9546 9.8686 22.9546 9.99367 22.9546 10.1301C22.9546 10.2665 22.9773 10.3916 23.0228 10.5053C23.0228 10.528 23.1365 10.5394 23.3639 10.5394C23.5913 10.5394 23.7163 10.5394 23.7391 10.5394C23.9437 10.5849 24.1029 10.5962 24.2166 10.5735H24.2848ZM4.4681 20.8741C4.49084 21.056 4.55905 21.2379 4.67274 21.4198C4.80918 21.6017 5.00246 21.7154 5.25258 21.7609L8.42462 21.795C8.69748 21.7723 8.97035 21.7495 9.24321 21.7268C9.51607 21.6813 9.7662 21.5904 9.99358 21.4539C10.2437 21.3175 10.3801 21.0787 10.4029 20.7377C10.4256 20.3966 10.4256 20.0669 10.4029 19.7485V19.3734C10.4029 19.0777 10.4029 18.8276 10.4029 18.623C10.4029 18.3956 10.4029 18.1796 10.4029 17.9749C10.4029 17.7703 10.4029 17.5656 10.4029 17.361C10.4029 17.1336 10.4029 16.8721 10.4029 16.5765V8.35648C10.4029 8.06088 10.3915 7.77665 10.3688 7.50379C10.346 7.25366 10.3233 7.00354 10.3006 6.75341C10.3006 6.50329 10.2892 6.28727 10.2664 6.10536C10.221 5.67333 10.0618 5.41183 9.78894 5.32088C9.53881 5.20718 9.34553 5.15034 9.2091 5.15034H9.17499L6.27582 5.08212C5.73009 5.08212 5.33217 5.16171 5.08204 5.32088C4.83192 5.48005 4.65001 5.7188 4.53631 6.03715C4.51357 6.15084 4.49084 6.32138 4.4681 6.54876C4.4681 6.75341 4.4681 6.9808 4.4681 7.23092C4.4681 7.45831 4.4681 7.69706 4.4681 7.94719C4.4681 8.17458 4.4681 8.35648 4.4681 8.49292V20.8741ZM51.7207 24.2849C51.6753 24.5578 51.6411 24.8306 51.6184 25.1035C51.5957 25.3536 51.5388 25.6151 51.4479 25.888C51.4024 25.9789 51.3683 26.0585 51.3455 26.1267C51.3228 26.1949 51.2887 26.2745 51.2432 26.3655C51.0841 26.6838 50.8794 26.9339 50.6293 27.1159C50.1063 27.4342 49.5265 27.5138 48.8898 27.3546C48.526 27.2864 48.2304 27.15 48.003 26.9453C47.7983 26.7634 47.6391 26.536 47.5255 26.2632C47.4345 25.9676 47.3549 25.6833 47.2867 25.4105C47.2412 25.1376 47.2185 24.8988 47.2185 24.6942C47.2185 24.4895 47.2185 24.3758 47.2185 24.3531V3.92245C47.2185 3.64959 47.2185 3.35399 47.2185 3.03564C47.2185 2.7173 47.2412 2.39896 47.2867 2.08062C47.3322 1.76228 47.4004 1.46668 47.4913 1.19382C47.5823 0.920953 47.7074 0.704936 47.8665 0.545767C48.1167 0.295641 48.3782 0.14784 48.651 0.102363C48.9239 0.0341467 49.2195 3.85073e-05 49.5378 3.85073e-05C49.9244 3.85073e-05 50.2768 0.113732 50.5952 0.341118C50.9362 0.545765 51.175 0.841368 51.3114 1.22792C51.5161 1.70544 51.6298 2.20569 51.6525 2.72868C51.6753 3.25166 51.698 3.77465 51.7207 4.29764V4.46818C51.7662 6.21905 51.7776 8.01541 51.7548 9.85723C51.7321 11.6991 51.7207 13.4386 51.7207 15.0757V23.057C51.7207 23.2617 51.7207 23.4663 51.7207 23.671C51.7435 23.8756 51.7435 24.0802 51.7207 24.2849ZM31.6653 21.1811C31.6653 20.9082 31.6539 20.6353 31.6312 20.3625C31.6312 20.0896 31.6312 19.8168 31.6312 19.5439V8.59524C31.6312 8.20868 31.6312 7.8335 31.6312 7.46968C31.6312 7.10586 31.6084 6.74204 31.5629 6.37822C31.5402 6.26453 31.5061 6.10536 31.4606 5.90071C31.4379 5.69607 31.3697 5.55963 31.256 5.49142C31.1423 5.44594 31.0058 5.43457 30.8467 5.45731C30.7102 5.45731 30.5738 5.44594 30.4374 5.4232C30.3692 5.4232 30.3237 5.4232 30.3009 5.4232C30.3009 5.4232 30.2668 5.4232 30.1986 5.4232C30.1304 5.4232 29.9826 5.4232 29.7552 5.4232C29.5506 5.4232 29.1981 5.4232 28.6979 5.4232C28.4477 5.4232 28.1749 5.41183 27.8793 5.38909C27.6064 5.34362 27.3563 5.25266 27.1289 5.11623C26.8106 4.88884 26.5945 4.65009 26.4809 4.39996C26.3672 4.14984 26.3103 3.8315 26.3103 3.44494C26.3103 3.05838 26.4013 2.6832 26.5832 2.31938C26.6969 2.06925 26.8447 1.87598 27.0266 1.73954C27.1403 1.62585 27.2994 1.5349 27.5041 1.46668C27.7315 1.37573 27.9361 1.30751 28.118 1.26203C28.5955 1.14834 29.0048 1.09149 29.3459 1.09149C29.7097 1.06875 30.1418 1.05739 30.642 1.05739H33.1319C33.2229 1.05739 33.3138 1.05739 33.4048 1.05739C33.4957 1.05739 33.598 1.06875 33.7117 1.09149C33.9391 1.06875 34.1551 1.05739 34.3598 1.05739C34.5872 1.05739 34.8146 1.05739 35.0419 1.05739H39.3396C39.4532 1.05739 39.5669 1.05739 39.6806 1.05739C39.8171 1.05739 39.9421 1.06875 40.0558 1.09149C40.3742 1.11423 40.6925 1.14834 41.0108 1.19382C41.3519 1.23929 41.6589 1.31888 41.9318 1.43257C42.1137 1.50079 42.2842 1.59174 42.4434 1.70544C42.6253 1.81913 42.7731 1.95556 42.8868 2.11473C43.0914 2.43307 43.2051 2.75141 43.2279 3.06975C43.2506 3.38809 43.2847 3.74054 43.3302 4.1271C43.3984 4.74104 43.4211 5.36635 43.3984 6.00304C43.3984 6.61698 43.3984 7.24229 43.3984 7.87897V18.7253C43.3984 18.7708 43.3984 18.9527 43.3984 19.271C43.4211 19.5894 43.4325 19.9759 43.4325 20.4307C43.4552 20.8855 43.4552 21.363 43.4325 21.8632C43.4325 22.3407 43.4211 22.7614 43.3984 23.1252C43.3757 23.58 43.2733 24.0461 43.0914 24.5236C42.9322 25.0012 42.5571 25.365 41.9659 25.6151C41.7385 25.6833 41.5338 25.7402 41.3519 25.7856C41.17 25.8311 40.9881 25.8539 40.8062 25.8539C40.5106 25.8539 40.215 25.797 39.9194 25.6833C39.6238 25.5469 39.4078 25.3536 39.2713 25.1035C38.9303 24.3986 38.7597 23.5914 38.7597 22.6818C38.7597 22.4317 38.7597 22.1816 38.7597 21.9314C38.7597 21.6813 38.7483 21.4312 38.7256 21.1811V8.59524C38.7256 8.20868 38.7142 7.8335 38.6915 7.46968C38.6915 7.10586 38.6688 6.74204 38.6233 6.37822C38.6233 6.26453 38.6005 6.10536 38.5551 5.90071C38.5323 5.69607 38.4641 5.55963 38.3504 5.49142C38.2367 5.44594 38.1003 5.43457 37.9411 5.45731C37.8047 5.45731 37.6683 5.44594 37.5318 5.4232C37.3727 5.40046 37.168 5.40046 36.9179 5.4232C36.6905 5.44594 36.4972 5.44594 36.338 5.4232V7.43557V18.7253C36.338 18.7708 36.338 18.9527 36.338 19.271C36.3608 19.5894 36.3722 19.9759 36.3722 20.4307C36.3722 20.8855 36.3722 21.363 36.3722 21.8632C36.3722 22.3407 36.3608 22.7614 36.338 23.1252C36.3153 23.3526 36.2812 23.5914 36.2357 23.8415C36.1902 24.0916 36.1107 24.3304 35.997 24.5578C35.906 24.7624 35.7696 24.9671 35.5877 25.1717C35.4285 25.3536 35.2011 25.5014 34.9055 25.6151C34.6781 25.6833 34.4621 25.7402 34.2575 25.7856C34.0756 25.8311 33.905 25.8539 33.7458 25.8539C33.4275 25.8539 33.1205 25.797 32.8249 25.6833C32.5293 25.5469 32.3247 25.3536 32.211 25.1035C31.8926 24.4213 31.7107 23.6141 31.6653 22.6818V21.1811ZM58.1027 5.96893C57.7162 5.96893 57.2728 5.92345 56.7725 5.8325C56.295 5.7188 55.9198 5.45731 55.647 5.04801C55.4878 4.77515 55.3855 4.46818 55.34 4.1271C55.2945 3.78602 55.3172 3.45631 55.4082 3.13797C55.5901 2.50129 56.0108 2.03515 56.6702 1.73954C56.8066 1.69407 56.9431 1.64859 57.0795 1.60311C57.2159 1.55763 57.3637 1.51216 57.5229 1.46668C57.9549 1.35299 58.3074 1.29614 58.5802 1.29614C58.8758 1.2734 59.251 1.25066 59.7058 1.22792C59.9104 1.22792 60.0696 1.22792 60.1833 1.22792C60.297 1.22792 60.4448 1.21656 60.6267 1.19382C60.8086 1.19382 60.9337 1.19382 61.0019 1.19382C61.0701 1.17108 61.2065 1.15971 61.4112 1.15971C61.5249 1.15971 61.8091 1.15971 62.2639 1.15971C62.7187 1.15971 63.2417 1.15971 63.8329 1.15971C64.4468 1.15971 65.0949 1.17108 65.777 1.19382C66.4592 1.19382 67.0959 1.19382 67.6871 1.19382C68.301 1.19382 68.824 1.20519 69.256 1.22792C69.7108 1.22792 69.995 1.22792 70.1087 1.22792C70.4498 1.25066 70.8022 1.26203 71.1661 1.26203C71.5299 1.26203 71.8937 1.26203 72.2575 1.26203C72.6668 1.26203 73.0647 1.2734 73.4513 1.29614C73.8606 1.31888 74.2699 1.35299 74.6792 1.39846C74.8611 1.44394 75.043 1.47805 75.2249 1.50079C75.4296 1.52353 75.6228 1.59174 75.8047 1.70544C76.0549 1.84187 76.2482 2.04652 76.3846 2.31938C76.521 2.5695 76.6233 2.85374 76.6916 3.17208C76.7825 3.46768 76.8394 3.77465 76.8621 4.09299C76.8848 4.41133 76.8962 4.69557 76.8962 4.94569C76.8962 5.26403 76.8962 5.571 76.8962 5.8666C76.9189 6.16221 76.9303 6.46918 76.9303 6.78752C76.953 7.21955 76.9644 7.7198 76.9644 8.28827C76.9644 8.85673 76.953 9.35698 76.9303 9.78902C76.9076 10.7213 76.8848 11.6422 76.8621 12.5518C76.8621 13.4386 76.8621 14.3481 76.8621 15.2804C76.8621 15.6442 76.828 16.008 76.7598 16.3719C76.6915 16.7129 76.5437 17.0426 76.3164 17.361C76.0662 17.6793 75.7593 17.9067 75.3954 18.0431C75.0316 18.1568 74.6564 18.1568 74.2699 18.0431C73.8151 17.9294 73.474 17.7362 73.2466 17.4633C73.042 17.1677 72.8828 16.838 72.7691 16.4742C72.6782 16.0876 72.6213 15.6897 72.5986 15.2804C72.5759 14.8484 72.5418 14.4504 72.4963 14.0866C72.3598 13.1316 72.2916 12.1993 72.2916 11.2898C72.3144 10.7668 72.303 10.1983 72.2575 9.58437C72.212 8.94769 72.1893 8.37922 72.1893 7.87897C72.1893 7.49242 72.1666 7.1286 72.1211 6.78752C72.0756 6.4237 71.8937 6.15084 71.5754 5.96893C71.4389 5.90071 71.2798 5.8666 71.0978 5.8666C70.9159 5.8666 70.6999 5.8666 70.4498 5.8666H69.7335C69.6198 5.88934 69.5061 5.90071 69.3925 5.90071C69.2788 5.87797 69.1651 5.8666 69.0514 5.8666H65.4359C64.9812 5.8666 64.5832 5.88934 64.2422 5.93482C63.9238 5.95756 63.5373 5.96893 63.0825 5.96893C62.6277 5.96893 62.2184 5.96893 61.8546 5.96893C61.5135 5.94619 61.1156 5.95756 60.6608 6.00304C60.4789 6.02578 60.3311 6.02578 60.2174 6.00304C60.1265 5.9803 59.99 5.96893 59.8081 5.96893H58.1027ZM77.0667 21.0446C77.135 21.0674 77.2032 21.0787 77.2714 21.0787C77.3396 21.056 77.4078 21.0446 77.476 21.0446C77.8626 21.0901 78.215 21.1697 78.5334 21.2834C78.8745 21.3743 79.2042 21.5563 79.5225 21.8291C79.8409 22.1475 80 22.5454 80 23.0229C80 23.273 79.9545 23.5459 79.8636 23.8415C79.7954 24.1144 79.6931 24.3304 79.5566 24.4895C79.3747 24.6715 79.1473 24.8079 78.8745 24.8988C78.6016 24.9898 78.3401 25.058 78.09 25.1035C77.8399 25.1262 77.6125 25.1376 77.4078 25.1376C77.2259 25.1376 77.1236 25.1376 77.1008 25.1376H58.0004C57.8867 25.1376 57.773 25.149 57.6593 25.1717C57.5456 25.1717 57.4319 25.1717 57.3182 25.1717C56.8407 25.1944 56.3291 25.1944 55.7834 25.1717C55.2377 25.1262 54.7715 24.9443 54.385 24.626C53.9074 24.1939 53.6687 23.7051 53.6687 23.1593C53.6687 22.8183 53.771 22.4658 53.9757 22.102C54.1803 21.7382 54.4532 21.488 54.7943 21.3516C55.249 21.1697 55.7152 21.0787 56.1927 21.0787C56.6929 21.0787 57.1932 21.0674 57.6934 21.0446H57.864C58.3415 21.0446 58.7849 21.0446 59.1942 21.0446C59.6035 21.0219 60.0014 21.0105 60.388 21.0105C60.7745 21.0105 61.1724 21.0219 61.5817 21.0446C61.991 21.0446 62.4572 21.0446 62.9802 21.0446L62.9461 13.7114C62.9461 13.5068 62.9802 13.2908 63.0484 13.0634C63.0939 12.8815 63.1734 12.6882 63.2871 12.4835C63.4236 12.2789 63.6168 12.0856 63.867 11.9037C64.1626 11.6991 64.515 11.574 64.9243 11.5285C65.3336 11.483 65.7315 11.5285 66.1181 11.665C66.5046 11.7786 66.8344 11.9833 67.1072 12.2789C67.3801 12.5518 67.5165 12.8928 67.5165 13.3021L67.5847 21.0446C68.8581 21.0446 70.0746 21.0333 71.2343 21.0105C72.394 20.9878 73.565 20.9992 74.7474 21.0446C75.1567 21.0674 75.5546 21.0674 75.9412 21.0446C76.3277 20.9992 76.7029 20.9992 77.0667 21.0446Z" fill="#2170D6"/>
+
+</g>
+<g transform="translate(77.466 0.0)">
+<path d="M4.23532 10.5883L2.11768 3.17651Z" fill="black"/>
+<path d="M4.23532 10.5883L2.11768 3.17651" stroke-width="2.91176" stroke-linecap="round" stroke="#F5C518"/>
+<path d="M9 12.7059L14.8235 6.88232Z" fill="black"/>
+<path d="M9 12.7059L14.8235 6.88232" stroke-width="2.91176" stroke-linecap="round" stroke="#F5C518"/>
+
+</g>
+</svg></template>
+<template id="logo-white"><svg aria-hidden="true" viewBox="0 0 95.47 38.68" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(0.0 10.684)">
+<path d="M9.51607 0.784521C9.53881 0.784521 9.6525 0.784521 9.85715 0.784521C10.0845 0.784521 10.3233 0.784521 10.5734 0.784521C10.8463 0.784521 11.085 0.79589 11.2897 0.818629C11.5171 0.818629 11.6308 0.818629 11.6308 0.818629C12.3584 0.818629 12.9496 0.955061 13.4044 1.22792C13.8592 1.47805 14.2116 1.79639 14.4617 2.18295C14.7346 2.54677 14.9165 2.94469 15.0075 3.37673C15.0984 3.80876 15.1439 4.19532 15.1439 4.5364V21.8291C15.1439 21.8519 15.1325 21.9883 15.1098 22.2384C15.1098 22.4658 15.087 22.7387 15.0416 23.057C14.9961 23.3753 14.9279 23.7051 14.8369 24.0461C14.7687 24.3872 14.6664 24.6715 14.5299 24.8988C14.348 25.1717 14.0752 25.3877 13.7113 25.5469C13.3703 25.7061 13.0178 25.8311 12.654 25.9221C12.3129 25.9903 11.9946 26.0358 11.699 26.0585C11.4034 26.0585 11.2442 26.0585 11.2215 26.0585H5.04793C4.84328 26.0585 4.52494 26.0471 4.09291 26.0244C3.68361 25.9789 3.25158 25.8993 2.79681 25.7856C2.34204 25.6492 1.91 25.4559 1.50071 25.2058C1.11415 24.9557 0.829917 24.6146 0.648008 24.1826C0.329667 23.4322 0.147758 22.6477 0.102281 21.8291C0.0795421 21.0105 0.0795421 20.2033 0.102281 19.4075V7.1286C0.102281 7.06038 0.0795422 6.833 0.0340649 6.44644C0.0113263 6.03714 -4.30516e-05 5.58237 -4.30516e-05 5.08212C-4.30516e-05 4.55913 0.0340649 4.03615 0.102281 3.51316C0.170497 2.96743 0.295559 2.51266 0.477468 2.14884C0.704854 1.69407 1.01183 1.36436 1.39838 1.15971C1.78494 0.955062 2.2056 0.829999 2.66038 0.784521C3.13789 0.716306 3.6154 0.704937 4.09291 0.750414C4.59316 0.773152 5.04793 0.784521 5.45723 0.784521C6.18486 0.784521 6.86702 0.79589 7.5037 0.818629C8.16312 0.818629 8.83391 0.807259 9.51607 0.784521ZM24.2848 10.5735C24.3985 10.5735 24.5008 10.5849 24.5918 10.6076C24.7055 10.6303 24.8192 10.6417 24.9329 10.6417C25.0466 10.6645 25.1716 10.6872 25.3081 10.7099C25.4445 10.7099 25.5809 10.7213 25.7173 10.744C25.9675 10.7895 26.2176 10.8805 26.4677 11.0169C26.7178 11.1306 26.8998 11.3125 27.0134 11.5626C27.1726 11.8128 27.2522 12.1084 27.2522 12.4494C27.2522 12.6313 27.2408 12.8019 27.2181 12.9611C27.2181 13.0975 27.1954 13.2567 27.1499 13.4386C27.1044 13.6205 27.0476 13.8138 26.9793 14.0184C26.9339 14.2231 26.8315 14.3822 26.6724 14.4959C26.354 14.7233 26.0471 14.8711 25.7515 14.9393C25.3876 14.9848 24.9442 14.9962 24.4212 14.9734C23.8983 14.9507 23.4549 14.9507 23.091 14.9734C23.0683 14.9734 23.0456 14.9848 23.0228 15.0075H22.9887L22.9546 15.0416V15.144C22.9546 15.4168 22.9546 15.7465 22.9546 16.1331C22.9546 16.4969 22.9546 16.8835 22.9546 17.2928C22.9546 17.6793 22.9546 18.0659 22.9546 18.4524C22.9546 18.8163 22.9546 19.146 22.9546 19.4416C23.0001 20.624 23.0001 21.7836 22.9546 22.9206V23.3981C22.9546 23.6937 22.9432 24.0234 22.9205 24.3872C22.9205 24.7283 22.8978 25.0694 22.8523 25.4105C22.8068 25.7515 22.7272 26.0812 22.6135 26.3996C22.4998 26.6952 22.3407 26.9453 22.136 27.15C21.8631 27.4683 21.4993 27.6275 21.0446 27.6275C21.0446 27.6275 21.0218 27.6161 20.9763 27.5934C20.4306 27.5706 19.9872 27.4115 19.6461 27.1159C19.3278 26.8202 19.0777 26.4564 18.8958 26.0244C18.7366 25.5924 18.6343 25.149 18.5888 24.6942C18.5433 24.2167 18.5206 23.796 18.5206 23.4322V3.17208C18.5206 3.14934 18.5206 3.04701 18.5206 2.86511C18.5206 2.66046 18.5433 2.43307 18.5888 2.18295C18.6343 1.91008 18.7025 1.63722 18.7934 1.36436C18.9071 1.06875 19.0549 0.829999 19.2368 0.648089C19.396 0.488919 19.6234 0.375226 19.919 0.30701C20.2373 0.216055 20.5216 0.170578 20.7717 0.170578C21.2719 0.170578 21.6926 0.341118 22.0337 0.682199C22.352 1.00054 22.5339 1.34162 22.5794 1.70544C22.6476 2.04652 22.7045 2.41033 22.75 2.79689C22.7727 2.88784 22.7841 3.02428 22.7841 3.20619C22.8295 3.59274 22.8523 3.99067 22.8523 4.39996C22.875 4.80926 22.8978 5.21855 22.9205 5.62785C22.9205 5.87797 22.9205 6.1281 22.9205 6.37822C22.9432 6.60561 22.9546 6.84437 22.9546 7.09449C22.9319 7.23092 22.9205 7.36736 22.9205 7.50379C22.9432 7.61748 22.9546 7.73117 22.9546 7.84487V9.75491C22.9546 9.8686 22.9546 9.99367 22.9546 10.1301C22.9546 10.2665 22.9773 10.3916 23.0228 10.5053C23.0228 10.528 23.1365 10.5394 23.3639 10.5394C23.5913 10.5394 23.7163 10.5394 23.7391 10.5394C23.9437 10.5849 24.1029 10.5962 24.2166 10.5735H24.2848ZM4.4681 20.8741C4.49084 21.056 4.55905 21.2379 4.67274 21.4198C4.80918 21.6017 5.00246 21.7154 5.25258 21.7609L8.42462 21.795C8.69748 21.7723 8.97035 21.7495 9.24321 21.7268C9.51607 21.6813 9.7662 21.5904 9.99358 21.4539C10.2437 21.3175 10.3801 21.0787 10.4029 20.7377C10.4256 20.3966 10.4256 20.0669 10.4029 19.7485V19.3734C10.4029 19.0777 10.4029 18.8276 10.4029 18.623C10.4029 18.3956 10.4029 18.1796 10.4029 17.9749C10.4029 17.7703 10.4029 17.5656 10.4029 17.361C10.4029 17.1336 10.4029 16.8721 10.4029 16.5765V8.35648C10.4029 8.06088 10.3915 7.77665 10.3688 7.50379C10.346 7.25366 10.3233 7.00354 10.3006 6.75341C10.3006 6.50329 10.2892 6.28727 10.2664 6.10536C10.221 5.67333 10.0618 5.41183 9.78894 5.32088C9.53881 5.20718 9.34553 5.15034 9.2091 5.15034H9.17499L6.27582 5.08212C5.73009 5.08212 5.33217 5.16171 5.08204 5.32088C4.83192 5.48005 4.65001 5.7188 4.53631 6.03715C4.51357 6.15084 4.49084 6.32138 4.4681 6.54876C4.4681 6.75341 4.4681 6.9808 4.4681 7.23092C4.4681 7.45831 4.4681 7.69706 4.4681 7.94719C4.4681 8.17458 4.4681 8.35648 4.4681 8.49292V20.8741ZM51.7207 24.2849C51.6753 24.5578 51.6411 24.8306 51.6184 25.1035C51.5957 25.3536 51.5388 25.6151 51.4479 25.888C51.4024 25.9789 51.3683 26.0585 51.3455 26.1267C51.3228 26.1949 51.2887 26.2745 51.2432 26.3655C51.0841 26.6838 50.8794 26.9339 50.6293 27.1159C50.1063 27.4342 49.5265 27.5138 48.8898 27.3546C48.526 27.2864 48.2304 27.15 48.003 26.9453C47.7983 26.7634 47.6391 26.536 47.5255 26.2632C47.4345 25.9676 47.3549 25.6833 47.2867 25.4105C47.2412 25.1376 47.2185 24.8988 47.2185 24.6942C47.2185 24.4895 47.2185 24.3758 47.2185 24.3531V3.92245C47.2185 3.64959 47.2185 3.35399 47.2185 3.03564C47.2185 2.7173 47.2412 2.39896 47.2867 2.08062C47.3322 1.76228 47.4004 1.46668 47.4913 1.19382C47.5823 0.920953 47.7074 0.704936 47.8665 0.545767C48.1167 0.295641 48.3782 0.14784 48.651 0.102363C48.9239 0.0341467 49.2195 3.85073e-05 49.5378 3.85073e-05C49.9244 3.85073e-05 50.2768 0.113732 50.5952 0.341118C50.9362 0.545765 51.175 0.841368 51.3114 1.22792C51.5161 1.70544 51.6298 2.20569 51.6525 2.72868C51.6753 3.25166 51.698 3.77465 51.7207 4.29764V4.46818C51.7662 6.21905 51.7776 8.01541 51.7548 9.85723C51.7321 11.6991 51.7207 13.4386 51.7207 15.0757V23.057C51.7207 23.2617 51.7207 23.4663 51.7207 23.671C51.7435 23.8756 51.7435 24.0802 51.7207 24.2849ZM31.6653 21.1811C31.6653 20.9082 31.6539 20.6353 31.6312 20.3625C31.6312 20.0896 31.6312 19.8168 31.6312 19.5439V8.59524C31.6312 8.20868 31.6312 7.8335 31.6312 7.46968C31.6312 7.10586 31.6084 6.74204 31.5629 6.37822C31.5402 6.26453 31.5061 6.10536 31.4606 5.90071C31.4379 5.69607 31.3697 5.55963 31.256 5.49142C31.1423 5.44594 31.0058 5.43457 30.8467 5.45731C30.7102 5.45731 30.5738 5.44594 30.4374 5.4232C30.3692 5.4232 30.3237 5.4232 30.3009 5.4232C30.3009 5.4232 30.2668 5.4232 30.1986 5.4232C30.1304 5.4232 29.9826 5.4232 29.7552 5.4232C29.5506 5.4232 29.1981 5.4232 28.6979 5.4232C28.4477 5.4232 28.1749 5.41183 27.8793 5.38909C27.6064 5.34362 27.3563 5.25266 27.1289 5.11623C26.8106 4.88884 26.5945 4.65009 26.4809 4.39996C26.3672 4.14984 26.3103 3.8315 26.3103 3.44494C26.3103 3.05838 26.4013 2.6832 26.5832 2.31938C26.6969 2.06925 26.8447 1.87598 27.0266 1.73954C27.1403 1.62585 27.2994 1.5349 27.5041 1.46668C27.7315 1.37573 27.9361 1.30751 28.118 1.26203C28.5955 1.14834 29.0048 1.09149 29.3459 1.09149C29.7097 1.06875 30.1418 1.05739 30.642 1.05739H33.1319C33.2229 1.05739 33.3138 1.05739 33.4048 1.05739C33.4957 1.05739 33.598 1.06875 33.7117 1.09149C33.9391 1.06875 34.1551 1.05739 34.3598 1.05739C34.5872 1.05739 34.8146 1.05739 35.0419 1.05739H39.3396C39.4532 1.05739 39.5669 1.05739 39.6806 1.05739C39.8171 1.05739 39.9421 1.06875 40.0558 1.09149C40.3742 1.11423 40.6925 1.14834 41.0108 1.19382C41.3519 1.23929 41.6589 1.31888 41.9318 1.43257C42.1137 1.50079 42.2842 1.59174 42.4434 1.70544C42.6253 1.81913 42.7731 1.95556 42.8868 2.11473C43.0914 2.43307 43.2051 2.75141 43.2279 3.06975C43.2506 3.38809 43.2847 3.74054 43.3302 4.1271C43.3984 4.74104 43.4211 5.36635 43.3984 6.00304C43.3984 6.61698 43.3984 7.24229 43.3984 7.87897V18.7253C43.3984 18.7708 43.3984 18.9527 43.3984 19.271C43.4211 19.5894 43.4325 19.9759 43.4325 20.4307C43.4552 20.8855 43.4552 21.363 43.4325 21.8632C43.4325 22.3407 43.4211 22.7614 43.3984 23.1252C43.3757 23.58 43.2733 24.0461 43.0914 24.5236C42.9322 25.0012 42.5571 25.365 41.9659 25.6151C41.7385 25.6833 41.5338 25.7402 41.3519 25.7856C41.17 25.8311 40.9881 25.8539 40.8062 25.8539C40.5106 25.8539 40.215 25.797 39.9194 25.6833C39.6238 25.5469 39.4078 25.3536 39.2713 25.1035C38.9303 24.3986 38.7597 23.5914 38.7597 22.6818C38.7597 22.4317 38.7597 22.1816 38.7597 21.9314C38.7597 21.6813 38.7483 21.4312 38.7256 21.1811V8.59524C38.7256 8.20868 38.7142 7.8335 38.6915 7.46968C38.6915 7.10586 38.6688 6.74204 38.6233 6.37822C38.6233 6.26453 38.6005 6.10536 38.5551 5.90071C38.5323 5.69607 38.4641 5.55963 38.3504 5.49142C38.2367 5.44594 38.1003 5.43457 37.9411 5.45731C37.8047 5.45731 37.6683 5.44594 37.5318 5.4232C37.3727 5.40046 37.168 5.40046 36.9179 5.4232C36.6905 5.44594 36.4972 5.44594 36.338 5.4232V7.43557V18.7253C36.338 18.7708 36.338 18.9527 36.338 19.271C36.3608 19.5894 36.3722 19.9759 36.3722 20.4307C36.3722 20.8855 36.3722 21.363 36.3722 21.8632C36.3722 22.3407 36.3608 22.7614 36.338 23.1252C36.3153 23.3526 36.2812 23.5914 36.2357 23.8415C36.1902 24.0916 36.1107 24.3304 35.997 24.5578C35.906 24.7624 35.7696 24.9671 35.5877 25.1717C35.4285 25.3536 35.2011 25.5014 34.9055 25.6151C34.6781 25.6833 34.4621 25.7402 34.2575 25.7856C34.0756 25.8311 33.905 25.8539 33.7458 25.8539C33.4275 25.8539 33.1205 25.797 32.8249 25.6833C32.5293 25.5469 32.3247 25.3536 32.211 25.1035C31.8926 24.4213 31.7107 23.6141 31.6653 22.6818V21.1811ZM58.1027 5.96893C57.7162 5.96893 57.2728 5.92345 56.7725 5.8325C56.295 5.7188 55.9198 5.45731 55.647 5.04801C55.4878 4.77515 55.3855 4.46818 55.34 4.1271C55.2945 3.78602 55.3172 3.45631 55.4082 3.13797C55.5901 2.50129 56.0108 2.03515 56.6702 1.73954C56.8066 1.69407 56.9431 1.64859 57.0795 1.60311C57.2159 1.55763 57.3637 1.51216 57.5229 1.46668C57.9549 1.35299 58.3074 1.29614 58.5802 1.29614C58.8758 1.2734 59.251 1.25066 59.7058 1.22792C59.9104 1.22792 60.0696 1.22792 60.1833 1.22792C60.297 1.22792 60.4448 1.21656 60.6267 1.19382C60.8086 1.19382 60.9337 1.19382 61.0019 1.19382C61.0701 1.17108 61.2065 1.15971 61.4112 1.15971C61.5249 1.15971 61.8091 1.15971 62.2639 1.15971C62.7187 1.15971 63.2417 1.15971 63.8329 1.15971C64.4468 1.15971 65.0949 1.17108 65.777 1.19382C66.4592 1.19382 67.0959 1.19382 67.6871 1.19382C68.301 1.19382 68.824 1.20519 69.256 1.22792C69.7108 1.22792 69.995 1.22792 70.1087 1.22792C70.4498 1.25066 70.8022 1.26203 71.1661 1.26203C71.5299 1.26203 71.8937 1.26203 72.2575 1.26203C72.6668 1.26203 73.0647 1.2734 73.4513 1.29614C73.8606 1.31888 74.2699 1.35299 74.6792 1.39846C74.8611 1.44394 75.043 1.47805 75.2249 1.50079C75.4296 1.52353 75.6228 1.59174 75.8047 1.70544C76.0549 1.84187 76.2482 2.04652 76.3846 2.31938C76.521 2.5695 76.6233 2.85374 76.6916 3.17208C76.7825 3.46768 76.8394 3.77465 76.8621 4.09299C76.8848 4.41133 76.8962 4.69557 76.8962 4.94569C76.8962 5.26403 76.8962 5.571 76.8962 5.8666C76.9189 6.16221 76.9303 6.46918 76.9303 6.78752C76.953 7.21955 76.9644 7.7198 76.9644 8.28827C76.9644 8.85673 76.953 9.35698 76.9303 9.78902C76.9076 10.7213 76.8848 11.6422 76.8621 12.5518C76.8621 13.4386 76.8621 14.3481 76.8621 15.2804C76.8621 15.6442 76.828 16.008 76.7598 16.3719C76.6915 16.7129 76.5437 17.0426 76.3164 17.361C76.0662 17.6793 75.7593 17.9067 75.3954 18.0431C75.0316 18.1568 74.6564 18.1568 74.2699 18.0431C73.8151 17.9294 73.474 17.7362 73.2466 17.4633C73.042 17.1677 72.8828 16.838 72.7691 16.4742C72.6782 16.0876 72.6213 15.6897 72.5986 15.2804C72.5759 14.8484 72.5418 14.4504 72.4963 14.0866C72.3598 13.1316 72.2916 12.1993 72.2916 11.2898C72.3144 10.7668 72.303 10.1983 72.2575 9.58437C72.212 8.94769 72.1893 8.37922 72.1893 7.87897C72.1893 7.49242 72.1666 7.1286 72.1211 6.78752C72.0756 6.4237 71.8937 6.15084 71.5754 5.96893C71.4389 5.90071 71.2798 5.8666 71.0978 5.8666C70.9159 5.8666 70.6999 5.8666 70.4498 5.8666H69.7335C69.6198 5.88934 69.5061 5.90071 69.3925 5.90071C69.2788 5.87797 69.1651 5.8666 69.0514 5.8666H65.4359C64.9812 5.8666 64.5832 5.88934 64.2422 5.93482C63.9238 5.95756 63.5373 5.96893 63.0825 5.96893C62.6277 5.96893 62.2184 5.96893 61.8546 5.96893C61.5135 5.94619 61.1156 5.95756 60.6608 6.00304C60.4789 6.02578 60.3311 6.02578 60.2174 6.00304C60.1265 5.9803 59.99 5.96893 59.8081 5.96893H58.1027ZM77.0667 21.0446C77.135 21.0674 77.2032 21.0787 77.2714 21.0787C77.3396 21.056 77.4078 21.0446 77.476 21.0446C77.8626 21.0901 78.215 21.1697 78.5334 21.2834C78.8745 21.3743 79.2042 21.5563 79.5225 21.8291C79.8409 22.1475 80 22.5454 80 23.0229C80 23.273 79.9545 23.5459 79.8636 23.8415C79.7954 24.1144 79.6931 24.3304 79.5566 24.4895C79.3747 24.6715 79.1473 24.8079 78.8745 24.8988C78.6016 24.9898 78.3401 25.058 78.09 25.1035C77.8399 25.1262 77.6125 25.1376 77.4078 25.1376C77.2259 25.1376 77.1236 25.1376 77.1008 25.1376H58.0004C57.8867 25.1376 57.773 25.149 57.6593 25.1717C57.5456 25.1717 57.4319 25.1717 57.3182 25.1717C56.8407 25.1944 56.3291 25.1944 55.7834 25.1717C55.2377 25.1262 54.7715 24.9443 54.385 24.626C53.9074 24.1939 53.6687 23.7051 53.6687 23.1593C53.6687 22.8183 53.771 22.4658 53.9757 22.102C54.1803 21.7382 54.4532 21.488 54.7943 21.3516C55.249 21.1697 55.7152 21.0787 56.1927 21.0787C56.6929 21.0787 57.1932 21.0674 57.6934 21.0446H57.864C58.3415 21.0446 58.7849 21.0446 59.1942 21.0446C59.6035 21.0219 60.0014 21.0105 60.388 21.0105C60.7745 21.0105 61.1724 21.0219 61.5817 21.0446C61.991 21.0446 62.4572 21.0446 62.9802 21.0446L62.9461 13.7114C62.9461 13.5068 62.9802 13.2908 63.0484 13.0634C63.0939 12.8815 63.1734 12.6882 63.2871 12.4835C63.4236 12.2789 63.6168 12.0856 63.867 11.9037C64.1626 11.6991 64.515 11.574 64.9243 11.5285C65.3336 11.483 65.7315 11.5285 66.1181 11.665C66.5046 11.7786 66.8344 11.9833 67.1072 12.2789C67.3801 12.5518 67.5165 12.8928 67.5165 13.3021L67.5847 21.0446C68.8581 21.0446 70.0746 21.0333 71.2343 21.0105C72.394 20.9878 73.565 20.9992 74.7474 21.0446C75.1567 21.0674 75.5546 21.0674 75.9412 21.0446C76.3277 20.9992 76.7029 20.9992 77.0667 21.0446Z" fill="white"/>
+
+</g>
+<g transform="translate(77.466 0.0)">
+<path d="M4.23532 10.5883L2.11768 3.17651Z" fill="black"/>
+<path d="M4.23532 10.5883L2.11768 3.17651" stroke-width="2.91176" stroke-linecap="round" stroke="#F5C518"/>
+<path d="M9 12.7059L14.8235 6.88232Z" fill="black"/>
+<path d="M9 12.7059L14.8235 6.88232" stroke-width="2.91176" stroke-linecap="round" stroke="#F5C518"/>
+
+</g>
+</svg></template>
+
+<script>
+(() => {
+  const ICON = {
+    back: (c) => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+    chev: (c) => `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+    book: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2170D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>`,
+    gift: `<svg viewBox="0 0 24 24" fill="none" stroke="#2170D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>`,
+    bell: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+    profile: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`,
+    search: `<svg viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`,
+    carLine: `<svg viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
+    pin: `<svg viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`,
+    clock: `<svg viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    ticket: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="#2170D6" d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path stroke="#fff" stroke-width="1.6" stroke-linecap="round" d="M9 9v6M15 9v6M9 12h6"/></svg>`,
+    slotLine: `<svg viewBox="0 0 24 24" fill="none" stroke="#03090F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="15" height="14" rx="3"/><path d="M6.5 11v4M10 11v4M13.5 11v4"/><path d="M17.5 15h2a1 1 0 0 0 1-1V9"/><circle cx="20.5" cy="6.8" r="1.6"/><path d="M6 3h8"/></svg>`,
+    slot: `<svg class="slot-ic" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="20" height="6" rx="3" fill="#81A9DA"/><rect x="3" y="8" width="30" height="25" rx="6" fill="#2170D6"/><rect x="7" y="13" width="6.5" height="11" rx="2" fill="#fff"/><rect x="14.8" y="13" width="6.5" height="11" rx="2" fill="#fff"/><rect x="22.6" y="13" width="6.5" height="11" rx="2" fill="#fff"/><rect x="8.6" y="17.5" width="3.3" height="2" rx="1" fill="#2170D6"/><rect x="16.4" y="17.5" width="3.3" height="2" rx="1" fill="#2170D6"/><rect x="24.2" y="17.5" width="3.3" height="2" rx="1" fill="#2170D6"/><rect x="7" y="27" width="22" height="2.6" rx="1.3" fill="#1A5DB5"/><path d="M35.5 27V13" stroke="#81A9DA" stroke-width="2.4" stroke-linecap="round"/><circle cx="35.5" cy="11" r="3" fill="#1A5DB5"/><rect x="5" y="33" width="26" height="3" rx="1.5" fill="#1A5DB5"/></svg>`,
+  };
+  // 홈 차량 사진: 실제 앱 홈 화면(그랜저)에서 잘라 옴
+  const CAR_IMG = 'data:image/webp;base64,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';
+  const pipSvg = (on) => `<svg class="pip" viewBox="0 0 24 16" aria-hidden="true"><path fill="${on ? '#2170D6' : '#DCE8F8'}" d="M1 3a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v2.6a2.4 2.4 0 0 0 0 4.8V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-2.6a2.4 2.4 0 0 0 0-4.8z"/></svg>`;
+
+  // 릴 그림. 상품 그림(tire, chicken)은 실제로는 어드민이 올린 상품 사진이 들어가는 자리.
+  const SYM = {
+    car: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 21l5-7.5h12l6.5 7.5z" fill="#2170D6"/><rect x="5" y="20" width="38" height="13" rx="5" fill="#2170D6"/><path d="M17.3 20.3l3-4.6h4.4v4.6zM27 15.7h2.5l3.8 4.6H27z" fill="#DCE8F8"/><rect x="38" y="24" width="4" height="3" rx="1.2" fill="#CFE0F5"/><circle cx="14.5" cy="33" r="5" fill="#1F2937"/><circle cx="14.5" cy="33" r="2" fill="#CBD5E1"/><circle cx="34" cy="33" r="5" fill="#1F2937"/><circle cx="34" cy="33" r="2" fill="#CBD5E1"/></svg>`,
+    ticket: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#81A9DA" d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path stroke="#fff" stroke-width="1.6" stroke-linecap="round" d="M9 9v6M15 9v6M9 12h6"/></svg>`,
+    wheel: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="#03090F" stroke-width="5"/><path d="M8.5 21.5c5-2.5 10-3.5 15.5-3.5s10.5 1 15.5 3.5" fill="none" stroke="#03090F" stroke-width="4.5" stroke-linecap="round"/><path d="M24 27v13" stroke="#03090F" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="25" r="5.5" fill="#2170D6"/></svg>`,
+    parking: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="9" fill="#2170D6"/><path fill="#fff" fill-rule="evenodd" d="M18 14h8.2a7.3 7.3 0 0 1 0 14.6H22.6V35H18zm4.6 4.2v6.2h3.4a3.1 3.1 0 0 0 0-6.2z"/></svg>`,
+    retry: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#F5C518"/><g transform="translate(8.2 8.2) scale(1.32)" fill="none" stroke="#0E3366" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></g><text x="23.6" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#0E3366" font-family="Ubuntu, sans-serif">+1</text></svg>`,
+    tire: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#1F2937"/><circle cx="24" cy="24" r="18.5" fill="none" stroke="#374151" stroke-width="3.2" stroke-dasharray="3.2 3"/><circle cx="24" cy="24" r="12" fill="#CBD5E1"/><g stroke="#475569" stroke-width="2.2" stroke-linecap="round"><path d="M24 24V14.5"/><path d="M24 24l9-2.9"/><path d="M24 24l5.6 7.7"/><path d="M24 24l-5.6 7.7"/><path d="M24 24l-9-2.9"/></g><circle cx="24" cy="24" r="3" fill="#334155"/></svg>`,
+    chicken: `<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-38 24 24)"><rect x="21.3" y="27" width="5.4" height="12" rx="2.4" fill="#F1E6D4"/><circle cx="21.2" cy="40.5" r="3.2" fill="#F1E6D4"/><circle cx="26.8" cy="40.5" r="3.2" fill="#F1E6D4"/><ellipse cx="24" cy="17" rx="11" ry="13" fill="#D98A2E"/><ellipse cx="20.5" cy="12.5" rx="4" ry="5.5" fill="#EFB35E"/><circle cx="28" cy="20" r="1.4" fill="#B8701F"/><circle cx="24.5" cy="24" r="1.2" fill="#B8701F"/></g></svg>`,
+  };
+  const FILLERS = ['car', 'ticket', 'wheel', 'parking', 'tire', 'chicken', 'retry'];
+  const PRIZE_IDS = ['tire', 'chicken'];
+  const DEFAULT_PRIZES = () => ([
+    { id: 'tire', name: '타이어 교체권', value: 240000, total: 1, left: 1, prob: '0.1%' },
+    { id: 'chicken', name: '치킨 기프티콘', value: 23000, total: 50, left: 42, prob: '5%' },
+  ]);
+
+  const S = {
+    tkShape: 'ROUND_RECT', tkColor: '#2170D6', edPreview: true, flipped: false, peekSeen: false,
+    scratch: { state: 'ready', symbols: null, outcome: null, revealed: [false, false, false], ticketNo: 7, recovered: false },
+    variant: 'a', screen: 'event', chances: 1, force: 'random', ev: 'live', scope: 'all', entry: 'header', bubbleSeen: false,
+    N: 5, progress: 2, spinning: false, rows: null, result: null, history: [],
+    prizes: DEFAULT_PRIZES(), sheet: null, exitEarned: true, phone: '010-1234-5678',
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const won = (n) => n.toLocaleString('ko-KR');
+  const prizeById = (id) => S.prizes.find((p) => p.id === id);
+  const availablePrizes = () => S.prizes.filter((p) => p.left > 0);
+  const canSpin = () => S.ev === 'live' && S.chances > 0 && !S.spinning && availablePrizes().length > 0;
+
+  const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch (_) { /* 진동 없는 기기 */ } };
+  const randomCol = (center) => [pick(FILLERS), center, pick(FILLERS)];
+  const loseCenters = () => {
+    if (Math.random() < 0.45) {
+      const p = pick(['tire', 'chicken']);
+      return [p, p, pick(FILLERS.filter((s) => s !== p))];
+    }
+    let c;
+    do { c = [pick(FILLERS), pick(FILLERS), pick(FILLERS)]; } while (c[0] === c[1] && c[1] === c[2]);
+    return c;
+  };
+  S.rows = loseCenters().map(randomCol);
+
+  const logo = (white) => document.getElementById(white ? 'logo-white' : 'logo-blue').innerHTML;
+  const statusbar = (light) => `<div class="statusbar" style="color:${light ? '#fff' : '#03090F'}" aria-hidden="true"><span>9:41</span><span class="sb-icons"><span class="sb-bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="sb-batt"></span></span></div>`;
+
+  const progressHtml = () => {
+    const pips = Array.from({ length: S.N }, (_, i) => pipSvg(i < S.progress)).join('');
+    return `<div class="progress"><span class="progress-text">다음 기회까지 발렛 <b>${S.N - S.progress}번</b></span><span class="pips" role="img" aria-label="발렛 ${S.N}번 중 ${S.progress}번 채움">${pips}</span></div>`;
+  };
+  const reelsHtml = () => {
+    const hit = S.result && (S.result.type === 'win' || S.result.type === 'retry');
+    const cols = S.rows.map((col) => `<div class="reel"><div class="strip">${col.map((s, i) => `<div class="cell${hit && i === 1 ? ' hit' : ''}">${SYM[s]}</div>`).join('')}</div></div>`).join('');
+    const burst = S.justWon ? `<div class="burst"><div class="rays"></div><div class="stamp">당첨!</div></div>` : '';
+    return `<div class="reels" aria-hidden="true">${cols}<div class="payline"></div>${burst}</div>`;
+  };
+  const statusMessage = () => {
+    if (S.ev === 'ended') return { cls: 'off', text: '이벤트가 끝났어요' };
+    if (S.ev === 'soldout' || availablePrizes().length === 0) return { cls: 'off', text: '상품이 모두 나갔어요' };
+    if (S.spinning) return { cls: '', text: '두근두근…' };
+    if (S.result?.type === 'win') { const p = prizeById(S.result.prize); return { cls: 'win', text: `당첨! ${p.name}`, sym: p.id }; }
+    if (S.result?.type === 'retry') return { cls: 'retry', text: '한 번 더! 기회를 1번 더 드려요', sym: 'retry' };
+    if (S.result?.type === 'lose') return { cls: 'lose', text: '아쉬워요. 다음 기회에 다시 해 봐요' };
+    return { cls: '', text: '상품 그림 3개가 나란히 서면 당첨' };
+  };
+  const spinLabel = () => S.ev === 'ended' ? '이벤트 종료' : (S.ev === 'soldout' || !availablePrizes().length) ? '상품 소진' : S.chances > 0 ? '돌리기' : '기회 없음';
+  const scopeText = () => S.scope === 'all' ? '모든 업체' : '참여 업체 3곳';
+  const chipsHtml = () => S.prizes.map((p) => `<button type="button" class="prize-chip${p.left ? '' : ' out'}" data-action="prizes">${SYM[p.id]}<span><b>${p.name}</b><small>${p.left ? `${p.left}개 남음` : '모두 나감'}</small></span></button>`).join('');
+
+  function eventA(jackpot = false) {
+    const m = statusMessage();
+    const flag = (cls) => `<svg class="flag ${cls}" viewBox="0 0 40 50" aria-hidden="true"><path d="M6 49V3" stroke="#CFE0F5" stroke-width="2.4" stroke-linecap="round"/>${[0,1,2,3].map((r) => [0,1,2,3,4].map((c) => `<rect x="${7 + c * 6}" y="${4 + r * 5}" width="6" height="5" fill="${(r + c) % 2 ? '#03090F' : '#fff'}"/>`).join('')).join('')}</svg>`;
+    return `<div class="a-root${jackpot ? ' c-root' : ''}">
+      ${statusbar(true)}
+      <div class="app-header"><button type="button" class="icon-btn" data-action="home" aria-label="뒤로 가기">${ICON.back('#fff')}</button><div class="logo" role="img" aria-label="마끼고">${logo(true)}</div><span></span></div>
+      <section class="a-hero">
+        <svg class="a-skyline" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><g fill="rgba(255,255,255,.07)"><rect x="0" y="40" width="34" height="80"/><rect x="38" y="18" width="26" height="102"/><rect x="68" y="56" width="40" height="64"/><rect x="250" y="30" width="30" height="90"/><rect x="284" y="10" width="22" height="110"/><rect x="310" y="48" width="80" height="72"/></g><rect x="318" y="58" width="64" height="15" rx="3" fill="rgba(255,255,255,.16)"/><text x="350" y="69" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(255,255,255,.75)" font-family="Ubuntu, sans-serif">MAKKIGO 발렛</text></svg>
+        <div class="wordmark">${flag('l')}<div class="wm-text"><svg class="wm-car" viewBox="0 0 70 30" aria-hidden="true"><path d="M18 14l7-9h18l9 9z" fill="#fff"/><rect x="5" y="13" width="60" height="11" rx="5" fill="#fff"/><path d="M27 13.5l3.5-6h5.5v6zM39 7.5h3.4l5 6H39z" fill="#81A9DA"/><circle cx="18" cy="24" r="4.5" fill="#0E3366"/><circle cx="52" cy="24" r="4.5" fill="#0E3366"/></svg><span class="wm-top">MAKKIGO</span><span class="wm-slot">SLOT</span></div>${flag('r')}</div>
+        <div class="a-rule">발렛 ${S.N}번 이용하면 슬롯 1번</div>
+        <div class="a-period">12.01 ~ 12.31 · ${S.scope === 'all' ? '모든 업체' : `<button type="button" data-action="scope">참여 업체 3곳 보기</button>`}</div>
+      </section>
+      <section class="cab${S.result?.type === 'win' ? ' celebrate' : ''}" aria-label="슬롯머신">
+        <div class="bulbs l" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span class="bulb" style="animation-delay:${i * .23}s"></span>`).join('')}</div>
+        <div class="bulbs r" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span class="bulb" style="animation-delay:${(6 - i) * .23}s"></span>`).join('')}</div>
+        <div class="cab-top">${progressHtml()}<button type="button" class="book-btn" data-action="rules">${ICON.book}유의사항</button></div>
+        ${reelsHtml()}
+        <div class="banner ${m.cls}" role="status">${m.sym ? SYM[m.sym] : ''}<span>${m.text}</span></div>
+        <div class="prizes"><span class="prizes-label">이번 상품</span><div class="prize-row">${chipsHtml()}</div></div>
+        <div class="cab-bottom">
+          <div class="chance${S.chances ? '' : ' zero'}"><span>남은 기회</span><b${S.chancePop ? ' class="pop"' : ''}>${S.chances}번</b></div>
+          <button type="button" class="spin" data-action="spin" ${canSpin() ? '' : 'disabled'}>${spinLabel()}</button>
+          <button type="button" class="gift-btn" data-action="prizes">${ICON.gift}경품 안내</button>
+        </div>
+      </section>
+      <div class="a-links">
+        <button type="button" class="row" data-action="history"><span>내 당첨 내역</span>${ICON.chev('#CFE0F5')}</button>
+        <button type="button" class="row" data-action="rules"><span>이벤트 유의사항</span>${ICON.chev('#CFE0F5')}</button>
+      </div>
+      <p class="a-foot">Apple은 이 이벤트의 후원사가 아니며 이벤트와 관련이 없어요.</p>
+    </div>`;
+  }
+
+  function eventB() {
+    const m = statusMessage();
+    return `<div class="b-root">
+      ${statusbar(false)}
+      <div class="app-header"><button type="button" class="icon-btn" data-action="home" aria-label="뒤로 가기">${ICON.back('#64748B')}</button><div class="logo" role="img" aria-label="마끼고">${logo(false)}</div><span></span></div>
+      <div class="b-body">
+        <div class="b-title"><h1>슬롯 이벤트</h1><p>12.01 ~ 12.31 · 발렛 ${S.N}번 이용하면 슬롯 1번 · ${S.scope === 'all' ? '모든 업체' : '참여 업체 3곳'}</p></div>
+        <div class="b-card">
+          ${progressHtml()}
+          ${reelsHtml()}
+          <p class="b-result ${m.cls === 'win' || m.cls === 'retry' ? m.cls : ''}" role="status" style="margin:0">${m.text}</p>
+        </div>
+        <section class="b-section"><h2>이번 상품</h2><div class="b-list">
+          ${S.prizes.map((p) => `<button type="button" class="row" data-action="prizes"><span class="b-prize">${SYM[p.id]}<span>${p.name}<small>${p.left ? `${p.left}개 남음` : '모두 나감'}</small></span></span>${ICON.chev('#64748B')}</button>`).join('')}
+        </div></section>
+        <div class="b-list">
+          <button type="button" class="row" data-action="history"><span>내 당첨 내역</span>${ICON.chev('#64748B')}</button>
+          <button type="button" class="row" data-action="rules"><span>이벤트 유의사항</span>${ICON.chev('#64748B')}</button>
+        </div>
+      </div>
+      <div class="b-footer"><p>남은 기회 <b${S.chancePop ? ' class="pop"' : ''}>${S.chances}번</b></p><button type="button" class="btn-xl" data-action="spin" ${canSpin() ? '' : 'disabled'}>${S.chances > 0 && S.ev === 'live' && availablePrizes().length ? '슬롯 돌리기' : spinLabel()}</button></div>
+    </div>`;
+  }
+
+  // D 긁는 티켓: 업체가 꾸민 티켓 아래쪽 띠에 마끼고가 긁는 칸 3개를 얹는다
+  let foils = [];
+  const freshScratch = (ticketNo, recovered = false) => ({ state: 'ready', symbols: null, outcome: null, revealed: [false, false, false], ticketNo, recovered });
+  const canScratch = () => S.ev === 'live' && availablePrizes().length > 0 && S.scratch.state !== 'revealed' && S.flipped;
+
+  // 편집기와 같은 티켓 모양(TicketRenderer shapeStyles)과 배경색
+  const SWATCHES = ['#03090F', '#FFFFFF', '#2170D6', '#81A9DA', '#F5C518', '#FF7777', '#2E9E6B', '#717171'];
+  const SHAPE_STYLE = {
+    ROUND_RECT: 'border-radius:max(4px,3%);',
+    SIDE_NOTCH: 'border-radius:max(4px,3%);-webkit-mask-image:radial-gradient(ellipse 13.33% 11.43% at 100% 50%, transparent 98%, #000 100%);mask-image:radial-gradient(ellipse 13.33% 11.43% at 100% 50%, transparent 98%, #000 100%);',
+    BOTTOM_NOTCHES: '-webkit-mask-image:radial-gradient(ellipse 9% 6.43% at 0% 74%, transparent 98%, #000 100%),radial-gradient(ellipse 9% 6.43% at 100% 74%, transparent 98%, #000 100%);-webkit-mask-composite:source-in;mask-image:radial-gradient(ellipse 9% 6.43% at 0% 74%, transparent 98%, #000 100%),radial-gradient(ellipse 9% 6.43% at 100% 74%, transparent 98%, #000 100%);mask-composite:intersect;',
+    STUB_NOTCHES: '-webkit-mask-image:radial-gradient(ellipse 6.43% 9% at 74% 0%, transparent 98%, #000 100%),radial-gradient(ellipse 6.43% 9% at 74% 100%, transparent 98%, #000 100%);-webkit-mask-composite:source-in;mask-image:radial-gradient(ellipse 6.43% 9% at 74% 0%, transparent 98%, #000 100%),radial-gradient(ellipse 6.43% 9% at 74% 100%, transparent 98%, #000 100%);mask-composite:intersect;',
+  };
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  // 노란 계열 티켓에서는 금박이 묻히므로 은박을 쓴다
+  const silverFoil = (bg) => { const [r, g, b] = [1, 3, 5].map((k) => parseInt(bg.slice(k, k + 2), 16)); return r > 200 && g > 150 && b < 130; };
+  const onColor = (bg) => { const L = lum(bg); return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0527 ? '#FFFFFF' : '#03090F'; };
+  const ticketFace = (no) => {
+    const land = S.tkShape === 'STUB_NOTCHES';
+    const fg = onColor(S.tkColor);
+    const area = land ? 'left:0;top:0;width:74%;height:100%;' : 'left:0;top:0;width:100%;height:74%;';
+    return `<div class="tk2-layers" style="${area}color:${fg}">
+        <span class="ly" style="top:9%;font-size:${land ? 3 : 3.6}cqw;letter-spacing:.2em;font-weight:700;opacity:.85">VALET TICKET</span>
+        <span class="ly" style="top:${land ? 25 : 27}%;font-size:${land ? 5.4 : 7}cqw;font-weight:700;font-family:'AppleMyungjo','Noto Serif KR',serif">방배 예시 레스토랑</span>
+        <span class="ly" style="top:${land ? 46 : 47}%;font-size:${land ? 7 : 9}cqw;font-weight:700;letter-spacing:.04em">12가 3456</span>
+        <span class="ly" style="top:${land ? 66 : 66}%;font-size:${land ? 3.4 : 4.2}cqw;opacity:.85">No. ${no} · 입차 12.05 19:42</span>
+      </div>`;
+  };
+  const ticketStyle = () => `background:${S.tkColor};aspect-ratio:${S.tkShape === 'STUB_NOTCHES' ? '7 / 5' : '5 / 7'};${SHAPE_STYLE[S.tkShape]}`;
+
+  // 뒷면은 앞면을 뒤집은 모양이라 홈이 좌우로 바뀐다(오른쪽 홈 → 왼쪽, 위아래 홈 74% → 26%)
+  const BACK_SHAPE_STYLE = {
+    ...SHAPE_STYLE,
+    SIDE_NOTCH: SHAPE_STYLE.SIDE_NOTCH.replaceAll('at 100% 50%', 'at 0% 50%'),
+    STUB_NOTCHES: SHAPE_STYLE.STUB_NOTCHES.replaceAll('at 74%', 'at 26%'),
+  };
+
+  function eventD() {
+    const sc = S.scratch;
+    const open = S.ev === 'live' && availablePrizes().length > 0;
+    const done = sc.state === 'revealed';
+    const o = sc.outcome;
+    const land = S.tkShape === 'STUB_NOTCHES';
+    const cells = [0, 1, 2].map((i) => {
+      const sym = sc.symbols?.[i];
+      const shown = sc.revealed[i];
+      const hit = done && o && o.type !== 'lose';
+      const cover = shown ? '' : open ? '<div class="foil-host"></div>' : '<div class="foil-off">?</div>';
+      return `<div class="sc-cell${hit ? ' hit' : ''}"><div class="sc-pic">${sym ? SYM[sym] : ''}</div>${cover}</div>`;
+    }).join('');
+    let msg = S.flipped ? '같은 그림 3개가 나오면 당첨!' : '티켓 뒷면에 행운 스크래치가 있어요', msgCls = '';
+    if (S.ev === 'ended') msg = '이벤트가 끝났어요';
+    else if (!open) msg = '상품이 모두 나갔어요';
+    else if (done && o.type === 'win') { msg = `당첨! ${prizeById(o.prize).name}`; msgCls = 'win'; }
+    else if (done && o.type === 'retry') { msg = '한 번 더! 새 칸이 다시 덮여요'; msgCls = 'win'; }
+    else if (done) msg = '아쉬워요. 다음 티켓에서 또 만나요';
+    else if (sc.state === 'scratching') msg = '계속 긁어 보세요';
+    const no = String(sc.ticketNo).padStart(6, '0');
+    const peek = !S.flipped && !S.peekSeen && open && !done;
+    if (peek) S.peekSeen = true;
+    const chips = S.prizes.map((p) => `<span class="bk-chip">${SYM[p.id]}${p.name}</span>`).join('');
+    const back = `<div class="tk2 back-card${land ? ' land' : ''}${S.tkShape === 'SIDE_NOTCH' ? ' side' : ''}" style="aspect-ratio:${land ? '7 / 5' : '5 / 7'};${BACK_SHAPE_STYLE[S.tkShape]}">
+        <span class="bk-eyebrow">MAKKIGO</span>
+        <span class="bk-title">행운 스크래치</span>
+        <span class="bk-sub">같은 그림 3개가 나오면 당첨!</span>
+        ${land ? '' : `<span class="bk-chips">${chips}</span>`}
+        <div class="sc-row bk-row">${cells}${S.justWon ? '<div class="burst"><div class="rays"></div><div class="stamp">당첨!</div></div>' : ''}</div>
+        ${done ? '' : '<span class="bk-hint">손가락으로 문질러 긁어 보세요</span>'}
+        <span class="bk-foot">No. ${no} · 12.31까지</span>
+      </div>`;
+    return `<div class="d-root">
+      ${statusbar(false)}
+      <div class="app-header"><button type="button" class="icon-btn" data-action="home" aria-label="뒤로 가기">${ICON.back('#64748B')}</button><div class="logo" role="img" aria-label="마끼고">${logo(false)}</div><span></span></div>
+      <div class="d-body">
+        <div class="b-title"><h1>발렛 티켓</h1><p>티켓 번호 ${no} · 방배 예시 레스토랑 · 주차 중</p></div>
+        <div class="flip-wrap${land ? ' land' : ''}${peek ? ' peeking' : ''}" style="aspect-ratio:${land ? '7 / 5' : '5 / 7'}">
+          <div class="flip-glow" aria-hidden="true"></div>
+          <div class="flip-inner${S.flipped ? ' flipped' : ''}${peek ? ' peek' : ''}">
+            <div class="face front"><div class="tk2 face-btn" role="button" tabindex="0" data-action="flip" aria-label="티켓 뒤집어서 긁기" style="${ticketStyle()}">${ticketFace(no)}</div></div>
+            <div class="face back" aria-hidden="${!S.flipped}">${back}</div>
+          </div>
+        </div>
+        <p class="sc-msg ${msgCls}" role="status">${msg}</p>
+        <div class="d-actions">
+          <button type="button" class="flip-btn${!S.flipped && open && !done ? ' strong' : ''}" data-action="flip"><span aria-hidden="true">↻</span> ${S.flipped ? '앞면 보기' : '뒤집어서 긁기'}</button>
+          ${S.flipped && open && !done ? '<button type="button" class="d-reveal" data-action="reveal-all">한 번에 벗기기</button>' : ''}
+        </div>
+        <div class="b-list">
+          <button type="button" class="row" data-action="prizes"><span>경품 안내</span>${ICON.chev('#64748B')}</button>
+          <button type="button" class="row" data-action="history"><span>내 당첨 내역</span>${ICON.chev('#64748B')}</button>
+          <button type="button" class="row" data-action="rules"><span>이벤트 유의사항</span>${ICON.chev('#64748B')}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // 업체 관리자 포털의 티켓 편집기(모바일 폭)에 '행운 스크래치 자리' 안내를 더한 모습
+  function editorScreen() {
+    const land = S.tkShape === 'STUB_NOTCHES';
+    const fg = onColor(S.tkColor);
+    const shapes = [['ROUND_RECT', '둥근 사각형'], ['SIDE_NOTCH', '오른쪽 홈'], ['BOTTOM_NOTCHES', '아래 양쪽 홈'], ['STUB_NOTCHES', '위아래 홈']];
+    const previewCells = [0, 1, 2].map(() => `<div class="ed-cell${silverFoil(S.tkColor) ? ' silver' : ''}"></div>`).join('');
+    return `<div class="ed-root">
+      ${statusbar(false)}
+      <div class="ed-header"><button type="button" class="icon-btn" data-action="home" aria-label="뒤로 가기">${ICON.back('#64748B')}</button><div class="ed-title"><b>티켓 편집</b><small>초원</small></div><span class="ed-saved">모두 저장됨</span><button type="button" class="ed-save">저장</button></div>
+      <div class="ed-canvas">
+        <div class="tk2-wrap ed${land ? ' land' : ''}">
+          <div class="tk2" style="${ticketStyle()}">
+            ${ticketFace('000007')}
+          </div>
+        </div>
+      </div>
+      <div class="ed-panel">
+        <section><h3>티켓 모양</h3><div class="ed-shapes">${shapes.map(([v, label]) => `<button type="button" class="ed-shape${S.tkShape === v ? ' on' : ''}" data-action="tk-shape" data-val="${v}" aria-label="${label}" aria-pressed="${S.tkShape === v}"><span style="${SHAPE_STYLE[v]}aspect-ratio:${v === 'STUB_NOTCHES' ? '7 / 5' : '5 / 7'}"></span></button>`).join('')}</div></section>
+        <section><h3>배경색</h3><div class="swatches">${SWATCHES.map((c) => `<button type="button" class="sw${S.tkColor === c ? ' on' : ''}" style="background:${c}" data-action="tk-color" data-val="${c}" aria-label="배경색 ${c}" aria-pressed="${S.tkColor === c}"></button>`).join('')}</div></section>
+        <section class="ed-event"><div class="ed-event-row"><b>마끼고 행운 스크래치</b><span class="ed-mini" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <p>이벤트 기간에는 고객 앱에서 티켓 <b>뒷면</b>에 마끼고가 만든 긁는 칸이 들어가요. 앞면 디자인은 바뀌거나 가려지지 않아요.</p></section>
+        <section><h3>이렇게 해 보세요</h3><ul>
+          <li>글자를 두 번 누르면 티켓 위에서 바로 고칠 수 있어요.</li>
+          <li>이미지를 두 번 누르면 보이는 부분을 옮길 수 있어요. 한 번 더 두 번 누르면 끝나요.</li>
+          <li>모서리를 끌면 크기, 위 동그라미를 끌면 회전이에요.</li></ul></section>
+      </div>
+    </div>`;
+  }
+
+  function paintFoil(cv) {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = r.width, h = r.height;
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    const silver = silverFoil(S.tkColor);
+    const stops = silver ? ['#f4f6fa', '#c9d1dd', '#9fabbd', '#e8ecf2'] : ['#fbe58f', '#f5c518', '#dca400', '#fbe07a'];
+    g.addColorStop(0, stops[0]); g.addColorStop(.35, stops[1]); g.addColorStop(.62, stops[2]); g.addColorStop(1, stops[3]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = .2; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    for (let x = -h; x < w; x += 9) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0E3366'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(h * .42)}px Ubuntu, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    ctx.fillText('?', w / 2, h / 2 - 4);
+    ctx.font = `700 11px Ubuntu, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    ctx.fillStyle = silver ? '#3b4658' : '#7a5200';
+    ctx.fillText('긁어 보세요', w / 2, h - 13);
+  }
+
+  const cleared = (cv) => {
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0, all = 0;
+    for (let k = 3; k < d.length; k += 4 * 11) { all++; if (d[k] < 40) n++; }
+    return all ? n / all : 0;
+  };
+
+  function dust(cx, cy) {
+    if (reduced.matches) return;
+    const sr = screen.getBoundingClientRect();
+    for (let k = 0; k < 2; k++) {
+      const d = document.createElement('span');
+      d.className = 'dust';
+      d.style.background = pick(['#F5C518', '#E2A800', '#FBE58F', '#C99A00']);
+      screen.appendChild(d);
+      const fixed = getComputedStyle(d).position === 'fixed';
+      d.style.left = `${cx - (fixed ? 0 : sr.left)}px`;
+      d.style.top = `${cy - (fixed ? 0 : sr.top)}px`;
+      d.animate([
+        { transform: 'translate(-50%, -50%)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${(Math.random() - .5) * 34}px), calc(-50% + ${30 + Math.random() * 46}px)) rotate(${Math.random() * 360}deg)`, opacity: 0 },
+      ], { duration: 600 + Math.random() * 300, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' });
+      setTimeout(() => d.remove(), 1000);
+    }
+  }
+
+  function beginScratch() {
+    const sc = S.scratch;
+    if (sc.state !== 'ready' || !canScratch()) return;
+    const outcome = decideOutcome();
+    sc.outcome = outcome;
+    sc.symbols = outcome.type === 'win' ? [outcome.prize, outcome.prize, outcome.prize] : outcome.type === 'retry' ? ['retry', 'retry', 'retry'] : loseCenters();
+    sc.state = 'scratching';
+    if (outcome.type === 'win') prizeById(outcome.prize).left -= 1;
+    screen.querySelectorAll('.sc-cell').forEach((cell, i) => { cell.querySelector('.sc-pic').innerHTML = SYM[sc.symbols[i]]; });
+    const msg = screen.querySelector('.sc-msg');
+    if (msg) msg.textContent = '계속 긁어 보세요';
+  }
+
+  function revealCell(i) {
+    const sc = S.scratch;
+    if (sc.state !== 'scratching' || sc.revealed[i]) return;
+    sc.revealed[i] = true;
+    const cv = foils[i];
+    foils[i] = null;
+    if (cv) { cv.style.transition = 'opacity .3s'; cv.style.opacity = '0'; setTimeout(() => cv.remove(), 320); }
+    buzz(15);
+    const n = sc.revealed.filter(Boolean).length;
+    if (n === 3) { setTimeout(finishScratch, 380); return; }
+    const shown = sc.symbols.filter((_, k) => sc.revealed[k]);
+    const msg = screen.querySelector('.sc-msg');
+    if (n === 2 && shown[0] === shown[1] && (PRIZE_IDS.includes(shown[0]) || shown[0] === 'retry')) {
+      if (msg) { msg.textContent = shown[0] === 'retry' ? '마지막 칸만 맞으면 한 번 더!' : '마지막 칸만 맞으면 당첨!'; msg.className = 'sc-msg tense'; }
+      const rest = sc.revealed.findIndex((r) => !r);
+      screen.querySelectorAll('.sc-cell')[rest]?.classList.add('hot');
+    }
+  }
+
+  function finishScratch() {
+    const sc = S.scratch;
+    if (sc.state !== 'scratching') return;
+    sc.state = 'revealed';
+    const o = sc.outcome;
+    const now = new Date();
+    const at = `12.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    S.history.unshift({ prize: o.type === 'win' ? o.prize : null, at, confirmed: false });
+    if (o.type === 'win') {
+      S.justWon = !reduced.matches; render(); S.justWon = false;
+      if (!reduced.matches) confetti();
+      buzz([60, 40, 140]);
+      setTimeout(() => { S.sheet = { type: 'win', prize: o.prize, hist: 0 }; render(); }, reduced.matches ? 200 : 1700);
+    } else if (o.type === 'retry') {
+      render(); buzz([30, 40, 30]);
+      setTimeout(() => { if (S.scratch !== sc) return; S.scratch = freshScratch(sc.ticketNo, true); foils = []; render(); }, reduced.matches ? 600 : 1500);
+    } else {
+      render();
+    }
+  }
+
+  function revealAll() {
+    if (S.scratch.state === 'ready') beginScratch();
+    if (S.scratch.state !== 'scratching') return;
+    [0, 1, 2].filter((i) => !S.scratch.revealed[i]).forEach((i, k) => setTimeout(() => revealCell(i), k * 280));
+  }
+
+  function attachFoil(cv, i) {
+    const ctx = cv.getContext('2d');
+    let drawing = false, last = null, moves = 0, dist = 0;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const scrape = (a, b) => {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    };
+    cv.addEventListener('pointerdown', (e) => {
+      if (!canScratch()) return;
+      e.preventDefault();
+      cv.setPointerCapture?.(e.pointerId);
+      beginScratch();
+      drawing = true; last = pos(e); scrape(last, { x: last.x + .1, y: last.y });
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      const p = pos(e);
+      dist += Math.hypot(p.x - last.x, p.y - last.y);
+      scrape(last, p); last = p;
+      if (++moves % 3 === 0) dust(e.clientX, e.clientY);
+      if (dist > 70) { dist = 0; buzz(4); }
+      if (moves % 8 === 0 && cleared(cv) > .5) { drawing = false; revealCell(i); }
+    });
+    const end = () => { if (!drawing) return; drawing = false; if (cleared(cv) > .5) revealCell(i); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+  }
+
+  function setupScratch() {
+    if (!(S.screen === 'event' && S.variant === 'd')) { foils = []; return; }
+    screen.querySelectorAll('.sc-cell').forEach((cell, i) => {
+      const host = cell.querySelector('.foil-host');
+      if (!host) return;
+      let cv = foils[i];
+      if (cv) { host.appendChild(cv); return; }
+      cv = document.createElement('canvas');
+      cv.className = S.scratch.recovered ? 'foil recover' : 'foil';
+      cv.setAttribute('aria-label', `${i + 1}번째 칸 긁기`);
+      host.appendChild(cv);
+      paintFoil(cv);
+      attachFoil(cv, i);
+      foils[i] = cv;
+    });
+    S.scratch.recovered = false;
+  }
+
+  function home() {
+    const tile = (icon, title, desc) => `<button type="button" class="tile"><span class="ic">${icon}</span><span><b>${title}</b><small>${desc}</small></span></button>`;
+    const live = S.ev === 'live';
+    const headerEntry = live && S.entry === 'header' && S.variant !== 'd';
+    const splitEntry = live && S.entry === 'split' && S.variant !== 'd';
+    const dPending = S.variant === 'd' && live && S.scratch.state !== 'revealed';
+    const slotPill = headerEntry
+      ? `<button type="button" class="slot-pill${S.chances > 0 ? '' : ' zero'}" data-action="event" aria-label="슬롯 이벤트${S.chances > 0 ? `, 남은 기회 ${S.chances}번` : `, 다음 기회까지 발렛 ${S.N - S.progress}번`}">${ICON.slotLine}<span>슬롯</span>${S.chances > 0 ? `<span class="pill-count" aria-hidden="true">${S.chances}</span>` : ''}</button>`
+      : '';
+    const ticketRow = splitEntry
+      ? `<div class="grid2"><button type="button" class="tile half"><span class="ic">${ICON.ticket}</span><span class="txt"><b>발렛 티켓</b><small>받은 티켓 보기</small></span></button><button type="button" class="tile half slot-half" data-action="event"><span class="ic">${ICON.slot}</span><span class="txt"><b>슬롯 이벤트</b><small>${S.chances > 0 ? `기회 <em>${S.chances}번</em> 남음` : `다음까지 발렛 ${S.N - S.progress}번`}</small></span>${S.chances > 0 ? '<span class="dot-badge" aria-hidden="true"></span>' : ''}</button></div>`
+      : `<button type="button" class="tile wide${dPending ? ' tk-pending' : ''}" data-action="${S.variant === 'd' ? 'event' : ''}"><span class="ic">${ICON.ticket}</span><span class="txt"><b>발렛 티켓${dPending ? '<span class="badge gold">긁기</span>' : ''}</b><small>${dPending ? '티켓 뒷면에 긁는 칸이 기다리고 있어요' : '받은 티켓을 바로 봐요'}</small></span>${ICON.chev('#64748B')}</button>`;
+    return `<div class="home">
+      ${statusbar(false)}
+      <div class="home-header"><div class="logo" role="img" aria-label="마끼고">${logo(false)}</div><nav>${ICON.bell}${ICON.profile}</nav></div>
+      <div class="home-body">
+        <div class="home-status"><div class="hs-text"><h1>장소 미정</h1><p>12가 3456</p></div>${slotPill}</div>
+        <div class="home-car"><img src="${CAR_IMG}" alt="내 차량"></div>
+        <div class="grid2">
+          ${tile(ICON.search, '업체 검색', '발렛 가능한 업체를 찾아봐요')}
+          ${tile(ICON.carLine, '출차 요청', '요원님께 차량 준비를 요청해요')}
+          ${tile(ICON.pin, '도착 알림', '곧 도착한다고 요원님께 알려요')}
+          ${tile(ICON.clock, '지연 알림', '도착이 늦어질 것 같다고 알려요')}
+        </div>
+        ${ticketRow}
+      </div>
+    </div>`;
+  }
+
+  function sheetHtml() {
+    const sh = S.sheet;
+    if (!sh) return '';
+    let head = '', body = '', foot = '';
+    if (sh.type === 'win') {
+      const p = prizeById(sh.prize);
+      head = `<h2>축하해요! ${p.name} 당첨</h2><p>운영팀이 7일 안에 아래 번호로 연락드려요.</p>`;
+      body = `<div class="win-art">${SYM[p.id]}</div>`
+        + `<div class="phone-box"><small>연락받을 휴대폰 번호</small><b>${S.phone}</b><p>휴대폰 번호는 따로 인증하지 않아요. 내 번호가 맞는지 꼭 확인해 주세요. 틀린 번호로 보낸 상품은 다시 보내 드리기 어려워요.</p></div>`
+        + (p.value > 50000 ? `<div class="info-box">5만 원이 넘는 상품이라 제세공과금(22%)이 있어요. 연락드릴 때 함께 안내해 드려요.</div>` : '');
+      foot = `<button type="button" class="btn-xl" data-action="phone-ok">내 번호가 맞아요</button><button type="button" class="btn-xl outline" data-action="phone-edit">번호 바꾸기</button>`;
+    } else if (sh.type === 'phone') {
+      head = `<h2>휴대폰 번호 바꾸기</h2><p>당첨 연락과 발렛 알림을 이 번호로 받아요. 마이페이지의 번호도 함께 바뀌어요.</p>`;
+      body = `<label class="field-label" for="phone-input">휴대폰 번호</label><input id="phone-input" class="field" type="tel" inputmode="numeric" autocomplete="tel" value="${S.phone}"><p class="field-error" id="phone-error" hidden>휴대폰 번호를 다시 확인해 주세요</p>`;
+      foot = `<button type="button" class="btn-xl" data-action="phone-save">저장하기</button><button type="button" class="btn-xl outline" data-action="back-win">취소</button>`;
+    } else if (sh.type === 'prizes') {
+      head = `<h2>경품 안내</h2><p>${S.variant === 'd' ? '긁는 칸 한 번' : '슬롯 1번'}에 상품 하나까지 당첨될 수 있어요.</p>`;
+      body = S.prizes.map((p) => `<div class="prize-item">${SYM[p.id]}<span><b>${p.name}</b><small>${won(p.value)}원 상당 · 총 ${p.total}개 · ${p.left}개 남음</small><small>당첨 확률 ${p.prob}</small></span></div>`).join('') + `<div class="prize-item">${SYM.retry}<span><b>한 번 더</b><small>${S.variant === 'd' ? '같은 티켓에서 바로 한 번 더 긁어요' : '기회를 1번 더 드려요'} · 수량 제한 없음</small><small>확률 10%</small></span></div>` + `<div class="mock-note">시안 메모: 상품 사진 · 이름 · 가액 · 수량 · 확률은 슈퍼 어드민에서 이벤트마다 정해요.</div>`;
+      foot = `<button type="button" class="btn-xl" data-action="close">확인</button>`;
+    } else if (sh.type === 'rules') {
+      head = `<h2>이벤트 유의사항</h2>`;
+      body = `<ul>
+        <li>기간: 2026.12.01 00:00 ~ 12.31 23:59</li>
+        ${S.variant === 'd'
+          ? `<li>마끼고 회원이 기간 중 ${scopeText()}에서 발렛 티켓을 받을 때(주차 완료)마다 티켓 뒷면에 긁는 칸을 드려요. 같은 업체는 하루 1장만 긁을 수 있어요.</li><li>'한 번 더'가 나오면 같은 티켓에서 바로 한 번 더 긁어요.</li><li>상품은 그 발렛 이용이 출차 완료된 뒤에 보내 드려요.</li><li>긁지 않은 칸은 이벤트가 끝나면 사라져요.</li>`
+          : `<li>마끼고 회원이 기간 중 ${scopeText()}에서 출차 완료한 발렛 ${S.N}번마다 슬롯 1번을 드려요. 같은 업체는 하루 1번만 세요.</li><li>'한 번 더'가 나오면 기회를 1번 더 드려요.</li><li>남은 기회는 이벤트가 끝나면 사라져요.</li>`}
+        <li>상품별 수량과 당첨 확률은 경품 안내에 있어요. 상품이 모두 나가면 이벤트가 일찍 끝날 수 있어요.</li>
+        <li>당첨되면 운영팀이 마이페이지에 등록된 휴대폰 번호로 7일 안에 연락드려요. 휴대폰 번호는 따로 인증하지 않으니 내 번호가 맞는지 미리 확인해 주세요. 틀린 번호로 보낸 상품은 다시 보내 드리기 어려워요.</li>
+        <li>5만 원이 넘는 상품은 제세공과금(22%)이 있어요.</li>
+        <li>Apple은 이 이벤트의 후원사가 아니며 이벤트와 관련이 없어요.</li>
+      </ul>`;
+      foot = `<button type="button" class="btn-xl" data-action="close">확인</button>`;
+    } else if (sh.type === 'history') {
+      head = `<h2>내 당첨 내역</h2>`;
+      const wins = S.history.map((h, idx) => ({ ...h, idx })).filter((h) => h.prize);
+      body = wins.length
+        ? wins.map((h) => h.confirmed
+          ? `<div class="hist-item"><span>${prizeById(h.prize).name}</span><span>${h.at} · 연락 대기</span></div>`
+          : `<button type="button" class="hist-item hist-btn" data-action="confirm-hist" data-idx="${h.idx}"><span>${prizeById(h.prize).name}</span><span class="warn">번호 확인 전 ›</span></button>`).join('')
+        : `<p style="margin:8px 0;color:#64748B">아직 당첨 내역이 없어요</p>`;
+      foot = `<button type="button" class="btn-xl" data-action="close">확인</button>`;
+    } else if (sh.type === 'scope') {
+      head = `<h2>참여 업체</h2><p>이 업체들에서 출차 완료한 발렛만 세요.</p>`;
+      body = `<ul><li>강남 예시 레스토랑</li><li>성수 예시 카페</li><li>판교 예시 타이어 매장</li></ul><div class="mock-note">시안 메모: 업체 이름은 예시예요. 어드민에서 이벤트마다 고른 업체가 나와요.</div>`;
+      foot = `<button type="button" class="btn-xl" data-action="close">확인</button>`;
+    } else if (sh.type === 'parked') {
+      head = `<h2>주차가 완료됐어요</h2><p>티켓 ${String(S.scratch.ticketNo).padStart(6, '0')} · 방배 예시 레스토랑</p>`;
+      body = `<div class="event-box">${ICON.ticket.replace('<svg ', '<svg class="slot-ic" ')}<span><b>티켓 뒷면에 행운 스크래치가 있어요</b><small>같은 그림 3개면 당첨 · 12.31까지</small></span></div>`;
+      foot = `<button type="button" class="btn-xl" data-action="event">티켓 긁으러 가기</button><button type="button" class="btn-xl outline" data-action="close">확인</button>`;
+    } else if (sh.type === 'exit') {
+      head = `<h2>출차가 완료됐어요</h2><p>오늘도 마끼고를 이용해 주셔서 고마워요.</p>`;
+      body = S.exitEarned
+        ? `<div class="event-box">${ICON.slot}<span><b>슬롯 기회가 1번 생겼어요</b><small>발렛 ${S.N}번을 채웠어요 · 남은 기회 ${S.chances}번</small></span></div>`
+        : `<div class="event-box">${ICON.slot}<span><b>다음 슬롯 기회까지 발렛 ${S.N - S.progress}번</b><small>슬롯 이벤트 · 12.31까지</small></span></div>`;
+      foot = S.exitEarned
+        ? `<button type="button" class="btn-xl" data-action="event">슬롯 돌리러 가기</button><button type="button" class="btn-xl outline" data-action="close">확인</button>`
+        : `<button type="button" class="btn-xl" data-action="close">확인</button>`;
+    }
+    return `<div class="overlay" data-action="close"></div><div class="sheet" role="dialog" aria-modal="true"><div class="handle"></div><div class="sheet-head">${head}</div><div class="sheet-body">${body}</div><div class="sheet-foot">${foot}</div></div>`;
+  }
+
+  const NOTES = {
+    a: `<h2>A 아케이드</h2>
+      <div><h3>레퍼런스에서 가져온 것</h3><ul>
+        <li><b>MAKKIGO SLOT</b> 로고, 체커 깃발, 자동차</li>
+        <li>테두리 전구, 3칸 릴, 당첨 배너</li>
+        <li>하단 바: 남은 기회 · 돌리기 · 경품 안내</li>
+        <li>도시 배경과 'MAKKIGO 발렛' 간판</li></ul></div>
+      <div><h3>마끼고에 맞춘 것</h3><ul>
+        <li>빨강 · 금색 대신 <b>#2170D6 블루 · 흰 캐비닛</b></li>
+        <li>픽셀 폰트 대신 앱 글꼴, SPIN 대신 '돌리기'</li>
+        <li><b>코인은 뺌</b>: 가상 재화는 사행성 시비가 생기기 쉬움</li>
+        <li>치킨 브랜드 버튼 → <b>이번 상품</b>(어드민이 등록)</li>
+        <li>위쪽 기회 수 → 발렛 티켓 모양 <b>진행 칸</b>(5칸 중 몇 칸)</li>
+        <li>전구는 천천히 흐르고, 동작 줄이기면 멈춤</li></ul></div>
+      <div><h3>살짝 더한 자극</h3><ul>
+        <li>포인트 색은 <b>로고의 노란색(#F5C518)</b>. 돌리기 버튼 · 전구 · 당첨 배너에만</li>
+        <li>기회가 있으면 돌리기 버튼이 은은하게 숨 쉬듯 빛남</li>
+        <li>앞 두 칸이 상품으로 맞으면 <b>마지막 릴이 천천히</b> 멈추고 가운데 줄이 노랗게 반짝임</li>
+        <li>릴이 멈출 때 · 당첨 때 짧은 진동(앱에서는 진동 브리지 필요)</li></ul></div>
+      <div><h3>도파민 한 스푼</h3><ul>
+        <li>빨리 도는 동안 릴이 흐릿해지고, 멈출 때마다 기계가 '쿵' 하고 흔들림</li>
+        <li>마지막 칸 차례엔 그 릴 테두리가 노랗게 달아오름</li>
+        <li>당첨 순간 릴 위에 <b>"당첨!" 도장</b> + 노란 빛줄기, 꽃가루가 릴에서 터짐</li>
+        <li>당첨되면 전구가 노랑 · 흰색으로 번쩍임(초당 2번, 깜빡임 안전 기준 안)</li>
+        <li>돌리기 버튼에 주기적으로 빛이 스침, 남은 기회 숫자가 통 튐</li>
+        <li>'거의 당첨' 비율은 그대로: 기회는 발렛 이용으로만 생기고 살 수 없음</li></ul></div>`,
+    c: `<h2>C 잭팟</h2>
+      <div><h3>카지노 사진에서 빌린 것</h3><ul>
+        <li>어두운 배경, 릴을 두른 <b>색이 흐르는 네온 테두리</b></li>
+        <li>당첨 때 <b>금색 입체 "당첨!"</b>, 화면이 붉게 한 번 번쩍임, 금 꽃가루</li>
+        <li>당첨되면 네온 테두리가 빨강 · 주황으로 달아오름</li>
+        <li>따뜻한 색 전구, 금색 돌리기 버튼</li></ul></div>
+      <div><h3>뺀 것</h3><ul>
+        <li>7 · BAR · 체리 같은 카지노 그림 → 상품 · 차 · 티켓 그림 그대로</li>
+        <li>CREDITS · BET · CASH · WIN, $1 · 25¢, 배당표, 누적 잭팟 금액</li>
+        <li>영문 JACKPOT → "당첨!"</li></ul></div>
+      <div><h3>주의</h3><ul>
+        <li>이벤트 화면만 앱 색에서 벗어난 어두운 배경 · 따뜻한 색을 씀</li>
+        <li>번쩍임은 한 번, 전구는 초당 2번 이하</li></ul></div>`,
+    d: `<h2>D 긁는 티켓 (뒷면)</h2>
+      <div><h3>정한 것</h3><ul>
+        <li><b>앞면은 업체 디자인 그대로</b>, 티켓을 뒤집은 <b>뒷면 전체</b>가 마끼고 행운 스크래치</li>
+        <li>편집기 모양 4종 그대로, 뒷면은 좌우가 뒤집힌 모양(오른쪽 홈 → 왼쪽)</li>
+        <li>처음 열면 티켓이 들썩이며 금빛이 비침, 주차 완료 알림 · 홈 '긁기' 로 들어오면 뒷면부터</li>
+        <li>같은 그림 3개면 당첨, '한 번 더' 3개면 같은 뒷면에 새 칸이 다시 덮임</li></ul></div>
+      <div><h3>좋아진 점</h3><ul>
+        <li>업체 디자인을 가리지 않음 → 티켓 모양 통일 · 아래 26% 비우기가 필요 없음</li>
+        <li>긁는 칸이 커짐, 앞면은 요원에게 보여 주는 용도 그대로</li></ul></div>
+      <div><h3>안전장치</h3><ul>
+        <li>상품은 그 발렛 이용이 출차 완료된 뒤에 보냄 · 같은 업체 하루 1장</li></ul></div>`,
+    b: `<h2>B 기본형</h2>
+      <div><h3>기존 화면과 같은 것</h3><ul>
+        <li>발렛 티켓 내역처럼 <b>제목 + 흰 카드 + 목록 줄</b></li>
+        <li>하단 전체 폭 버튼(Figma 피드백 '폭 100% 버튼은 하단')</li>
+        <li>회색 바탕 #F7F9FC, 테두리 카드, 둥근 14px</li></ul></div>
+      <div><h3>이런 경우에 맞아요</h3><ul>
+        <li>이벤트가 잦고 앱의 차분한 톤을 지키고 싶을 때</li>
+        <li>디자이너 손을 덜 거치고 빨리 낼 때</li></ul></div>
+      <div><h3>아쉬운 점</h3><ul><li>레퍼런스의 '오락실' 느낌은 약함</li></ul></div>
+      <div><h3>같이 들어간 것</h3><ul><li>마지막 한 칸 연출, 노란 당첨 표시, 진동</li></ul></div>`,
+  };
+  const COMMON_NOTE = `<div><h3>두 안 모두</h3><ul>
+      <li>당첨은 <b>서버가 정하고</b>, 슬롯은 결과를 보여주기만 해요</li>
+      <li>상품 그림 자리에는 어드민이 올린 <b>상품 사진</b>이 들어가요</li>
+      <li>당첨 확률 · 남은 수량은 경품 안내에서 공개해요</li></ul></div>`;
+
+  const screen = document.getElementById('screen');
+  function render() {
+    const content = S.screen === 'editor' ? editorScreen() : S.screen === 'event' ? (S.variant === 'b' ? eventB() : S.variant === 'd' ? eventD() : eventA(S.variant === 'c')) : home();
+    const scroller = screen.querySelector('.app');
+    const keepScroll = scroller && S.screen === render.lastScreen && S.variant === render.lastVariant ? scroller.scrollTop : 0;
+    screen.innerHTML = `<div class="app">${content}</div>${sheetHtml()}`;
+    screen.querySelector('.app').scrollTop = keepScroll;
+    render.lastScreen = S.screen; render.lastVariant = S.variant;
+    document.getElementById('notes').innerHTML = NOTES[S.variant] + COMMON_NOTE;
+    document.querySelectorAll('.seg').forEach((seg) => {
+      const key = seg.dataset.key;
+      const cur = key === 'screen' ? (S.sheet?.type === 'exit' || S.sheet?.type === 'parked' ? 'exit' : S.screen) : S[key];
+      seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(cur) === b.dataset.val)));
+    });
+    const cc = document.getElementById('ctl-colors');
+    cc.innerHTML = SWATCHES.map((c) => `<button type="button" class="sw${S.tkColor === c ? ' on' : ''}" style="background:${c}" data-val="${c}" aria-label="배경색 ${c}" aria-pressed="${S.tkColor === c}"></button>`).join('');
+    const sim = document.getElementById('simulate');
+    sim.disabled = S.ev !== 'live';
+    sim.textContent = S.variant === 'd' ? '새 티켓 받기 (주차 완료)' : '발렛 1번 출차 완료하기';
+    document.getElementById('sim-hint').textContent = S.variant === 'd' ? '새 티켓마다 긁는 칸이 생기고 주차 완료 안내가 떠요.' : '5번 채우면 기회가 1번 생기고 출차 완료 안내가 떠요.';
+    setupScratch();
+  }
+
+  function decideOutcome() {
+    const avail = availablePrizes();
+    if (S.force === 'retry') return { type: 'retry' };
+    if (S.force === 'lose' || !avail.length) return { type: 'lose' };
+    if (S.force === 'win') return { type: 'win', prize: (avail.find((p) => p.id === 'chicken') ?? avail[0]).id };
+    const r = Math.random();
+    if (r < 0.06 && prizeById('tire').left) return { type: 'win', prize: 'tire' };
+    if (r < 0.40 && prizeById('chicken').left) return { type: 'win', prize: 'chicken' };
+    if (r < 0.55) return { type: 'retry' };
+    return { type: 'lose' };
+  }
+
+  async function spin() {
+    if (!canSpin()) return;
+    S.spinning = true; S.result = null;
+    const outcome = decideOutcome();
+    const prize = outcome.type === 'win' ? outcome.prize : null;
+    const centers = prize ? [prize, prize, prize] : outcome.type === 'retry' ? ['retry', 'retry', 'retry'] : loseCenters();
+    const finalRows = centers.map(randomCol);
+    const btn = screen.querySelector('[data-action="spin"]');
+    btn.disabled = true;
+    const banner = screen.querySelector('.banner, .b-result');
+    if (banner) { banner.className = banner.classList.contains('b-result') ? 'b-result' : 'banner'; banner.innerHTML = '<span>두근두근…</span>'; }
+    screen.querySelector('.cab')?.classList.remove('celebrate');
+    const strips = [...screen.querySelectorAll('.strip')];
+    const cell = screen.querySelector('.cell').getBoundingClientRect().height;
+    screen.querySelector('.cab')?.classList.add('spinning');
+    // 앞 두 칸이 같은 상품이면 마지막 릴을 늦게 멈추고 가운데 줄을 반짝여 긴장감을 준다.
+    const tense = !reduced.matches && centers[0] === centers[1] && PRIZE_IDS.includes(centers[0]);
+    const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch (_) { /* 진동 없는 기기 */ } };
+    const runs = strips.map((strip, i) => {
+      const slow = tense && i === 2;
+      const filler = Array.from({ length: 16 + i * 6 + (slow ? 14 : 0) }, () => pick(FILLERS));
+      const seq = [...S.rows[i], ...filler, ...finalRows[i]];
+      strip.innerHTML = seq.map((s) => `<div class="cell">${SYM[s]}</div>`).join('');
+      if (reduced.matches) return new Promise((res) => setTimeout(res, 250));
+      const dist = (seq.length - 3) * cell;
+      const dur = 1300 + i * 480 + (slow ? 1300 : 0);
+      const anim = strip.animate(
+        [{ transform: 'translateY(0)' }, { transform: `translateY(-${dist}px)` }],
+        { duration: dur, easing: 'cubic-bezier(.16,.72,.22,1.04)', fill: 'forwards' },
+      );
+      // 빨리 도는 동안만 흐릿하게
+      strip.animate([{ filter: 'blur(0px)' }, { filter: 'blur(2.2px)', offset: .12 }, { filter: 'blur(1.6px)', offset: .7 }, { filter: 'blur(0px)' }], { duration: dur, easing: 'linear' });
+      return anim.finished.then(() => {
+        buzz(20);
+        const box = screen.querySelector('.cab, .b-card');
+        if (box) { box.classList.remove('thud'); void box.offsetWidth; box.classList.add('thud'); }
+        if (tense && i === 1) {
+          strips[2].parentElement.classList.add('hot');
+          screen.querySelector('.payline')?.classList.add('tense');
+          const b = screen.querySelector('.banner, .b-result');
+          if (b) { b.classList.add('tense'); b.innerHTML = '<span>마지막 칸만 맞으면 당첨!</span>'; }
+        }
+      });
+    });
+    await Promise.all(runs);
+    if (prize) buzz([60, 40, 140]);
+    S.rows = finalRows; S.spinning = false; S.chances -= 1;
+    const now = new Date();
+    const at = `12.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    S.history.unshift({ prize, at, confirmed: false });
+    if (prize) {
+      prizeById(prize).left -= 1;
+      S.result = { type: 'win', prize };
+      S.justWon = !reduced.matches; S.chancePop = true;
+      render();
+      if (S.variant === 'c' && !reduced.matches) { const f = document.createElement('div'); f.className = 'flash'; screen.appendChild(f); setTimeout(() => f.remove(), 900); }
+      S.justWon = false; S.chancePop = false;
+      if (!reduced.matches) confetti();
+      setTimeout(() => { S.sheet = { type: 'win', prize, hist: 0 }; render(); }, reduced.matches ? 200 : 1700);
+    } else {
+      if (outcome.type === 'retry') { S.chances += 1; buzz([30, 40, 30]); }
+      S.result = { type: outcome.type };
+      S.chancePop = true;
+      render();
+      S.chancePop = false;
+    }
+  }
+
+  function confetti() {
+    const colors = S.variant === 'c' ? ['#F5C518', '#FFE27A', '#FFB800', '#FFFFFF', '#FF8A00', '#FF4D4D'] : ['#2170D6', '#81A9DA', '#FFFFFF', '#F5C518', '#FFE27A', '#1A5DB5'];
+    // 릴 가운데서 터져 나와 아래로 떨어진다.
+    const origin = (screen.querySelector('.reels, .sc-row') ?? screen).getBoundingClientRect();
+    const sr = screen.getBoundingClientRect();
+    for (let i = 0; i < (S.variant === 'c' ? 90 : 56); i++) {
+      const c = document.createElement('span');
+      c.className = i % 4 === 0 ? 'confetti star' : 'confetti';
+      c.style.background = pick(colors);
+      screen.appendChild(c);
+      const fixed = getComputedStyle(c).position === 'fixed';
+      c.style.left = `${origin.left + origin.width / 2 - (fixed ? 0 : sr.left)}px`;
+      c.style.top = `${origin.top + origin.height / 2 - (fixed ? 0 : sr.top)}px`;
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 90 + Math.random() * 170;
+      const dx = Math.cos(ang) * dist;
+      const dy = Math.sin(ang) * dist - 70;
+      const rot = Math.random() * 900 - 450;
+      c.animate([
+        { transform: 'translate(-50%, -50%) scale(.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot / 2}deg) scale(1)`, opacity: 1, offset: .3 },
+        { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 560}px)) rotate(${rot}deg) scale(1)`, opacity: .85 },
+      ], { duration: 1900 + Math.random() * 700, delay: Math.random() * 120, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+      setTimeout(() => c.remove(), 3000);
+    }
+  }
+
+  screen.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el || S.spinning) return;
+    const a = el.dataset.action;
+    if (a === 'spin') return void spin();
+    if (a === 'reveal-all') return void revealAll();
+    if (a === 'flip') {
+      S.flipped = !S.flipped;
+      screen.querySelector('.flip-inner')?.classList.remove('peek');
+      screen.querySelector('.flip-inner')?.classList.toggle('flipped', S.flipped);
+      buzz(10);
+      setTimeout(render, reduced.matches ? 0 : 720);
+      return;
+    }
+    if (a === 'tk-shape') { S.tkShape = el.dataset.val; foils = []; render(); return; }
+    if (a === 'tk-color') { S.tkColor = el.dataset.val; if (S.scratch.state === 'ready') foils = []; render(); return; }
+    if (a === 'ed-preview') { S.edPreview = !S.edPreview; render(); return; }
+    if (a === 'close') { const wasExit = S.sheet?.type === 'exit' || S.sheet?.type === 'parked'; S.sheet = null; if (wasExit) S.screen = 'home'; }
+    else if (a === 'home') { S.screen = 'home'; S.sheet = null; }
+    else if (a === '') return;
+    else if (a === 'event') { S.screen = 'event'; S.sheet = null; S.bubbleSeen = true; if (S.variant === 'd') S.flipped = true; }
+    else if (a === 'phone-ok') { const h = S.history[S.sheet?.hist]; if (h) h.confirmed = true; S.sheet = null; }
+    else if (a === 'phone-edit') S.sheet = { ...S.sheet, type: 'phone' };
+    else if (a === 'back-win') S.sheet = { ...S.sheet, type: 'win' };
+    else if (a === 'phone-save') {
+      const digits = (screen.querySelector('#phone-input')?.value ?? '').replace(/\D/g, '');
+      if (!/^01\d{8,9}$/.test(digits)) { screen.querySelector('#phone-error').hidden = false; return; }
+      S.phone = digits.length === 11 ? `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}` : `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+      S.sheet = { ...S.sheet, type: 'win' };
+    }
+    else if (a === 'confirm-hist') { const idx = Number(el.dataset.idx); S.sheet = { type: 'win', prize: S.history[idx].prize, hist: idx }; }
+    else S.sheet = { type: a };
+    render();
+  });
+
+  document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || S.spinning) return;
+    const key = seg.dataset.key;
+    const val = b.dataset.val;
+    if (key === 'chances') S.chances = Number(val);
+    else if (key === 'screen') { if (val === 'event' && S.scratch.state === 'ready') { S.flipped = false; S.peekSeen = false; } S.screen = val === 'exit' ? 'home' : val; S.sheet = val === 'exit' ? { type: S.variant === 'd' ? 'parked' : 'exit' } : null; S.exitEarned = S.chances > 0; }
+    else if (key === 'ev') { S.ev = val; S.prizes = DEFAULT_PRIZES(); if (val === 'soldout') S.prizes.forEach((p) => { p.left = 0; }); S.result = null; S.scratch = freshScratch(S.scratch.ticketNo); foils = []; }
+    else { S[key] = val; if (key === 'entry') { S.screen = 'home'; S.bubbleSeen = false; } if (key === 'tkShape') { foils = []; if (S.screen !== 'editor') { S.variant = 'd'; S.screen = 'event'; } } }
+    if (key !== 'screen' && S.sheet?.type !== 'exit') S.sheet = null;
+    render();
+    if (seg.closest('.controls')) showScreen();
+  }));
+
+  // 핸드폰에서는 조작판이 화면 아래에 있으니, 상태를 바꾸면 화면으로 올려 준다.
+  const mobile = matchMedia('(max-width: 700px)');
+  function showScreen() {
+    if (!mobile.matches) return;
+    const bar = document.querySelector('.mbar').getBoundingClientRect().height;
+    const top = document.querySelector('.device').getBoundingClientRect().top + scrollY - bar - 4;
+    scrollTo({ top, behavior: reduced.matches ? 'auto' : 'smooth' });
+  }
+  document.getElementById('ctl-colors').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    S.tkColor = b.dataset.val;
+    if (S.scratch.state === 'ready') foils = [];
+    render();
+    showScreen();
+  });
+  document.getElementById('to-ctl').addEventListener('click', () => {
+    document.getElementById('controls').scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  document.getElementById('simulate').addEventListener('click', () => {
+    if (S.spinning || S.ev !== 'live') return;
+    if (S.variant === 'd') {
+      S.scratch = freshScratch(S.scratch.ticketNo + 1); foils = []; S.flipped = false; S.peekSeen = false;
+      S.screen = 'home'; S.sheet = { type: 'parked' };
+      render(); showScreen(); return;
+    }
+    S.progress += 1;
+    S.exitEarned = false;
+    if (S.progress >= S.N) { S.progress = 0; S.chances += 1; S.exitEarned = true; S.bubbleSeen = false; }
+    S.screen = 'home'; S.sheet = { type: 'exit' }; S.result = null;
+    render();
+    showScreen();
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
