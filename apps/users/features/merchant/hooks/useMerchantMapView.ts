@@ -22,8 +22,12 @@ const NEARBY_LEVEL = 5;
 const CITY_HALL_LEVEL = 6;
 /** 이 수준부터(더 넓게 보면) 핀을 숫자 원으로 묶는다. */
 const CLUSTER_MIN_LEVEL = 6;
-/** 업체 전부를 보여줄 때 검색칸 · 아래 목록에 가리지 않게 둘 여백(px): 위 · 오른쪽 · 아래 · 왼쪽. */
-const BOUNDS_PADDING = [96, 32, 160, 32] as const;
+/** 업체 전부를 보여줄 때 검색칸 · 옆에 둘 여백(px). 아래는 목록 시트 높이만큼. */
+const BOUNDS_PADDING_TOP = 96;
+const BOUNDS_PADDING_SIDE = 32;
+/** "지도 넓혀 보기" 한 번에 넓히는 수준 */
+const ZOOM_OUT_STEP = 2;
+const MAX_LEVEL = 14;
 const CLUSTER_STYLES = [
   {
     width: "40px",
@@ -71,11 +75,22 @@ const toArea = (bounds: KakaoLatLngBounds): MapArea => {
 const toLatLng = (maps: KakaoMapsApi, { latitude, longitude }: MapPoint) =>
   new maps.LatLng(latitude, longitude);
 
-const applyStartView = (maps: KakaoMapsApi, map: KakaoMap, view: StartView) => {
+const applyStartView = (
+  maps: KakaoMapsApi,
+  map: KakaoMap,
+  view: StartView,
+  paddingBottom: number,
+) => {
   if (view.kind === "allMerchants" && view.points.length > 1) {
     const bounds = new maps.LatLngBounds();
     for (const point of view.points) bounds.extend(toLatLng(maps, point));
-    map.setBounds(bounds, ...BOUNDS_PADDING);
+    map.setBounds(
+      bounds,
+      BOUNDS_PADDING_TOP,
+      BOUNDS_PADDING_SIDE,
+      paddingBottom + BOUNDS_PADDING_SIDE,
+      BOUNDS_PADDING_SIDE,
+    );
     return;
   }
 
@@ -88,6 +103,10 @@ interface MerchantMapViewOptions {
   appKey: string;
   merchants: readonly MapMerchant[] | null;
   fix: LocationFix | null;
+  /** 처음 업체 전부를 보여줄 때 아래 목록 시트에 가리지 않게 둘 높이(px) */
+  startPaddingBottom: number;
+  /** 사용자가 지도를 끌기 시작할 때(목록 시트를 접으려고) */
+  onUserDragStart: () => void;
 }
 
 /**
@@ -95,7 +114,13 @@ interface MerchantMapViewOptions {
  * 핀은 업체 전부를 올리되 넓게 보면 묶는다. 목록은 `searchedArea` 기준이며, 지도를 옮기면
  * `isAreaChanged` 가 켜져 "이 지역에서 다시 찾기"(`searchHere`)를 보여준다.
  */
-const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) => {
+const useMerchantMapView = ({
+  appKey,
+  merchants,
+  fix,
+  startPaddingBottom,
+  onUserDragStart,
+}: MerchantMapViewOptions) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const myLocationOverlayRef = useRef<KakaoCustomOverlay | null>(null);
   const [handle, setHandle] = useState<MapHandle | null>(null);
@@ -105,20 +130,22 @@ const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) 
   const [areas, setAreas] = useState<MapAreas | null>(null);
   const hasMerchants = merchants !== null;
 
-  const readStartView = useEffectEvent(() =>
-    pickStartView({
+  const readStart = useEffectEvent(() => ({
+    view: pickStartView({
       myLocation: fix?.position ?? null,
       selectedMerchantId: useSelectedMerchant.getState().merchant?.id ?? null,
       merchants: merchants ?? [],
     }),
-  );
+    paddingBottom: startPaddingBottom,
+  }));
+  const handleDragStart = useEffectEvent(() => onUserDragStart());
 
   useEffect(() => {
     const container = containerRef.current;
     if (!hasMerchants || !container) return;
 
     let cancelled = false;
-    let removeIdleListener: (() => void) | null = null;
+    let removeListeners: (() => void) | null = null;
 
     const createMap = async () => {
       try {
@@ -126,12 +153,12 @@ const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) 
         await useSelectedMerchant.persist.rehydrate();
         if (cancelled) return;
 
-        const startView = readStartView();
+        const { view: startView, paddingBottom } = readStart();
         const map = new maps.Map(container, {
           center: toLatLng(maps, SEOUL_CITY_HALL),
           level: CITY_HALL_LEVEL,
         });
-        applyStartView(maps, map, startView);
+        applyStartView(maps, map, startView, paddingBottom);
 
         const syncArea = (mode: AreaSync) => {
           const area = toArea(map.getBounds());
@@ -142,8 +169,13 @@ const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) 
           });
         };
         const handleIdle = () => syncArea("idle");
+        const handleDrag = () => handleDragStart();
         maps.event.addListener(map, "idle", handleIdle);
-        removeIdleListener = () => maps.event.removeListener(map, "idle", handleIdle);
+        maps.event.addListener(map, "dragstart", handleDrag);
+        removeListeners = () => {
+          maps.event.removeListener(map, "idle", handleIdle);
+          maps.event.removeListener(map, "dragstart", handleDrag);
+        };
 
         syncArea("start");
         setStartKind(startView.kind);
@@ -161,7 +193,7 @@ const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) 
 
     return () => {
       cancelled = true;
-      removeIdleListener?.();
+      removeListeners?.();
       myLocationOverlayRef.current?.setMap(null);
       myLocationOverlayRef.current = null;
       container.replaceChildren();
@@ -244,6 +276,19 @@ const useMerchantMapView = ({ appKey, merchants, fix }: MerchantMapViewOptions) 
     isAreaChanged: areas !== null && !isSameArea(areas.current, areas.searched),
     isAtStart: areas?.isStart ?? true,
     searchHere: () => handle?.syncArea("search"),
+    /** 그 점을 가운데로 옮기고 그 범위로 다시 찾는다. */
+    focus: (point: MapPoint) => {
+      if (!handle) return;
+      handle.map.setLevel(NEARBY_LEVEL);
+      handle.map.setCenter(toLatLng(handle.maps, point));
+      handle.syncArea("search");
+    },
+    /** 한 번에 두 수준 넓혀 다시 찾는다. */
+    zoomOutAndSearch: () => {
+      if (!handle) return;
+      handle.map.setLevel(Math.min(handle.map.getLevel() + ZOOM_OUT_STEP, MAX_LEVEL));
+      handle.syncArea("search");
+    },
   };
 };
 
