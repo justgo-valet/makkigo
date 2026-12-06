@@ -27,7 +27,6 @@ export default function MerchantInfoScreen({
       <MerchantDetailView
         merchantId={merchantId}
         kakaoMapAppKey={kakaoMapAppKey}
-        backLabel="지도로 돌아가기"
         onBack={goBack}
         onChoose={pick}
       />

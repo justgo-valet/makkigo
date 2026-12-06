@@ -3,7 +3,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { searchMerchants } from "@/features/merchant/apis/searchMerchants";
-import { useMerchantSearchMemory } from "@/features/merchant/merchantSearchMemory.store";
+import {
+  setSearchKeyword,
+  useMerchantMapNavigation,
+} from "@/features/merchant/merchantMapNavigation.store";
 import { MERCHANT_SEARCH_QUERY_MAX_LENGTH } from "@/libs/merchant/contracts/merchants";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -12,8 +15,7 @@ const FALLBACK_ERROR_MESSAGE = "업체를 검색하지 못했어요. 잠시 후 
 type MerchantSearchView = "idle" | "loading" | "error" | "empty" | "results";
 
 const useMerchantSearch = () => {
-  const keyword = useMerchantSearchMemory((state) => state.keyword);
-  const setKeyword = useMerchantSearchMemory((state) => state.setKeyword);
+  const keyword = useMerchantMapNavigation((state) => state.searchKeyword);
   const [debouncedQuery, setDebouncedQuery] = useState(() => keyword.trim());
 
   useEffect(() => {
@@ -38,7 +40,7 @@ const useMerchantSearch = () => {
   };
 
   const changeKeyword = (value: string) =>
-    setKeyword(value.slice(0, MERCHANT_SEARCH_QUERY_MAX_LENGTH));
+    setSearchKeyword(value.slice(0, MERCHANT_SEARCH_QUERY_MAX_LENGTH));
 
   return {
     keyword,
