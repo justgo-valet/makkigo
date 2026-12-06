@@ -2,12 +2,13 @@
 
 import { FieldError } from "@makkigo/ui";
 import { formatTicketNumber, LuckyScratchCard, TicketRenderer } from "@makkigo/ticket-design";
+import Link from "next/link";
 
 import { formatDateTime, formatPlateNumber, formatUntil } from "../formatters";
+import { luckyScratchHref } from "../luckyTabs";
 
 import type { LuckyTicket, LuckyTicketEvent } from "@/libs/luckyScratch/contracts";
 import type { LuckyScratchResult } from "@makkigo/ticket-design";
-import type { LuckySheet } from "../hooks/useLuckyTickets";
 
 const TICKET_CLASS = "aspect-[3/4] w-full shadow-[0_2px_12px_rgba(3,9,15,0.18)]";
 
@@ -18,7 +19,6 @@ interface LuckyTicketDetailProps {
   scratchError: string | null;
   onScratch: (attempt: number) => Promise<LuckyScratchResult>;
   onRevealed: (result: LuckyScratchResult) => void;
-  onOpenSheet: (sheet: LuckySheet) => void;
 }
 
 // 긁는 칸이 없을 때 티켓 아래 안내
@@ -38,7 +38,6 @@ export default function LuckyTicketDetail({
   scratchError,
   onScratch,
   onRevealed,
-  onOpenSheet,
 }: Readonly<LuckyTicketDetailProps>) {
   const { scratch } = ticket;
   const front = (
@@ -68,15 +67,15 @@ export default function LuckyTicketDetail({
             onRevealed={onRevealed}
             backFooter={
               <span className="flex justify-center gap-4 text-sm">
-                <button type="button" className="underline-offset-2 hover:underline" onClick={() => onOpenSheet("prizes")}>
+                <Link href={luckyScratchHref("prizes")} className="underline-offset-2 hover:underline">
                   경품 안내
-                </button>
-                <button type="button" className="underline-offset-2 hover:underline" onClick={() => onOpenSheet("rules")}>
+                </Link>
+                <Link href={luckyScratchHref("rules")} className="underline-offset-2 hover:underline">
                   유의사항
-                </button>
-                <button type="button" className="underline-offset-2 hover:underline" onClick={() => onOpenSheet("wins")}>
+                </Link>
+                <Link href={luckyScratchHref("wins")} className="underline-offset-2 hover:underline">
                   내 당첨 내역
-                </button>
+                </Link>
               </span>
             }
           />
