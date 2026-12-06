@@ -22,7 +22,17 @@ const getKakaoJson = async (url: URL): Promise<unknown> => {
   return response.json();
 };
 
-const findDrivingDurationSeconds = async (origin: Coordinates, destination: Coordinates) => {
+interface DrivingDuration {
+  /** 경로를 못 찾으면 null */
+  durationSeconds: number | null;
+  /** 카카오모빌리티 길찾기 result_code (0: 성공, 104: 출발 · 도착이 너무 가까움 등). 응답에 없으면 null */
+  resultCode: number | null;
+}
+
+const findDrivingDuration = async (
+  origin: Coordinates,
+  destination: Coordinates,
+): Promise<DrivingDuration> => {
   const url = new URL("https://apis-navi.kakaomobility.com/v1/directions");
   url.searchParams.set("origin", `${origin.longitude},${origin.latitude}`);
   url.searchParams.set("destination", `${destination.longitude},${destination.latitude}`);
@@ -31,11 +41,14 @@ const findDrivingDurationSeconds = async (origin: Coordinates, destination: Coor
     routes?: { result_code?: number; summary?: { duration?: number } }[];
   };
   const route = body.routes?.[0];
+  const resultCode = typeof route?.result_code === "number" ? route.result_code : null;
 
-  if (route?.result_code === 104) return 0;
-  if (route?.result_code !== 0 || typeof route.summary?.duration !== "number") return null;
+  if (resultCode === 104) return { durationSeconds: 0, resultCode };
+  if (resultCode !== 0 || typeof route?.summary?.duration !== "number") {
+    return { durationSeconds: null, resultCode };
+  }
 
-  return route.summary.duration;
+  return { durationSeconds: route.summary.duration, resultCode };
 };
 
 const findAddressCoordinates = async (address: string): Promise<Coordinates | null> => {
@@ -52,5 +65,5 @@ const findAddressCoordinates = async (address: string): Promise<Coordinates | nu
   return { latitude, longitude };
 };
 
-export { findAddressCoordinates, findDrivingDurationSeconds };
-export type { Coordinates };
+export { findAddressCoordinates, findDrivingDuration };
+export type { Coordinates, DrivingDuration };

@@ -18,7 +18,7 @@
                                                 ├ merchant-upload-cleanup  내부 hourly runner (포트 없음)
                                                 ├ agent-notification-sync  내부 1분 runner (포트 없음)
                                                 ├ users-jobs   매시간 고객 앱 내부 API 호출 (정리 작업, 포트 없음)
-                                                └ postgres     :5432       DB (허용 IP 만)
+                                                └ postgres     :5432       DB (보안 그룹에서 닫음, 서버 안에서만)
 GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
               └─OIDC + SSM 명령──▶ EC2 (deploy.sh)
 이미지 · 로고 ──▶ S3 ──▶ CloudFront
@@ -45,9 +45,9 @@ GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
 |---|---|---|
 | 80 · 443 | 모두 | 서비스 접속, 인증서 발급 (80) |
 | 22 (SSH) | 관리자 IP 만 | 비상용. 평소 접속 · 배포는 SSM 을 씀 |
-| 5432 (PostgreSQL) | 관리자 IP 만 | 로컬에서 운영 DB 를 보기 위해 **의도적으로 열어 둠** |
+| 5432 (PostgreSQL) | **없음** (2026-12 닫음) | 위치기반서비스사업 신고 서류에 "DB 는 외부에 열지 않음"으로 적음. 컨테이너 포트도 서버 `127.0.0.1` 에만 열림. 운영 DB 는 SSM 포트 포워딩이나 서버 안에서 봄 → [runbook.md](runbook.md#운영-db-접속) |
 
-관리자 IP 가 바뀌면 22 · 5432 규칙의 소스를 새 IP 로 고쳐야 접속됩니다.
+관리자 IP 가 바뀌면 22 규칙의 소스를 새 IP 로 고쳐야 접속됩니다. 5432 인바운드 규칙은 다시 만들지 않습니다.
 
 ### IAM
 
@@ -57,6 +57,9 @@ GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
 | `makkigo-github-deploy` | 역할 | 배포용. `main` 브랜치 Actions 만 맡을 수 있고, 이 EC2 에 SSM 명령 보내기만 가능 |
 | `makkigo-prod-ec2` | 역할 · 인스턴스 프로파일 | EC2 용 (위 표) |
 | `makkigo-s3-user` | 사용자 | 이미지 업로드용 (S3 전체 + 파라미터 이름 조회). 콘솔 로그인 · EC2 · Route 53 권한 없음 |
+| `makkigo-log-reader` | 사용자 | 앱 로그(`/makkigo/prod/app`) 읽기 전용. Claude 세션에서 운영 로그를 볼 때 씀. 쓰기 · 지우기 · 콘솔 로그인 없음 → [runbook.md](runbook.md#운영-로그-보기) |
+
+EC2 역할 `makkigo-prod-ec2` 는 위 권한에 더해 앱 로그 그룹에 **스트림 만들기 · 쓰기만** 합니다(지우기 · 보관 기간 바꾸기 없음).
 
 배포 역할의 신뢰 조건은 저장소 **ID 형식**입니다 (`repo:justgo-valet@318992933/makkigo@1370744926:ref:refs/heads/main`). 이유 → [deployment.md](../architecture/deployment.md#github-actions-secrets)
 역할 · 정책은 `deploy/aws/setup-iam.sh` 로 다시 만들 수 있습니다.
@@ -71,6 +74,17 @@ GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
 | `users/` | 15 | `DATABASE_URL` `AUTH_JWT_SECRET` `PUBLIC_URL` `IMAGE_BASE_URL` `FIREBASE_SERVICE_ACCOUNT_JSON` `KAKAO_MAP_APP_KEY` `USERS_INTERNAL_JOB_TOKEN` `KAKAO_REST_API_KEY` `KAKAO_CLIENT_SECRET` `GOOGLE_CLIENT_ID` `GOOGLE_CLIENT_SECRET` `APPLE_SERVICES_ID` `APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY` |
 | `valetagents/` | 23 | `DATABASE_URL` `AUTH_JWT_SECRET` `PUBLIC_URL` `OAUTH_CALLBACK_ORIGIN` `APP_CALLBACK_URL` `AUTH_COOKIE_DOMAIN` + 소셜 5개 + 애플 키 3개(`APPLE_TEAM_ID` `APPLE_KEY_ID` `APPLE_PRIVATE_KEY`, 고객 앱과 같은 값) + `KAKAO_MAP_APP_KEY`(2026-11-30 부터 앱이 읽지 않음, 지우는 것은 운영 작업) + 업체 · 티켓 이미지/cleanup 6개(`AWS_REGION` `S3_IMAGE_BUCKET` `IMAGE_BASE_URL` `MERCHANT_UPLOAD_CLEANUP_TOKEN` `MERCHANT_UPLOAD_CLEANUP_ENABLED` `MERCHANT_UPLOAD_CLEANUP_ALERT_WEBHOOK_URL`) + 알림 2개(`FIREBASE_SERVICE_ACCOUNT_JSON` `AGENT_NOTIFICATION_SYNC_TOKEN`) |
 | `deploy/` | 2 | `GHCR_USERNAME` `GHCR_TOKEN` (`read:packages` 만 있는 GitHub 토큰) |
+
+### CloudWatch Logs
+
+| 항목 | 값 |
+|---|---|
+| 로그 그룹 | `/makkigo/prod/app` — 보관 14일, CloudWatch 기본 암호화 |
+| 보내는 컨테이너 | users · valetagents · tickets · admin · merchant-upload-cleanup · agent-notification-sync · users-jobs (스트림 = 컨테이너 이름) |
+| 안 보내는 컨테이너 | caddy · postgres · landing (서버에만) |
+| 요금 | 무료 구간(매달 수집 · 보관 5GB) 안. AWS Budgets 월 1달러 알림으로 지킴 |
+
+만드는 법 · 보는 법 · 보안 → [runbook.md](runbook.md#운영-로그-보기)
 
 ### 이미지 CDN
 

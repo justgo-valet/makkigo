@@ -59,7 +59,60 @@ docker logs --since 1h makkigo-caddy-1         # 최근 1시간 프록시 로그
 docker restart makkigo-users-1                 # 한 컨테이너 재시작
 ```
 
-로그는 컨테이너마다 10MB × 5개까지만 남습니다.
+서버의 로그는 컨테이너마다 10MB × 5개(앱 컨테이너는 Docker 로컬 캐시 20MB × 5개)까지만 남습니다.
+앱 컨테이너(users · valetagents · tickets · admin · 정기 작업) 로그는 CloudWatch Logs 에도 갑니다 → [운영 로그 보기](#운영-로그-보기)
+
+## 운영 로그 보기
+
+앱 로그는 CloudWatch Logs 로그 그룹 `/makkigo/prod/app` 에 모입니다. 스트림 이름은 컨테이너 이름(`makkigo-users-1` 등)입니다.
+caddy · postgres · landing 은 보내지 않고 서버에만 남깁니다.
+
+### 처음 켤 때 순서 (한 번만)
+
+1. 로컬에서 관리자 권한으로 `EC2_INSTANCE_ID=i-0b8a5131b7af49a02 deploy/aws/setup-iam.sh` 실행.
+   로그 그룹(보관 14일), EC2 역할의 쓰기 권한, 읽기 전용 사용자 `makkigo-log-reader` 를 만듭니다.
+2. 그 **다음에** `docker-compose.prod.yml` 의 CloudWatch 설정이 들어간 버전을 배포합니다.
+   순서가 바뀌면 Docker 가 로그를 보낼 권한이 없어 앱 컨테이너가 뜨지 않습니다.
+3. 배포 뒤 CloudWatch 콘솔 → 로그 그룹 `/makkigo/prod/app` 에 `makkigo-users-1` 스트림이 생겼는지 확인.
+
+### 무료로 두기
+
+- 무료 구간은 매달 수집 5GB · 보관 5GB 입니다. 오류 위주 로그라 이 안에 들어갑니다.
+- 넘지 않게 **AWS Budgets 에서 월 1달러 예산 알림**을 하나 만들어 둡니다(예산 2개까지 무료).
+- Logs Insights 는 훑은 양만큼 요금이 붙어 읽기 전용 사용자에게 주지 않았습니다. 콘솔에서 쓸 때도 기간을 좁혀 씁니다.
+
+### 보안
+
+- 앱 오류 로그는 `error` 객체를 그대로 찍어서 **전화번호 · 차량 번호 같은 개인정보가 섞일 수 있습니다.** 그래서
+  - 보관은 14일만 합니다.
+  - 서버(EC2 역할)는 스트림 만들기 · 쓰기만 할 수 있습니다. 로그 지우기 · 보관 기간 바꾸기 · 다른 로그 그룹 만들기는 못 합니다(서버가 털려도 이미 보낸 로그는 남음).
+  - 읽기 사용자 `makkigo-log-reader` 는 이 로그 그룹 읽기만 됩니다(HTTPS · 서울 리전 요청만). 쓰기 · 지우기 · 다른 AWS 자원 · 콘솔 로그인은 안 됩니다.
+  - 새 로그를 넣을 때 좌표 · 전화번호 · 차량 번호 · 토큰을 찍지 않습니다. 식별은 세션 · 업체 ID 로 합니다.
+- 저장 암호화는 CloudWatch 기본 암호화를 씁니다(KMS 고객 관리 키는 월 1달러라 쓰지 않음).
+
+### Claude 세션에서 보기
+
+1. IAM → 사용자 `makkigo-log-reader` → 보안 자격 증명 → 액세스 키 만들기.
+2. 키는 **화면에서 바로** Claude 클라우드 환경 설정(세션 제목 줄의 환경 메뉴 → Edit → 환경 변수)에 넣습니다:
+   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION=ap-northeast-2`.
+   파일 · 채팅 · 저장소 · 메신저에 남기지 않습니다.
+3. 환경의 네트워크 허용 목록에는 `logs.ap-northeast-2.amazonaws.com` 하나만 둡니다.
+4. 90일마다 새 키를 만들어 바꾸고 옛 키는 지웁니다. 오래 안 쓸 때는 키를 **비활성화**해 둡니다.
+5. 키가 새었다고 의심되면 바로 키를 삭제합니다. 이 키로는 로그 읽기 말고 할 수 있는 것이 없습니다.
+
+예 — 최근 3시간 도착 알림 예상 시각 결과:
+
+```bash
+aws logs filter-log-events --log-group-name /makkigo/prod/app \
+  --log-stream-names makkigo-users-1 \
+  --start-time $(( ($(date +%s) - 3*3600) * 1000 )) \
+  --filter-pattern '"Arrival ETA"' --query 'events[].message' --output text
+```
+
+`outcome` 이 `ESTIMATED` 가 아니면 예상 시각이 '미정'입니다:
+`NO_LOCATION`(앱이 위치를 안 보냄: 앱 밖 브라우저 · OS 위치 권한 거부 · 위치 조회 실패 · '동의 안 하고 보내기'),
+`NO_LOCATION_CONSENT`(위치는 왔지만 동의 기록 없음), `MERCHANT_COORDINATES_NOT_FOUND`(업체 주소로 좌표를 못 찾음),
+`NO_ROUTE`(길찾기가 경로를 못 냄, `kakaoResultCode` 참고), `KAKAO_ERROR`(카카오 API 오류 · 시간 초과, 바로 앞 `Failed to estimate arrival time` 줄 참고).
 
 ## 환경변수 바꾸기
 
@@ -211,14 +264,51 @@ schema와 tombstone은 삭제하지 않습니다. IAM/CORS나 object integrity�
 
 ## 운영 DB 접속
 
-로컬에서 (보안 그룹에 등록된 IP 에서만):
+DB 포트(5432)는 인터넷에 열려 있지 않습니다(서버의 `127.0.0.1` 에만 열림, 보안 그룹에도 규칙 없음).
+접속은 **SSM 포트 포워딩**(내 컴퓨터에서) 또는 **서버 안**에서 합니다. 두 방법 모두 AWS CloudTrail 에 접속 기록이 남습니다.
+사용자 · 비밀번호는 SSM `/makkigo/prod/postgres/` 에 있습니다.
+
+### 내 컴퓨터에서 (SSM 포트 포워딩)
+
+한 번만: AWS CLI 와 [Session Manager 플러그인](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) 설치, 본인 IAM 계정에 이 인스턴스의 `ssm:StartSession` 권한.
 
 ```bash
-psql "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@13.209.92.174:5432/<POSTGRES_DB>"
+aws ssm start-session --target i-0b8a5131b7af49a02 \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["5432"],"localPortNumber":["15432"]}'
 ```
 
-사용자 · 비밀번호는 SSM `/makkigo/prod/postgres/` 에 있습니다. DBeaver 등 GUI 도구도 같은 값으로 접속합니다.
+이 터미널을 연 채로 다른 터미널이나 DBeaver 에서 `localhost:15432` 로 접속합니다. 끝나면 Ctrl+C 로 터널을 닫습니다.
+
+```bash
+psql "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:15432/<POSTGRES_DB>"
+```
+
+### 서버 안에서
+
+Session Manager 로 서버에 들어가(위 "서버 접속") 실행합니다. 비밀번호를 칠 필요가 없습니다.
+
+```bash
+sudo docker exec -it $(sudo docker ps --format '{{.Names}}' | grep postgres) sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+### 데이터를 직접 고쳐야 할 때
+
 **운영 데이터를 직접 고치지 않습니다.** 구조 변경은 마이그레이션 파일로 합니다 → [database.md](../architecture/database.md)
+어쩔 수 없이 고칠 때는:
+
+1. 먼저 [DB 백업](#db-백업--복구)을 받습니다(자동 백업 없음).
+2. 트랜잭션 안에서 하고, 영향 받은 행을 `SELECT` 로 확인한 뒤에만 커밋합니다.
+
+```sql
+BEGIN;
+-- 변경 쿼리
+-- SELECT 로 결과 확인
+COMMIT;   -- 이상하면 ROLLBACK;
+```
+
+- `location_use_logs`(위치 이용 · 제공 사실 확인자료)는 직접 지우거나 고치지 않습니다. 정기 작업과 동의 철회 때만 자동으로 지워집니다.
+- 개인정보(전화번호 · 차량 번호)를 조회한 결과를 채팅 · 메신저 · 이슈에 붙이지 않습니다.
 
 ## DB 백업 · 복구
 
@@ -259,7 +349,7 @@ S3 lifecycle 규칙이 하루 뒤 지웁니다.
 | 로그인이 안 됨 | ① SSM 의 소셜 키 값 ② 각 개발자 콘솔의 **콜백 주소**가 운영 주소로 등록됐는지 ③ 앱 로그 |
 | 고객 앱(SDK) 로그인이 안 됨 | ① `docker logs --since <시각> makkigo-users-1 2>&1 \| grep -E "Native social login rejected\|Failed to complete native social login\|Auth configuration error"` — `rejected` 는 제공자가 토큰을 거절(401, 카카오는 `KAKAO_APP_ID` 와 토큰의 `app_id` 가 다를 때 포함), `Auth configuration error` 는 SSM 값 누락, 그 밖은 제공자 응답 오류 · 5초 시간 초과 ② 이 로그가 **없으면** 서버까지 오지 않은 것 — 앱 SDK 단계 실패. 카카오는 개발자 콘솔 플랫폼의 iOS 번들 ID · Android 패키지 + **키 해시**(Play 앱 서명 키 포함) 확인 ③ 앱(Flutter) 로그 |
 | 인증서 오류 | ① Route 53 A 레코드가 `13.209.92.174` 인지 ② 보안 그룹 80 · 443 이 열려 있는지 ③ `docker logs makkigo-caddy-1` |
-| DB 접속 안 됨 (로컬) | 내 IP 가 바뀌었는지 → 보안 그룹 5432 규칙 소스 수정 |
+| DB 접속 안 됨 (로컬) | 포트 포워딩 터미널이 열려 있는지, 본인 IAM 에 `ssm:StartSession` 권한이 있는지 → [운영 DB 접속](#운영-db-접속). 보안 그룹에 5432 규칙을 다시 만들지 않습니다 |
 | 디스크가 참 | `df -h /` · `docker system df` 확인 후 `docker image prune -a` (실행 중이 아닌 이미지 삭제). 배포가 이번 태그가 아닌 `makkigo-*` 이미지를 지우므로 평소엔 쌓이지 않음 |
 
 ## 처음부터 다시 구성하기
