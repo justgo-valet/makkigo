@@ -4,11 +4,14 @@ import { Button } from "@makkigo/ui";
 import { useRouter } from "next/navigation";
 
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
+import MerchantMapSheet from "@/features/merchant/components/MerchantMapSheet";
 import { useMapLocation } from "@/features/merchant/hooks/useMapLocation";
 import { useMapMerchants } from "@/features/merchant/hooks/useMapMerchants";
 import { useMerchantMapView } from "@/features/merchant/hooks/useMerchantMapView";
-import { areaCenter, merchantsInArea } from "@/features/merchant/merchantMapArea";
+import { useMerchantSheet } from "@/features/merchant/hooks/useMerchantSheet";
+import { areaCenter, distanceMeters, merchantsInArea } from "@/features/merchant/merchantMapArea";
 import { MERCHANT_MAP_USES_LOCATION } from "@/features/merchant/merchantMapConfig";
+import { nextSnapOnTap } from "@/features/merchant/merchantSheet";
 import LocationConsentSheet from "@/features/valet/components/LocationConsentSheet";
 
 import type { MapLocationStatus } from "@/features/merchant/hooks/useMapLocation";
@@ -48,20 +51,34 @@ export default function MerchantMapScreen({
   const router = useRouter();
   const mapMerchants = useMapMerchants();
   const location = useMapLocation(MERCHANT_MAP_USES_LOCATION);
+  const { screenRef, searchBarRef, insetProbeRef, sheetRef, ...sheet } = useMerchantSheet();
   const { containerRef, ...view } = useMerchantMapView({
     appKey: kakaoMapAppKey,
     merchants: mapMerchants.merchants,
     fix: location.fix,
+    startPaddingBottom: sheet.heights?.middle ?? 0,
+    onUserDragStart: () => sheet.setSnap("collapsed"),
   });
 
+  const origin = view.searchedArea ? (location.position ?? areaCenter(view.searchedArea)) : null;
   const areaMerchants =
-    view.searchedArea && mapMerchants.merchants
-      ? merchantsInArea(
-          mapMerchants.merchants,
-          view.searchedArea,
-          location.position ?? areaCenter(view.searchedArea),
-        )
+    view.searchedArea && origin && mapMerchants.merchants
+      ? merchantsInArea(mapMerchants.merchants, view.searchedArea, origin)
       : null;
+  const nearest =
+    areaMerchants?.length === 0 && origin && mapMerchants.merchants
+      ? (mapMerchants.merchants
+          .map((merchant) => ({ merchant, distanceMeters: distanceMeters(origin, merchant) }))
+          .reduce<{
+            merchant: (typeof mapMerchants.merchants)[number];
+            distanceMeters: number;
+          } | null>(
+            (best, item) => (!best || item.distanceMeters < best.distanceMeters ? item : best),
+            null,
+          ) ?? null)
+      : null;
+  const locationButtonBottom =
+    sheet.heights && sheet.snap !== "expanded" ? sheet.heights[sheet.snap] + 12 : null;
   const notice = view.isAtStart ? locationNotice(location.status, view.startKind) : null;
   const errorMessage = mapMerchants.errorMessage ?? view.errorMessage;
   const isLoading = !errorMessage && view.state !== "ready";
@@ -77,7 +94,15 @@ export default function MerchantMapScreen({
   };
 
   return (
-    <div className="fixed inset-0 mx-auto w-full max-w-[767px] overflow-hidden bg-[#eef0f3]">
+    <div
+      ref={screenRef}
+      className="fixed inset-0 mx-auto w-full max-w-[767px] overflow-hidden bg-[#eef0f3]"
+    >
+      <div
+        ref={insetProbeRef}
+        aria-hidden="true"
+        className="invisible absolute h-(--safe-area-inset-bottom) w-0"
+      />
       <section ref={containerRef} aria-label="발렛 업체 지도" className="absolute inset-0" />
 
       {(isLoading || errorMessage) && (
@@ -95,8 +120,9 @@ export default function MerchantMapScreen({
         </div>
       )}
 
-      <div className="absolute inset-x-4 top-[max(1rem,var(--safe-area-inset-top))] flex flex-col items-center gap-2.5">
+      <div className="absolute inset-x-4 top-[max(1rem,var(--safe-area-inset-top))] z-20 flex flex-col items-center gap-2.5">
         <div
+          ref={searchBarRef}
           className={`flex h-[52px] w-full items-center gap-0.5 rounded-xl bg-white pr-3.5 pl-1 ${FLOATING_SHADOW}`}
         >
           <button
@@ -135,11 +161,14 @@ export default function MerchantMapScreen({
           </svg>
         </div>
 
-        {view.isAreaChanged ? (
+        {sheet.snap === "expanded" ? null : view.isAreaChanged ? (
           <button
             type="button"
             className="flex h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-[18px] text-sm font-bold whitespace-nowrap text-(--primary-color) shadow-[0_2px_10px_rgba(3,9,15,0.14)]"
-            onClick={view.searchHere}
+            onClick={() => {
+              view.searchHere();
+              sheet.setSnap("middle");
+            }}
           >
             <svg
               width="16"
@@ -178,53 +207,52 @@ export default function MerchantMapScreen({
         )}
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 flex flex-col">
-        {location.status !== "unavailable" && (
-          <button
-            type="button"
-            aria-label={location.status === "on" ? "내 위치로 이동" : "내 위치 켜기"}
-            disabled={location.status === "locating"}
-            className={`mr-4 mb-3 flex size-11 items-center justify-center self-end rounded-full border border-slate-200 bg-white shadow-[0_2px_8px_rgba(3,9,15,0.12)] ${
-              location.status === "on" ? "text-(--primary-color)" : "text-slate-400"
-            }`}
-            onClick={location.turnOn}
+      {location.status !== "unavailable" && locationButtonBottom !== null && (
+        <button
+          type="button"
+          aria-label={location.status === "on" ? "내 위치로 이동" : "내 위치 켜기"}
+          disabled={location.status === "locating"}
+          style={{ bottom: locationButtonBottom }}
+          className={`absolute right-4 z-10 flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white shadow-[0_2px_8px_rgba(3,9,15,0.12)] transition-[bottom] duration-250 ease-out ${
+            location.status === "on" ? "text-(--primary-color)" : "text-slate-400"
+          }`}
+          onClick={location.turnOn}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="6" />
-              {location.status === "on" && <circle cx="12" cy="12" r="1.6" fill="currentColor" />}
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            </svg>
-          </button>
-        )}
+            <circle cx="12" cy="12" r="6" />
+            {location.status === "on" && <circle cx="12" cy="12" r="1.6" fill="currentColor" />}
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+        </button>
+      )}
 
-        {areaMerchants && (
-          <section
-            aria-label="이 지역 발렛 업체 목록"
-            className="rounded-t-[20px] bg-white px-5 pt-3 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.12)]"
-          >
-            <div aria-hidden="true" className="mx-auto mb-3.5 h-1 w-9 rounded-full bg-slate-200" />
-            <h1 className="text-lg font-bold text-(--base-color)" aria-live="polite">
-              {areaMerchants.length > 0 ? (
-                <>
-                  이 지역 발렛 업체{" "}
-                  <span className="text-(--primary-color)">{areaMerchants.length}곳</span>
-                </>
-              ) : (
-                "이 지역엔 아직 발렛 업체가 없어요"
-              )}
-            </h1>
-          </section>
-        )}
-      </div>
+      {areaMerchants && (
+        <MerchantMapSheet
+          sheetRef={sheetRef}
+          style={sheet.style}
+          snap={sheet.snap}
+          merchants={areaMerchants}
+          showsDistance={location.position !== null}
+          nearest={nearest}
+          onHeaderPointerDown={sheet.startDrag}
+          onToggle={() => sheet.setSnap(nextSnapOnTap(sheet.snap))}
+          onShowMap={() => sheet.setSnap("middle")}
+          onFocusMerchant={(merchant) => {
+            view.focus(merchant);
+            sheet.setSnap("middle");
+          }}
+          onZoomOut={view.zoomOutAndSearch}
+        />
+      )}
 
       <LocationConsentSheet
         variant="map"
