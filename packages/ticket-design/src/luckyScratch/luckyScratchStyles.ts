@@ -29,14 +29,14 @@ export const LUCKY_SCRATCH_CSS = `
 .lsc-card.lsc-land { padding: 6% 9% 5%; }
 .lsc-eyebrow { position: relative; display: inline-flex; align-items: center; padding: .8cqw 2.6cqw; border-radius: 999px; background: var(--lsc-primary-soft);
   font-size: 3cqw; letter-spacing: .12em; font-weight: 700; color: var(--lsc-primary); }
-.lsc-title { position: relative; margin: 0; font-size: 8.4cqw; font-weight: 800; letter-spacing: -.02em; color: var(--lsc-base); line-height: 1.15; }
+.lsc-title { position: relative; margin: 0; font-size: 8.4cqw; font-weight: 700; letter-spacing: -.02em; color: var(--lsc-base); line-height: 1.15; }
 .lsc-sub { position: relative; font-size: 3.9cqw; font-weight: 500; color: var(--lsc-muted); }
 .lsc-card.lsc-land .lsc-title { font-size: 6cqw; }
 .lsc-card.lsc-land .lsc-sub { font-size: 3cqw; }
 .lsc-card.lsc-land .lsc-eyebrow, .lsc-card.lsc-land .lsc-foot { font-size: 2.3cqw; }
 .lsc-chips { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .lsc-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--lsc-line);
-  font-size: 3.3cqw; font-weight: 600; color: var(--lsc-base); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  font-size: 3.3cqw; font-weight: 500; color: var(--lsc-base); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .lsc-chip svg, .lsc-chip img { width: 5.5cqw; height: 5.5cqw; border-radius: 50%; object-fit: cover; flex: none; }
 .lsc-row { position: relative; width: 100%; flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6cqw; }
 .lsc-card.lsc-land .lsc-row { width: 84%; }
@@ -55,14 +55,14 @@ export const LUCKY_SCRATCH_CSS = `
 @keyframes lsc-recover { from { transform: scale(1.15); opacity: 0; } }
 .lsc-foil-off { position: absolute; inset: 0; display: grid; place-items: center; background: #eef1f5; color: #b7c0cc; font-size: 26px; font-weight: 700; }
 .lsc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.lsc-hint { position: relative; font-size: 3.3cqw; color: var(--lsc-primary); font-weight: 600; }
+.lsc-hint { position: relative; font-size: 3.3cqw; color: var(--lsc-primary); font-weight: 500; }
 .lsc-card.lsc-land .lsc-hint { display: none; }
 .lsc-foot { position: relative; font-size: 2.9cqw; color: #94a3b8; letter-spacing: .02em; }
 
 /* 당첨: 칸 위에 파란 배지가 톡 튀어나온다 */
 .lsc-burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; animation: lsc-burst-out .3s ease-in 1.4s forwards; }
 .lsc-rays { position: absolute; width: 150%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(33,112,214,.18) 0%, rgba(33,112,214,0) 62%); animation: lsc-pulse 1.2s ease-out infinite; }
-.lsc-stamp { position: relative; padding: 2.4cqw 6cqw; border-radius: 999px; background: var(--lsc-primary); color: #fff; font-size: min(30px, 8cqw); font-weight: 800; line-height: 1;
+.lsc-stamp { position: relative; padding: 2.4cqw 6cqw; border-radius: 999px; background: var(--lsc-primary); color: #fff; font-size: min(30px, 8cqw); font-weight: 700; line-height: 1;
   box-shadow: 0 10px 24px rgba(33,112,214,.35); animation: lsc-stamp .5s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes lsc-stamp { from { transform: scale(.4) translateY(12px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
 @keyframes lsc-pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
@@ -71,7 +71,7 @@ export const LUCKY_SCRATCH_CSS = `
 .lsc-msg { margin: 0; min-height: 22px; text-align: center; font-size: 15px; font-weight: 700; color: var(--lsc-muted); }
 .lsc-msg.lsc-tense, .lsc-msg.lsc-win { color: var(--lsc-primary); }
 .lsc-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
-.lsc-flip-btn { border: 0; background: var(--lsc-surface); color: var(--lsc-base); border-radius: 14px; padding: 12px 20px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
+.lsc-flip-btn { border: 0; background: var(--lsc-surface); color: var(--lsc-base); border-radius: 14px; padding: 12px 20px; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
 .lsc-flip-btn:active { transform: scale(.97); }
 .lsc-flip-btn.lsc-strong { width: 100%; max-width: 360px; background: var(--lsc-primary); color: #fff; font-weight: 700; }
 .lsc-flip-btn:focus-visible, .lsc-reveal:focus-visible { outline: 3px solid var(--lsc-primary); outline-offset: 2px; }

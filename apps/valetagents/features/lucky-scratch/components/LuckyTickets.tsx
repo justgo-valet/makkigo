@@ -71,7 +71,7 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
           <p className="inline-flex rounded-full bg-(--primary-color)/10 px-2 py-0.5 text-xs font-bold tracking-wider text-(--primary-color)">
             MAKKIGO
           </p>
-          <h2 className="mt-2 text-xl font-extrabold tracking-tight text-(--base-color)">행운 스크래치</h2>
+          <h2 className="mt-2 text-xl font-bold tracking-tight text-(--base-color)">행운 스크래치</h2>
           <p className="mt-1 text-sm break-keep text-(--tertiary-color)">
             {page.event.title} · {formatUntil(page.event.endsAt)}
           </p>
@@ -171,10 +171,10 @@ function TicketList({
                   <span className="block text-base font-bold tabular-nums">{formatPlateNumber(ticket.plateNumber)}</span>
                   <span className="block truncate text-sm text-(--tertiary-color)">
                     {ticket.merchantName ?? "업체 없음"}
-                    {ticket.ticketNumber !== null && ` · No. ${formatTicketNumber(ticket.ticketNumber)}`}
                   </span>
                   <span className="block text-xs tabular-nums text-(--tertiary-color)">
                     {formatDateTime(ticket.parkedAt)} 주차{ticket.status === "COMPLETED" && " · 출차 완료"}
+                    {ticket.ticketNumber !== null && ` · No. ${formatTicketNumber(ticket.ticketNumber)}`}
                   </span>
                 </span>
                 {mark && (

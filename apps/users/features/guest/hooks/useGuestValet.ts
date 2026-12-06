@@ -10,21 +10,16 @@ import {
 import { GUEST_LEGAL_DOCUMENTS } from "@/features/guest/legalDocuments";
 import { useBankTransfer } from "@/features/valet/hooks/useBankTransfer";
 import { toValetFeeView } from "@/features/valet/valetFeeFormat";
-import {
-  PLATE_NUMBER_PATTERN,
-  normalizePlateNumber,
-} from "@/libs/guest/contracts/guest";
+import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/guest/contracts/guest";
 
 import type { GuestLegalDocumentType } from "@/features/guest/legalDocuments";
 import type { ChangeEvent, FormEvent } from "react";
 
 const GUEST_SESSION_REFETCH_MS = 5 * 1000;
-const LOOKUP_ERROR_MESSAGE =
-  "차량 정보를 불러오지 못했어요. 다시 시도해 주세요.";
+const LOOKUP_ERROR_MESSAGE = "차량 정보를 불러오지 못했어요. 다시 시도해 주세요.";
 const PICKUP_ERROR_MESSAGE = "출차 요청을 보내지 못했어요. 다시 시도해 주세요.";
 
-const plateStorageKey = (merchantId: number) =>
-  `makkigo:guest-plate:${merchantId}`;
+const plateStorageKey = (merchantId: number) => `makkigo:guest-plate:${merchantId}`;
 const plateListeners = new Set<() => void>();
 
 const subscribePlate = (listener: () => void) => {
@@ -33,8 +28,7 @@ const subscribePlate = (listener: () => void) => {
 };
 
 const savePlate = (merchantId: number, plateNumber: string | null) => {
-  if (plateNumber)
-    window.sessionStorage.setItem(plateStorageKey(merchantId), plateNumber);
+  if (plateNumber) window.sessionStorage.setItem(plateStorageKey(merchantId), plateNumber);
   else window.sessionStorage.removeItem(plateStorageKey(merchantId));
   plateListeners.forEach((listener) => listener());
 };
@@ -57,8 +51,7 @@ const useGuestValet = (merchantId: number) => {
   const [agreed, setAgreed] = useState(false);
   const [isAcceptedOpen, setIsAcceptedOpen] = useState(false);
   const [isFeeExpanded, setIsFeeExpanded] = useState(false);
-  const [openedDocumentType, setOpenedDocumentType] =
-    useState<GuestLegalDocumentType | null>(null);
+  const [openedDocumentType, setOpenedDocumentType] = useState<GuestLegalDocumentType | null>(null);
 
   const queryKey = ["guest", merchantId, plateNumber] as const;
   const query = useQuery({
@@ -87,10 +80,7 @@ const useGuestValet = (merchantId: number) => {
   const isCompleted = savedPlate !== null && isSessionNotFound(query.error);
   const bankTransfer = useBankTransfer(
     session?.bankAccount
-      ? {
-          bankName: session.bankAccount.bankName,
-          accountNumber: session.bankAccount.accountNumber,
-        }
+      ? { bankName: session.bankAccount.bankName, accountNumber: session.bankAccount.accountNumber }
       : null,
     session?.actualFee ?? session?.fee?.total ?? null,
   );
@@ -113,8 +103,7 @@ const useGuestValet = (merchantId: number) => {
   };
 
   const isPickupRequested =
-    session?.status === "PICKUP_REQUESTED" ||
-    session?.status === "PICKUP_PREPARING";
+    session?.status === "PICKUP_REQUESTED" || session?.status === "PICKUP_PREPARING";
 
   return {
     input,
@@ -130,19 +119,15 @@ const useGuestValet = (merchantId: number) => {
     isCompleted,
     isPickupRequested,
     agreed,
-    canRequestPickup:
-      session?.status === "PARKED" && agreed && !pickup.isPending,
+    canRequestPickup: session?.status === "PARKED" && agreed && !pickup.isPending,
     isRequesting: pickup.isPending,
-    pickupErrorMessage:
-      pickup.error && getErrorMessage(pickup.error, PICKUP_ERROR_MESSAGE),
+    pickupErrorMessage: pickup.error && getErrorMessage(pickup.error, PICKUP_ERROR_MESSAGE),
     isAcceptedOpen,
     fee: session?.fee ? toValetFeeView(session.fee) : null,
     isFeeExpanded,
     bankTransfer,
     isAccountUnavailable: session?.bankAccountUnavailable ?? false,
-    openedDocument: openedDocumentType
-      ? GUEST_LEGAL_DOCUMENTS[openedDocumentType]
-      : null,
+    openedDocument: openedDocumentType ? GUEST_LEGAL_DOCUMENTS[openedDocumentType] : null,
     changeInput: (event: ChangeEvent<HTMLInputElement>) =>
       setInput(event.target.value.slice(0, 12)),
     lookup,

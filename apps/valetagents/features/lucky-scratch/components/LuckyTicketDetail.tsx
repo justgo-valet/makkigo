@@ -52,14 +52,6 @@ export default function LuckyTicketDetail({
 
   return (
     <div className="mt-4 flex flex-col items-center gap-3">
-      {ticket.ticketNumber !== null && (
-        <p className="text-center">
-          <span className="block text-sm text-(--tertiary-color)">티켓 번호</span>
-          <span className="text-2xl font-bold tabular-nums text-(--base-color)">
-            {formatTicketNumber(ticket.ticketNumber)}
-          </span>
-        </p>
-      )}
       <div className="w-full max-w-sm">
         {showCard && scratch ? (
           <LuckyScratchCard
@@ -89,6 +81,9 @@ export default function LuckyTicketDetail({
           front
         )}
       </div>
+      {ticket.ticketNumber !== null && (
+        <p className="text-xs text-(--tertiary-color)/70 tabular-nums">No. {formatTicketNumber(ticket.ticketNumber)}</p>
+      )}
       {scratchError && <FieldError className="text-center">{scratchError}</FieldError>}
       {message && <p className="text-center text-sm break-keep text-(--tertiary-color)">{message}</p>}
       {showCard && scratch?.canScratch && event && (

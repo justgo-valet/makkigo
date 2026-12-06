@@ -18,10 +18,7 @@ import type {
 } from "@/libs/guest/contracts/guest";
 import type { Prisma } from "database";
 
-const GUEST_CONSENT_TYPES = [
-  "TERMS_OF_SERVICE",
-  "PRIVACY_THIRD_PARTY",
-] as const;
+const GUEST_CONSENT_TYPES = ["TERMS_OF_SERVICE", "PRIVACY_THIRD_PARTY"] as const;
 
 const findGuestMerchant = (merchantId: number) =>
   prisma.merchant.findFirst({
@@ -51,19 +48,14 @@ const findTicketDesign = async (ticketVersionId: number | null) => {
 const findLatestTicketDesign = async (merchantId: number) =>
   findTicketDesign(await findLatestTicketVersionId(prisma, merchantId));
 
-const getGuestMerchant = async (
-  merchantId: number,
-): Promise<GuestMerchantResponse | null> => {
+const getGuestMerchant = async (merchantId: number): Promise<GuestMerchantResponse | null> => {
   const merchant = await findGuestMerchant(merchantId);
   if (!merchant) return null;
   return { merchant, ticket: await findLatestTicketDesign(merchant.id) };
 };
 
 // 지금 이 업체에 진행 중인 고객 행운 스크래치. 비회원은 긁을 수 없어 앱 가입 안내에만 쓴다
-const getGuestLuckyEvent = async (
-  merchantId: number,
-  now: Date = new Date(),
-): Promise<{ endsAt: Date } | null> => {
+const getGuestLuckyEvent = async (merchantId: number, now: Date = new Date()): Promise<{ endsAt: Date } | null> => {
   const event = await findLuckyEventAt(prisma, "CUSTOMER", merchantId, now);
   return event ? { endsAt: event.endsAt } : null;
 };
@@ -74,10 +66,7 @@ const getGuestSession = async (
   now: Date = new Date(),
 ): Promise<GuestSessionResponse | null> => {
   if (!(await findGuestMerchant(merchantId))) return null;
-  const session = await findSessionView(
-    guestSessionWhere(merchantId, plateNumber),
-    now,
-  );
+  const session = await findSessionView(guestSessionWhere(merchantId, plateNumber), now);
   if (!session) return null;
 
   const { ticketVersionId } = await prisma.valetSession.findUniqueOrThrow({
@@ -103,9 +92,4 @@ const requestGuestPickup = async (
   });
 };
 
-export {
-  getGuestLuckyEvent,
-  getGuestMerchant,
-  getGuestSession,
-  requestGuestPickup,
-};
+export { getGuestLuckyEvent, getGuestMerchant, getGuestSession, requestGuestPickup };

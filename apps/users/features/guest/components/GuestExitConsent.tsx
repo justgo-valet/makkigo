@@ -11,9 +11,7 @@ interface GuestExitConsentProps {
   onOpenDocument: (type: GuestLegalDocumentType) => void;
 }
 
-const DOCUMENT_TYPES = Object.keys(
-  GUEST_LEGAL_DOCUMENTS,
-) as GuestLegalDocumentType[];
+const DOCUMENT_TYPES = Object.keys(GUEST_LEGAL_DOCUMENTS) as GuestLegalDocumentType[];
 
 export default function GuestExitConsent({
   agreed,
@@ -33,9 +31,8 @@ export default function GuestExitConsent({
           htmlFor="guest-exit-consent"
           className="block text-sm leading-5 font-normal break-keep"
         >
-          <span className="text-(--primary-color)">(필수)</span> 서비스
-          이용약관과 차량 번호 · 이용 기록을 발렛 사업자에게 제공하는 것에
-          동의합니다
+          <span className="text-(--primary-color)">(필수)</span> 서비스 이용약관과 차량 번호 · 이용
+          기록을 발렛 사업자에게 제공하는 것에 동의합니다
         </FieldLabel>
       </Field>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-7 text-xs text-(--tertiary-color)">

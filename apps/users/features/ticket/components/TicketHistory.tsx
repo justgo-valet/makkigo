@@ -25,7 +25,11 @@ export default function TicketHistory({
   tickets,
   imageBaseUrl,
   scratchSessionId = null,
-}: Readonly<{ tickets: UserTickets; imageBaseUrl: string; scratchSessionId?: number | null }>) {
+}: Readonly<{
+  tickets: UserTickets;
+  imageBaseUrl: string;
+  scratchSessionId?: number | null;
+}>) {
   const history = useTicketHistory(tickets, imageBaseUrl, scratchSessionId);
   const { openedTicket, open, close, resolveAssetUrl, sheets } = history;
   const { current, past } = tickets;
@@ -42,14 +46,6 @@ export default function TicketHistory({
 
       {current && (
         <section aria-label="이용 중인 티켓" className="flex flex-col items-center gap-3 px-1">
-          {current.ticketNumber !== null && (
-            <p className="text-center">
-              <span className="block text-sm text-(--tertiary-color)">티켓 번호</span>
-              <span className="text-2xl font-bold tabular-nums text-(--base-color)">
-                {formatTicketNumber(current.ticketNumber)}
-              </span>
-            </p>
-          )}
           {history.hasScratch(current) ? (
             <LuckyScratchCard
               {...history.cardProps(current)}
@@ -73,6 +69,11 @@ export default function TicketHistory({
           )}
           {current.merchantName && (
             <p className="text-sm text-(--tertiary-color)">{current.merchantName}</p>
+          )}
+          {current.ticketNumber !== null && (
+            <p className="-mt-2 text-xs text-(--tertiary-color)/70 tabular-nums">
+              No. {formatTicketNumber(current.ticketNumber)}
+            </p>
           )}
         </section>
       )}

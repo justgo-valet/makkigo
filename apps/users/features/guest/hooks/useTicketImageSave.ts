@@ -2,8 +2,7 @@ import { useRef, useState } from "react";
 
 import { getDevicePlatform } from "@/libs/device/getDevicePlatform";
 
-const SAVE_ERROR_MESSAGE =
-  "티켓 이미지를 저장하지 못했어요. 화면을 캡처해 주세요.";
+const SAVE_ERROR_MESSAGE = "티켓 이미지를 저장하지 못했어요. 화면을 캡처해 주세요.";
 
 type SaveState = "idle" | "saving" | "tap-again";
 
@@ -26,8 +25,7 @@ const deliver = async (file: File) => {
     await navigator.share({ files: [file] });
     return "done" as const;
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError")
-      return "done" as const;
+    if (error instanceof DOMException && error.name === "AbortError") return "done" as const;
     if (error instanceof DOMException && error.name === "NotAllowedError")
       return "needs-tap" as const;
     throw error;
@@ -51,17 +49,11 @@ const renderTicketImage = async (node: HTMLElement, fileName: string) => {
   frame.append(copy);
   document.body.append(frame);
   try {
-    const options = {
-      pixelRatio: 3,
-      backgroundColor: "#ffffff",
-      style: { margin: "0" },
-    };
+    const options = { pixelRatio: 3, backgroundColor: "#ffffff", style: { margin: "0" } };
     await toBlob(copy, options);
     const blob = await toBlob(copy, options);
     if (!blob) throw new Error("empty ticket image");
-    return new File([blob], withSavedTime(fileName, new Date()), {
-      type: "image/png",
-    });
+    return new File([blob], withSavedTime(fileName, new Date()), { type: "image/png" });
   } finally {
     frame.remove();
   }
@@ -85,9 +77,7 @@ const useTicketImageSave = () => {
       }
       setState("saving");
       fileRef.current = await renderTicketImage(node, fileName);
-      setState(
-        (await deliver(fileRef.current)) === "needs-tap" ? "tap-again" : "idle",
-      );
+      setState((await deliver(fileRef.current)) === "needs-tap" ? "tap-again" : "idle");
     } catch {
       setState("idle");
       setErrorMessage(SAVE_ERROR_MESSAGE);

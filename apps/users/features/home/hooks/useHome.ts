@@ -59,12 +59,13 @@ const getMetaItems = (snapshot: HomeSnapshot, vehicleNumber: string, now: number
 
   if (snapshot.parkedAt !== null) {
     return [
-      ...(snapshot.ticketNumber === null
-        ? []
-        : [`티켓 ${formatTicketNumber(snapshot.ticketNumber)}`]),
       formattedVehicleNumber,
       `${formatClockTime(snapshot.parkedAt)} 입차`,
       `${formatElapsed(elapsedMinutes(now, snapshot.parkedAt))} 경과`,
+      // 티켓 번호는 거의 쓰지 않아 맨 뒤에 작게
+      ...(snapshot.ticketNumber === null
+        ? []
+        : [`No. ${formatTicketNumber(snapshot.ticketNumber)}`]),
     ];
   }
 
