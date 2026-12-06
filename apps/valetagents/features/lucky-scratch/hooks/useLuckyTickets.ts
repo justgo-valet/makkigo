@@ -115,6 +115,7 @@ const useLuckyTickets = ({ staffId, initialTickets, initialEvent, initialDataUpd
       if (result.outcome === "WIN") showPendingWin();
       refresh();
     },
+    refresh,
     winNotice,
     closeWinNotice: () => setWinNotice(null),
   };

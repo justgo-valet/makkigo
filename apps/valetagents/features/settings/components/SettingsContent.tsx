@@ -2,12 +2,15 @@
 
 import { Button, FieldError } from "@makkigo/ui";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import AppHeader from "@/components/layouts/AppHeader";
 import { isInApp, openAppNotificationSettings } from "@/features/auth/appBridge";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useStaffName } from "@/features/settings/hooks/useStaffName";
+import { useStaffPhone } from "@/features/settings/hooks/useStaffPhone";
+import { formatStaffPhone } from "@/libs/staff/contracts/phone";
 import { useWithdraw } from "@/features/settings/hooks/useWithdraw";
 import { useBankAccountSetting, useWorkTimeSetting } from "@/features/settings/hooks/useWorkSettings";
 
@@ -15,6 +18,7 @@ import { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatWorkTime, getRoleLabel } fro
 import PolicyPanel from "@/features/consent/components/PolicyPanel";
 import BankAccountSheet from "./BankAccountSheet";
 import NameSheet from "./NameSheet";
+import PhoneSheet from "./PhoneSheet";
 import SettingsRow from "./SettingsRow";
 import SettingsSection from "./SettingsSection";
 import WithdrawSheet from "./WithdrawSheet";
@@ -28,6 +32,7 @@ import type { TermsItem } from "../settingsItems";
 interface SettingsContentProps {
   staffId: number;
   staffName: string | null;
+  staffPhone: string | null;
   workStartTime: string | null;
   workEndTime: string | null;
   bankAccount: BankAccount | null;
@@ -40,6 +45,7 @@ const subscribeNothing = () => () => {};
 export default function SettingsContent({
   staffId,
   staffName,
+  staffPhone,
   workStartTime,
   workEndTime,
   bankAccount,
@@ -48,6 +54,8 @@ export default function SettingsContent({
 }: Readonly<SettingsContentProps>) {
   const logout = useLogout(staffId);
   const nameForm = useStaffName(staffName);
+  const router = useRouter();
+  const phoneForm = useStaffPhone(staffPhone, () => router.refresh());
   const workTimeForm = useWorkTimeSetting({ start: workStartTime, end: workEndTime });
   const bankAccountForm = useBankAccountSetting(bankAccount);
   const withdraw = useWithdraw(staffId);
@@ -74,6 +82,23 @@ export default function SettingsContent({
                 onClick={nameForm.open}
               >
                 변경
+              </Button>
+            </span>
+          </SettingsRow>
+          <SettingsRow>
+            <span className="shrink-0">휴대폰 번호</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm text-(--tertiary-color) tabular-nums">
+                {staffPhone ? formatStaffPhone(staffPhone) : "등록 안 됨"}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto shrink-0 px-1 py-0.5 text-sm font-normal text-(--primary-color) hover:bg-transparent"
+                aria-label={staffPhone ? "휴대폰 번호 변경" : "휴대폰 번호 등록"}
+                onClick={phoneForm.open}
+              >
+                {staffPhone ? "변경" : "등록"}
               </Button>
             </span>
           </SettingsRow>
@@ -201,6 +226,7 @@ export default function SettingsContent({
       </div>
 
       <NameSheet form={nameForm} />
+      <PhoneSheet form={phoneForm} />
       <WorkTimeSheet form={workTimeForm} />
       <BankAccountSheet form={bankAccountForm} />
       <WithdrawSheet

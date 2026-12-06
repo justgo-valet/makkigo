@@ -9,6 +9,10 @@ import {
 } from "@makkigo/ui/components/ui/bottom-sheet";
 import Image from "next/image";
 
+import PhoneSheet from "@/features/settings/components/PhoneSheet";
+import { useStaffPhone } from "@/features/settings/hooks/useStaffPhone";
+import { formatStaffPhone } from "@/libs/staff/contracts/phone";
+
 import {
   deliveryLabel,
   formatDateTime,
@@ -99,24 +103,33 @@ function PrizeTable({ event }: Readonly<{ event: NonNullable<LuckyPage["event"]>
   );
 }
 
-function PhoneNotice({ phone }: Readonly<{ phone: string | null }>) {
+function PhoneNotice({ phone, onEdit }: Readonly<{ phone: string | null; onEdit: () => void }>) {
   if (phone) {
     return (
-      <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm break-keep text-(--base-color)">
-        연락받을 번호 <span className="ml-1 font-bold tabular-nums">{phone}</span>
-      </p>
+      <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm break-keep text-(--base-color)">
+        <span className="min-w-0 flex-1">
+          연락받을 번호 <span className="ml-1 font-bold tabular-nums">{formatStaffPhone(phone)}</span>
+        </span>
+        <button type="button" className="shrink-0 font-semibold text-(--primary-color)" onClick={onEdit}>
+          변경
+        </button>
+      </div>
     );
   }
   return (
-    <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm break-keep text-(--base-color)">
-      파트너 앱에 등록된 휴대폰 번호가 없어요. 상품을 받으려면 마끼고 운영팀에 연락받을 번호를 알려 주세요.
-    </p>
+    <div className="flex flex-col gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm break-keep text-(--base-color)">
+      <p>등록된 휴대폰 번호가 없어요. 상품을 받으려면 연락받을 번호를 등록해 주세요.</p>
+      <Button type="button" size="sm" className="self-start" onClick={onEdit}>
+        휴대폰 번호 등록
+      </Button>
+    </div>
   );
 }
 
 export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
   const { event, wins } = page;
   const winNotice = page.winNotice;
+  const phoneForm = useStaffPhone(wins?.phone ?? null, page.refresh);
 
   return (
     <>
@@ -154,7 +167,7 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
         {page.winsLoading && <p className="text-sm text-(--tertiary-color)">불러오는 중…</p>}
         {wins && (
           <div className="flex flex-col gap-3">
-            <PhoneNotice phone={wins.phone} />
+            <PhoneNotice phone={wins.phone} onEdit={phoneForm.open} />
             {wins.items.length === 0 ? (
               <p className="py-4 text-center text-sm text-(--tertiary-color)">아직 당첨 내역이 없어요.</p>
             ) : (
@@ -191,7 +204,7 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
             <PrizeImage prize={winNotice} size={120} />
             <p className="text-sm text-(--tertiary-color) tabular-nums">{formatWon(winNotice.valueWon)} 상당</p>
             <div className="w-full">
-              {wins ? <PhoneNotice phone={wins.phone} /> : <p className="text-sm text-(--tertiary-color)">…</p>}
+              {wins ? <PhoneNotice phone={wins.phone} onEdit={phoneForm.open} /> : <p className="text-sm text-(--tertiary-color)">…</p>}
             </div>
             <p className="text-sm break-keep text-(--tertiary-color)">
               출차 완료 전에는 상품을 보내 드리지 않아요. 당첨은 내 당첨 내역에서 다시 볼 수 있어요.
@@ -202,6 +215,7 @@ export default function LuckySheets({ page }: Readonly<{ page: LuckyPage }>) {
           </div>
         )}
       </SheetFrame>
+      <PhoneSheet form={phoneForm} />
     </>
   );
 }
