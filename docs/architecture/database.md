@@ -93,7 +93,7 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - **푸시 기기 · 알림**은 고객(`user_id`) 또는 staff(`staff_id`) 중 하나에만 속합니다 (서버에서 보장)
 - **업체 좌표**(`merchants.latitude` · `longitude`): 예상 도착 시각 계산의 목적지이자 고객 앱 지도 화면의 핀 위치. 비어 있으면 예상 시각은 미정이고 지도에 안 보임. 고를 수 있는 업체의 빈 좌표는 정기 작업이 주소로 채움 → [runbook.md](../operations/runbook.md#정기-정리-작업)
 - **예상 도착 시각**(`valet_sessions.expected_arrival_at`): 도착 알림을 보낼 때 한 번 계산. 못 했으면 비움(도착 시간 미정) → [policies.md](../planning/policies.md#위치정보)
-- **위치 이용 기록**(`location_use_logs`): 고객 위치를 쓸 때마다 누가 · 언제 · 무엇에(`purpose`) 썼는지만 남깁니다. **좌표는 어느 테이블에도 저장하지 않습니다.** 6개월이 지난 행과 동의 철회 · 탈퇴 회원의 행은 지웁니다 → [legal/README.md](../legal/README.md#위치정보)
+- **위치 이용 기록**(`location_use_logs`): 고객 위치를 쓸 때마다 누가 · 언제 · 무엇에(`purpose`: 도착 예상 시각 `ARRIVAL_ETA` · 업체 찾기 지도 `NEARBY_MERCHANTS`(2026-12-06)) 썼는지만 남깁니다. **좌표는 어느 테이블에도 저장하지 않습니다.** 6개월이 지난 행과 동의 철회 · 탈퇴 회원의 행은 지웁니다 → [legal/README.md](../legal/README.md#위치정보)
 - **알림 채널**(`notifications.channel`): 실제로 보낸 경로 `PUSH` / `ALIMTALK`. 보내지 않고 앱 알림 목록에만 남긴 경우는 비움 → [policies.md](../planning/policies.md#알림)
 
 ## 마이그레이션 `20261119090000_super_admin_console`
