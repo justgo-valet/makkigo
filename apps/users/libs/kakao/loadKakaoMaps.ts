@@ -12,6 +12,17 @@ interface KakaoLatLngBounds {
   getNorthEast(): KakaoLatLng;
 }
 
+interface KakaoPoint {
+  x: number;
+  y: number;
+}
+
+/** 지도 좌표와 지도 영역 안 화면 좌표(px) 사이 변환 */
+interface KakaoMapProjection {
+  containerPointFromCoords(position: KakaoLatLng): KakaoPoint;
+  coordsFromContainerPoint(point: KakaoPoint): KakaoLatLng;
+}
+
 interface KakaoMap {
   setCenter(position: KakaoLatLng): void;
   getCenter(): KakaoLatLng;
@@ -26,6 +37,7 @@ interface KakaoMap {
     paddingLeft?: number,
   ): void;
   panTo(position: KakaoLatLng): void;
+  getProjection(): KakaoMapProjection;
   relayout(): void;
 }
 
@@ -68,6 +80,7 @@ interface KakaoMapsApi {
     clickable?: boolean;
   }) => KakaoCustomOverlay;
   LatLng: new (latitude: number, longitude: number) => KakaoLatLng;
+  Point: new (x: number, y: number) => KakaoPoint;
   LatLngBounds: new (southWest?: KakaoLatLng, northEast?: KakaoLatLng) => KakaoLatLngBounds;
   MarkerClusterer: new (options: {
     map: KakaoMap;
