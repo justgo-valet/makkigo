@@ -36,7 +36,11 @@ interface GuestValetProps {
 
 const formatPlate = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1");
 
-export default function GuestValet({ merchant, merchantTicket, luckyEndsAt = null }: Readonly<GuestValetProps>) {
+export default function GuestValet({
+  merchant,
+  merchantTicket,
+  luckyEndsAt = null,
+}: Readonly<GuestValetProps>) {
   useHiddenHeader();
   const guest = useGuestValet(merchant.id);
   const {
@@ -134,7 +138,9 @@ export default function GuestValet({ merchant, merchantTicket, luckyEndsAt = nul
               )}
               {session?.ticketNumber ? (
                 <>
-                  <p className="mt-3 text-center text-sm font-semibold text-(--base-color) tabular-nums">{plate}</p>
+                  <p className="mt-3 text-center text-sm font-semibold text-(--base-color) tabular-nums">
+                    {plate}
+                  </p>
                   <p className="mt-0.5 text-center text-xs text-(--tertiary-color)/70 tabular-nums">
                     No. {formatTicketNumber(session.ticketNumber)}
                   </p>

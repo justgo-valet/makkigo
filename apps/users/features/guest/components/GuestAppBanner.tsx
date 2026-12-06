@@ -4,12 +4,16 @@ import { useAppStoreUrl } from "@/features/guest/hooks/useAppStoreUrl";
 import { formatLuckyEndDate } from "@/features/luckyScratch/luckyFormat";
 
 // 진행 중인 행운 스크래치가 있으면 "앱에서만 할 수 있어요" 로 가입을 권한다(비회원은 긁을 수 없음)
-export default function GuestAppBanner({ luckyEndsAt = null }: Readonly<{ luckyEndsAt?: string | null }>) {
+export default function GuestAppBanner({
+  luckyEndsAt = null,
+}: Readonly<{ luckyEndsAt?: string | null }>) {
   const storeUrl = useAppStoreUrl();
 
   if (!storeUrl) return null;
 
-  const title = luckyEndsAt ? "행운 스크래치는 앱에서만 할 수 있어요" : "마끼고 앱으로 더 편하게 이용하세요";
+  const title = luckyEndsAt
+    ? "행운 스크래치는 앱에서만 할 수 있어요"
+    : "마끼고 앱으로 더 편하게 이용하세요";
   const description = luckyEndsAt
     ? `가입하고 티켓을 긁어 경품을 받아 보세요 · ${formatLuckyEndDate(luckyEndsAt)}까지`
     : "출차 준비 · 완료를 알림으로 받아 보세요";
