@@ -23,6 +23,8 @@ import {
 } from "@/libs/luckyEvent/contracts";
 import { MAX_MERCHANT_PHOTO_BYTES, merchantPhotoMimeTypes } from "@/libs/merchant/contracts";
 
+import { LUCKY_PRIZE_IMAGE_MIN_SIZE, LUCKY_PRIZE_IMAGE_SIZE, preparePrizeImage } from "./prizeImage";
+
 import type { LuckyEventPhase, LuckyPrizeBody } from "@/libs/luckyEvent/contracts";
 
 type StoredPrize = {
@@ -66,6 +68,8 @@ export default function LuckyPrizeFormButton({
   const [percent, setPercent] = useState("");
   const [order, setOrder] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const live = phase === "LIVE";
@@ -77,8 +81,34 @@ export default function LuckyPrizeFormButton({
     setDaily(prize?.dailyQuantity ? String(prize.dailyQuantity) : "");
     setPercent(prize ? String(ppmToPercent(prize.probabilityPpm)) : "");
     setOrder(String(prize?.displayOrder ?? nextOrder));
-    setFile(null);
+    showImage(null);
     setError(null);
+  };
+
+  // 맞춘 그림과 미리보기(512×512 그대로)를 함께 바꾼다
+  const showImage = (next: File | null) => {
+    setFile(next);
+    setPreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return next ? URL.createObjectURL(next) : null;
+    });
+  };
+
+  const pickImage = async (picked: File | undefined) => {
+    showImage(null);
+    if (!picked) return;
+    if (!merchantPhotoMimeTypes.some((type) => type === picked.type) || picked.size > MAX_MERCHANT_PHOTO_BYTES) {
+      return setError("JPEG, PNG, WebP 이미지를 5MB 이하로 올려 주세요.");
+    }
+    setPreparing(true);
+    setError(null);
+    try {
+      showImage(await preparePrizeImage(picked));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "이미지를 맞추지 못했어요.");
+    } finally {
+      setPreparing(false);
+    }
   };
 
   return (
@@ -143,12 +173,26 @@ export default function LuckyPrizeFormButton({
             </Field>
             <Field>
               <FieldLabel htmlFor="prizeImage">사진</FieldLabel>
-              {prize && !file && (
-                // eslint-disable-next-line @next/next/no-img-element -- CloudFront 원본 그대로
-                <img src={prize.imageUrl} alt="" className="size-20 shrink-0 self-start rounded-lg border object-contain" />
+              {(preview ?? prize?.imageUrl) && (
+                // eslint-disable-next-line @next/next/no-img-element -- 맞춘 그림 · CloudFront 원본 그대로
+                <img
+                  src={preview ?? prize?.imageUrl}
+                  alt={preview ? "저장할 상품 그림 미리보기" : "지금 상품 그림"}
+                  className="size-24! shrink-0 self-start rounded-lg border bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain"
+                />
               )}
-              <Input id="prizeImage" type="file" accept={merchantPhotoMimeTypes.join(",")} onChange={(change) => setFile(change.target.files?.[0] ?? null)} />
-              <FieldDescription>긁는 칸 · 경품 안내에 보이는 그림이에요. 정사각형에 가까운 JPEG · PNG · WebP, 5MB 이하.</FieldDescription>
+              <Input
+                id="prizeImage"
+                type="file"
+                accept={merchantPhotoMimeTypes.join(",")}
+                disabled={preparing}
+                onChange={(change) => void pickImage(change.target.files?.[0])}
+              />
+              <FieldDescription>
+                긁는 칸 · 경품 안내 · 당첨 화면에 보이는 그림이에요. 올리면 {LUCKY_PRIZE_IMAGE_SIZE}×{LUCKY_PRIZE_IMAGE_SIZE} 정사각형에
+                그림 전체가 보이게 맞춰 저장해요(남는 곳은 투명). 긴 변 {LUCKY_PRIZE_IMAGE_MIN_SIZE}px 이상 JPEG · PNG · WebP, 5MB 이하.
+                배경이 투명한 PNG 를 권해요.
+              </FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field>
@@ -181,7 +225,7 @@ export default function LuckyPrizeFormButton({
             {error && <FieldError>{error}</FieldError>}
           </FieldGroup>
           <DialogFooter className="mt-6">
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending || preparing}>
               {pending ? "저장하는 중…" : "저장"}
             </Button>
           </DialogFooter>
