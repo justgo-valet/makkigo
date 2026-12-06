@@ -264,14 +264,51 @@ schema와 tombstone은 삭제하지 않습니다. IAM/CORS나 object integrity�
 
 ## 운영 DB 접속
 
-로컬에서 (보안 그룹에 등록된 IP 에서만):
+DB 포트(5432)는 인터넷에 열려 있지 않습니다(서버의 `127.0.0.1` 에만 열림, 보안 그룹에도 규칙 없음).
+접속은 **SSM 포트 포워딩**(내 컴퓨터에서) 또는 **서버 안**에서 합니다. 두 방법 모두 AWS CloudTrail 에 접속 기록이 남습니다.
+사용자 · 비밀번호는 SSM `/makkigo/prod/postgres/` 에 있습니다.
+
+### 내 컴퓨터에서 (SSM 포트 포워딩)
+
+한 번만: AWS CLI 와 [Session Manager 플러그인](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) 설치, 본인 IAM 계정에 이 인스턴스의 `ssm:StartSession` 권한.
 
 ```bash
-psql "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@13.209.92.174:5432/<POSTGRES_DB>"
+aws ssm start-session --target i-0b8a5131b7af49a02 \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["5432"],"localPortNumber":["15432"]}'
 ```
 
-사용자 · 비밀번호는 SSM `/makkigo/prod/postgres/` 에 있습니다. DBeaver 등 GUI 도구도 같은 값으로 접속합니다.
+이 터미널을 연 채로 다른 터미널이나 DBeaver 에서 `localhost:15432` 로 접속합니다. 끝나면 Ctrl+C 로 터널을 닫습니다.
+
+```bash
+psql "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:15432/<POSTGRES_DB>"
+```
+
+### 서버 안에서
+
+Session Manager 로 서버에 들어가(위 "서버 접속") 실행합니다. 비밀번호를 칠 필요가 없습니다.
+
+```bash
+sudo docker exec -it $(sudo docker ps --format '{{.Names}}' | grep postgres) sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+### 데이터를 직접 고쳐야 할 때
+
 **운영 데이터를 직접 고치지 않습니다.** 구조 변경은 마이그레이션 파일로 합니다 → [database.md](../architecture/database.md)
+어쩔 수 없이 고칠 때는:
+
+1. 먼저 [DB 백업](#db-백업--복구)을 받습니다(자동 백업 없음).
+2. 트랜잭션 안에서 하고, 영향 받은 행을 `SELECT` 로 확인한 뒤에만 커밋합니다.
+
+```sql
+BEGIN;
+-- 변경 쿼리
+-- SELECT 로 결과 확인
+COMMIT;   -- 이상하면 ROLLBACK;
+```
+
+- `location_use_logs`(위치 이용 · 제공 사실 확인자료)는 직접 지우거나 고치지 않습니다. 정기 작업과 동의 철회 때만 자동으로 지워집니다.
+- 개인정보(전화번호 · 차량 번호)를 조회한 결과를 채팅 · 메신저 · 이슈에 붙이지 않습니다.
 
 ## DB 백업 · 복구
 
@@ -312,7 +349,7 @@ S3 lifecycle 규칙이 하루 뒤 지웁니다.
 | 로그인이 안 됨 | ① SSM 의 소셜 키 값 ② 각 개발자 콘솔의 **콜백 주소**가 운영 주소로 등록됐는지 ③ 앱 로그 |
 | 고객 앱(SDK) 로그인이 안 됨 | ① `docker logs --since <시각> makkigo-users-1 2>&1 \| grep -E "Native social login rejected\|Failed to complete native social login\|Auth configuration error"` — `rejected` 는 제공자가 토큰을 거절(401, 카카오는 `KAKAO_APP_ID` 와 토큰의 `app_id` 가 다를 때 포함), `Auth configuration error` 는 SSM 값 누락, 그 밖은 제공자 응답 오류 · 5초 시간 초과 ② 이 로그가 **없으면** 서버까지 오지 않은 것 — 앱 SDK 단계 실패. 카카오는 개발자 콘솔 플랫폼의 iOS 번들 ID · Android 패키지 + **키 해시**(Play 앱 서명 키 포함) 확인 ③ 앱(Flutter) 로그 |
 | 인증서 오류 | ① Route 53 A 레코드가 `13.209.92.174` 인지 ② 보안 그룹 80 · 443 이 열려 있는지 ③ `docker logs makkigo-caddy-1` |
-| DB 접속 안 됨 (로컬) | 내 IP 가 바뀌었는지 → 보안 그룹 5432 규칙 소스 수정 |
+| DB 접속 안 됨 (로컬) | 포트 포워딩 터미널이 열려 있는지, 본인 IAM 에 `ssm:StartSession` 권한이 있는지 → [운영 DB 접속](#운영-db-접속). 보안 그룹에 5432 규칙을 다시 만들지 않습니다 |
 | 디스크가 참 | `df -h /` · `docker system df` 확인 후 `docker image prune -a` (실행 중이 아닌 이미지 삭제). 배포가 이번 태그가 아닌 `makkigo-*` 이미지를 지우므로 평소엔 쌓이지 않음 |
 
 ## 처음부터 다시 구성하기
