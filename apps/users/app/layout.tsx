@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import Header from "@/components/layouts/Header";
 import QueryProvider from "@/components/providers/QueryProvider";
+import AppBackHandler from "@/features/auth/components/AppBackHandler";
 import { getDevicePlatform } from "@/libs/device/getDevicePlatform";
 
 import "./globals.css";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Header />
             <section className="min-h-0 w-full flex-1">{children}</section>
           </main>
+          <AppBackHandler />
         </QueryProvider>
       </body>
     </html>
