@@ -30,7 +30,7 @@ import type { FoilPoint } from "./luckyScratch/luckyScratchFoil";
 import type { TicketShapePreset } from "./ticketDesign";
 
 // 티켓 뒷면 행운 스크래치 카드(고객 앱 · 파트너 앱 공용) → docs/planning/lucky-scratch.md
-// 앞면은 앱이 그린 티켓(TicketRenderer)을 그대로 받고, 뒷면은 금박 3칸.
+// 앞면은 앱이 그린 티켓(TicketRenderer)을 그대로 받고, 뒷면은 은박 3칸.
 // 계약(props)은 두 앱이 함께 쓰므로 필수 props 를 바꾸지 말 것. 새 기능은 선택 props 로 더한다.
 
 export type {
@@ -52,7 +52,7 @@ export type LuckyScratchCardProps = {
   closedReason?: "ENDED" | "SOLD_OUT" | null;
   // 처음 보일 면(알림 · "긁기" 로 들어오면 back)
   initialSide?: "front" | "back";
-  // 금박을 처음 긁기 시작할 때 부름 → 서버가 결과를 정해 돌려줌(같은 attempt 를 다시 보내도 같은 결과)
+  // 은박을 처음 긁기 시작할 때 부름 → 서버가 결과를 정해 돌려줌(같은 attempt 를 다시 보내도 같은 결과)
   onScratch: (attempt: number) => Promise<LuckyScratchResult>;
   // 50% 이상 긁어 결과가 다 보였을 때(세 칸이 모두 열린 순간. 당첨 안내는 앱이 1.7초 뒤에 연다)
   onRevealed?: (result: LuckyScratchResult) => void;
@@ -293,7 +293,7 @@ export function LuckyScratchCard({
     actionsRef.current = { begin, requestReveal };
   });
 
-  // 금박 canvas 한 장에 긁기 입력을 붙인다(포인터, 포인터가 없는 옛 웹뷰는 터치)
+  // 은박 canvas 한 장에 긁기 입력을 붙인다(포인터, 포인터가 없는 옛 웹뷰는 터치)
   const bindFoil = (canvas: HTMLCanvasElement, attempt: number, index: number) => {
     let drawing = false;
     let last: FoilPoint = { x: 0, y: 0 };
@@ -378,7 +378,7 @@ export function LuckyScratchCard({
     canvas.addEventListener("touchcancel", end);
   };
 
-  // 칸 자리(host)에 금박을 붙인다. 다시 그려져도 같은 canvas 를 옮겨 붙여 긁은 자국을 지킨다.
+  // 칸 자리(host)에 은박을 붙인다. 다시 그려져도 같은 canvas 를 옮겨 붙여 긁은 자국을 지킨다.
   const attachHost = (attempt: number, index: number, host: HTMLDivElement | null) => {
     if (!host) return;
     const key = foilKey(attempt, index);
@@ -396,7 +396,7 @@ export function LuckyScratchCard({
     host.appendChild(canvas);
     paintFoil(canvas);
     if (typeof ResizeObserver !== "undefined") {
-      // 처음 그릴 때 크기가 없었거나 화면 크기가 바뀌면, 아직 긁지 않은 금박은 다시 칠한다
+      // 처음 그릴 때 크기가 없었거나 화면 크기가 바뀌면, 아직 긁지 않은 은박은 다시 칠한다
       const observer = new ResizeObserver(() => {
         if (!touchedRef.current.has(canvas)) paintFoil(canvas);
       });

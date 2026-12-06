@@ -200,7 +200,7 @@ function WinsSheet({ sheets }: Readonly<{ sheets: Sheets }>) {
                 {!item.phoneConfirmed && item.deliveryStatus === "PENDING" && (
                   <button
                     type="button"
-                    className="shrink-0 cursor-pointer rounded-full bg-[#FFF4CC] px-3 py-1.5 text-xs font-semibold text-[#0E3366]"
+                    className="shrink-0 cursor-pointer rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-(--primary-color)"
                     onClick={() => sheets.openWin({ scratchId: item.scratchId, prize: item.prize })}
                   >
                     번호 확인 전 ›
@@ -230,7 +230,7 @@ function WinSheet({ sheets }: Readonly<{ sheets: Sheets }>) {
             <span className="relative flex size-36 items-center justify-center">
               <span
                 aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-[repeating-conic-gradient(rgba(245,197,24,0.45)_0_9deg,rgba(245,197,24,0)_9deg_18deg)] [mask:radial-gradient(circle,#000_30%,transparent_70%)] motion-safe:animate-[spin_6s_linear_infinite]"
+                className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(33,112,214,0.18)_0%,rgba(33,112,214,0)_68%)] motion-safe:animate-pulse"
               />
               <PrizeImage prize={win.prize} size={104} />
             </span>
@@ -245,7 +245,7 @@ function WinSheet({ sheets }: Readonly<{ sheets: Sheets }>) {
               보낸 상품은 다시 보내 드리기 어려워요.
             </p>
             {win.isTaxable && (
-              <p className="w-full rounded-xl bg-[#FFF4CC] px-4 py-3 text-sm leading-relaxed break-keep text-[#0E3366]">
+              <p className="w-full rounded-xl bg-(--surface-color) px-4 py-3 text-sm leading-relaxed break-keep text-(--base-color)">
                 5만 원이 넘는 상품이라 제세공과금(22%)이 있어요. 운영팀이 연락드릴 때 자세히 안내해
                 드려요.
               </p>

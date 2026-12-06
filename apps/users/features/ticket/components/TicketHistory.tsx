@@ -107,7 +107,7 @@ export default function TicketHistory({
                   {history.canScratch(ticket) && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-2 right-2 rounded-full bg-[#F5C518] px-2 py-0.5 text-xs font-bold text-[#0E3366] shadow-[0_2px_0_#C99A00]"
+                      className="absolute top-2 right-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white shadow-sm"
                     >
                       긁기
                     </span>

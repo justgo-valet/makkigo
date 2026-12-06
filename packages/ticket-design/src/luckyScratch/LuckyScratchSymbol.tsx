@@ -52,11 +52,11 @@ const ICONS: Record<string, ReactNode> = {
   ),
   retry: (
     <svg viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="21" fill="#F5C518" />
+      <circle cx="24" cy="24" r="21" fill="#2170D6" />
       <g
         transform="translate(8.2 8.2) scale(1.32)"
         fill="none"
-        stroke="#0E3366"
+        stroke="#FFFFFF"
         strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -64,7 +64,7 @@ const ICONS: Record<string, ReactNode> = {
         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
         <path d="M21 3v5h-5" />
       </g>
-      <text x="23.6" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0E3366">
+      <text x="23.6" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">
         +1
       </text>
     </svg>
@@ -75,11 +75,11 @@ const GIFT = (
   <svg viewBox="0 0 48 48" aria-hidden="true">
     <rect x="8" y="18" width="32" height="24" rx="4" fill="#2170D6" />
     <rect x="6" y="13" width="36" height="8" rx="3" fill="#1A5DB5" />
-    <path d="M22 13h4v29h-4z" fill="#F5C518" />
+    <path d="M22 13h4v29h-4z" fill="#DCE8F8" />
     <path
       d="M24 13c-3-6-10-7-10-2.5S20 13 24 13zm0 0c3-6 10-7 10-2.5S28 13 24 13z"
       fill="none"
-      stroke="#F5C518"
+      stroke="#81A9DA"
       strokeWidth="2.6"
       strokeLinejoin="round"
     />

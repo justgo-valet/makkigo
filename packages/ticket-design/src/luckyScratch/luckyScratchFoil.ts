@@ -1,12 +1,12 @@
-// 금박 canvas 와 긁기 연출(시안의 paintFoil · cleared · dust · confetti 를 옮김)
+// 은박 canvas 와 긁기 연출(시안의 paintFoil · cleared · dust · confetti 를 옮김)
 
 const FOIL_FONT = 'Ubuntu, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-const GOLD_STOPS = ["#fbe58f", "#f5c518", "#dca400", "#fbe07a"] as const;
+const SILVER_STOPS = ["#f1f4f8", "#d9dfe7", "#c6cdd7", "#e9edf2"] as const;
 const SCRAPE_WIDTH = 22;
 
 const devicePixelRatio = () => Math.min(3, window.devicePixelRatio || 1);
 
-// 금박 크기는 화면 변형(뒤집기 · 시트 열림)의 영향을 받지 않게 레이아웃 크기로 잰다
+// 은박 크기는 화면 변형(뒤집기 · 시트 열림)의 영향을 받지 않게 레이아웃 크기로 잰다
 export const paintFoil = (canvas: HTMLCanvasElement) => {
   const width = canvas.offsetWidth;
   const height = canvas.offsetHeight;
@@ -19,30 +19,31 @@ export const paintFoil = (canvas: HTMLCanvasElement) => {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalCompositeOperation = "source-over";
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, GOLD_STOPS[0]);
-  gradient.addColorStop(0.35, GOLD_STOPS[1]);
-  gradient.addColorStop(0.62, GOLD_STOPS[2]);
-  gradient.addColorStop(1, GOLD_STOPS[3]);
+  gradient.addColorStop(0, SILVER_STOPS[0]);
+  gradient.addColorStop(0.35, SILVER_STOPS[1]);
+  gradient.addColorStop(0.62, SILVER_STOPS[2]);
+  gradient.addColorStop(1, SILVER_STOPS[3]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
-  ctx.globalAlpha = 0.2;
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 2;
-  for (let x = -height; x < width; x += 9) {
-    ctx.beginPath();
-    ctx.moveTo(x, height);
-    ctx.lineTo(x + height, 0);
-    ctx.stroke();
+  // 비스듬한 빛 한 줄 + 잔 반짝임
+  const sheen = ctx.createLinearGradient(0, height, width, 0);
+  sheen.addColorStop(0.35, "rgba(255,255,255,0)");
+  sheen.addColorStop(0.5, "rgba(255,255,255,.75)");
+  sheen.addColorStop(0.65, "rgba(255,255,255,0)");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "rgba(255,255,255,.7)";
+  for (let i = 0; i < Math.round((width * height) / 260); i += 1) {
+    ctx.fillRect(Math.random() * width, Math.random() * height, 1, 1);
   }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#0E3366";
+  ctx.fillStyle = "#94a3b8";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `700 ${Math.round(Math.min(height * 0.42, width * 0.6))}px ${FOIL_FONT}`;
   ctx.fillText("?", width / 2, height / 2 - 4);
   if (height >= 56) {
-    ctx.font = `700 11px ${FOIL_FONT}`;
-    ctx.fillStyle = "#7a5200";
+    ctx.font = `600 11px ${FOIL_FONT}`;
+    ctx.fillStyle = "#64748b";
     ctx.fillText("긁어 보세요", width / 2, height - 13);
   }
   return true;
@@ -108,7 +109,7 @@ const particle = (className: string, background: string, left: number, top: numb
 // 긁을 때 떨어지는 금가루
 export const spawnDust = (clientX: number, clientY: number) => {
   for (let k = 0; k < 2; k += 1) {
-    const dust = particle("lsc-dust", pick(["#F5C518", "#E2A800", "#FBE58F", "#C99A00"]), clientX, clientY);
+    const dust = particle("lsc-dust", pick(["#C6CDD7", "#D9DFE7", "#AEB7C3", "#E9EDF2"]), clientX, clientY);
     dust.animate?.(
       [
         { transform: "translate(-50%, -50%)", opacity: 1 },
@@ -125,7 +126,7 @@ export const spawnDust = (clientX: number, clientY: number) => {
 
 // 당첨 꽃가루: 칸 가운데서 터져 아래로 떨어진다
 export const spawnConfetti = (origin: DOMRect) => {
-  const colors = ["#2170D6", "#81A9DA", "#FFFFFF", "#F5C518", "#FFE27A", "#1A5DB5"];
+  const colors = ["#2170D6", "#81A9DA", "#DCE8F8", "#1A5DB5", "#B9D0EE"];
   const left = origin.left + origin.width / 2;
   const top = origin.top + origin.height / 2;
   for (let i = 0; i < 56; i += 1) {

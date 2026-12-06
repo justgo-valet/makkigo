@@ -87,7 +87,7 @@ function PrizeTable({ event }: Readonly<{ event: NonNullable<LuckyPage["event"]>
         <li className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#F5C518] text-xl font-bold text-(--base-color)"
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-(--primary-color) text-xl font-bold text-white"
           >
             ↻
           </span>
@@ -117,7 +117,7 @@ function PhoneNotice({ phone, onEdit }: Readonly<{ phone: string | null; onEdit:
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm break-keep text-(--base-color)">
+    <div className="flex flex-col gap-2 rounded-xl bg-(--surface-color) px-4 py-3 text-sm break-keep text-(--base-color)">
       <p>등록된 휴대폰 번호가 없어요. 상품을 받으려면 연락받을 번호를 등록해 주세요.</p>
       <Button type="button" size="sm" className="self-start" onClick={onEdit}>
         휴대폰 번호 등록

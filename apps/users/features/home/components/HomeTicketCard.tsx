@@ -12,7 +12,7 @@ export default function HomeTicketCard({
       asChild
       variant="outline"
       className={`h-auto w-full justify-start gap-3 rounded-xl p-4 text-left whitespace-normal shadow-none short:gap-2 short:p-3 ${
-        scratchHref ? "border-[#F5C518] ring-2 ring-[#F5C518]/25" : ""
+        scratchHref ? "border-primary/40 ring-2 ring-primary/10" : ""
       }`}
     >
       <Link href={scratchHref ?? "/ticket"}>
@@ -23,7 +23,7 @@ export default function HomeTicketCard({
           <span className="flex items-center gap-1.5 text-base font-bold text-(--base-color)">
             발렛 티켓
             {scratchHref && (
-              <span className="rounded-full bg-[#F5C518] px-1.5 py-0.5 text-xs leading-none font-bold text-[#0E3366]">
+              <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none font-bold text-white">
                 긁기
               </span>
             )}
