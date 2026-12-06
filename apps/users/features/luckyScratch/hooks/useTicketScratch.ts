@@ -11,7 +11,7 @@ import {
 import { formatTicketFootnote } from "@/features/luckyScratch/luckyFormat";
 import { markLuckySeen, readLuckySeen } from "@/features/luckyScratch/luckySeen";
 
-import type { LuckyWinTarget } from "@/features/luckyScratch/hooks/useLuckyScratchSheets";
+import type { LuckyWinTarget } from "@/features/luckyScratch/hooks/useLuckyWinConfirm";
 import type { UserTicket } from "@/libs/valet/ticketHistory";
 import type { LuckyScratchCardProps, LuckyScratchResult } from "@makkigo/ticket-design";
 

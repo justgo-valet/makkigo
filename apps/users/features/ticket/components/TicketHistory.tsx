@@ -8,8 +8,8 @@ import {
   DialogTitle,
 } from "@makkigo/ui/components/ui/dialog";
 
-import LuckyScratchLinks from "@/features/luckyScratch/components/LuckyScratchLinks";
-import LuckyScratchSheets from "@/features/luckyScratch/components/LuckyScratchSheets";
+import LuckyEventBar from "@/features/luckyScratch/components/LuckyEventBar";
+import LuckyWinSheets from "@/features/luckyScratch/components/LuckyWinSheets";
 import { useTicketHistory } from "@/features/ticket/hooks/useTicketHistory";
 import {
   describeTicketIssue,
@@ -31,12 +31,14 @@ export default function TicketHistory({
   scratchSessionId?: number | null;
 }>) {
   const history = useTicketHistory(tickets, imageBaseUrl, scratchSessionId);
-  const { openedTicket, open, close, resolveAssetUrl, sheets } = history;
+  const { openedTicket, open, close, resolveAssetUrl } = history;
   const { current, past } = tickets;
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto pt-2 pb-6 [&>*]:shrink-0 scrollbar-none [&::-webkit-scrollbar]:hidden">
       <h1 className="text-xl font-bold text-(--base-color)">발렛 티켓</h1>
+
+      {history.luckyEvent && <LuckyEventBar event={history.luckyEvent} />}
 
       {!current && past.length === 0 && (
         <p className="flex flex-1 items-center justify-center text-base text-(--tertiary-color)">
@@ -83,14 +85,6 @@ export default function TicketHistory({
             </p>
           )}
         </section>
-      )}
-
-      {history.showLuckyLinks && (
-        <LuckyScratchLinks
-          onPrizes={sheets.openPrizes}
-          onWins={sheets.openWins}
-          onRules={sheets.openRules}
-        />
       )}
 
       {past.length > 0 && (
@@ -168,7 +162,7 @@ export default function TicketHistory({
         )}
       </Dialog>
 
-      <LuckyScratchSheets sheets={sheets} />
+      <LuckyWinSheets confirm={history.winConfirm} />
     </div>
   );
 }
