@@ -55,7 +55,10 @@ const getGuestMerchant = async (merchantId: number): Promise<GuestMerchantRespon
 };
 
 // 지금 이 업체에 진행 중인 고객 행운 스크래치. 비회원은 긁을 수 없어 앱 가입 안내에만 쓴다
-const getGuestLuckyEvent = async (merchantId: number, now: Date = new Date()): Promise<{ endsAt: Date } | null> => {
+const getGuestLuckyEvent = async (
+  merchantId: number,
+  now: Date = new Date(),
+): Promise<{ endsAt: Date } | null> => {
   const event = await findLuckyEventAt(prisma, "CUSTOMER", merchantId, now);
   return event ? { endsAt: event.endsAt } : null;
 };
