@@ -12,6 +12,7 @@ import { hasAgreedToConsent } from "@/server/consent/hasRequiredConsents";
 import { estimateArrivalAt } from "@/server/location/estimateArrivalAt";
 
 import type { ArrivalErrorCode, SendArrivalRequest } from "@/libs/valet/contracts/arrival";
+import type { ArrivalEstimate } from "@/server/location/estimateArrivalAt";
 import type { Prisma } from "database";
 
 type CreateArrivalSessionResult =
@@ -63,7 +64,14 @@ const createArrivalSession = async (
     ? await hasAgreedToConsent(userId, "LOCATION_BASED_SERVICE")
     : false;
   const usesLocation = location !== undefined && locationAgreed;
-  const expectedArrivalAt = usesLocation ? await estimateArrivalAt(location, merchant) : null;
+  const estimate: ArrivalEstimate = usesLocation
+    ? await estimateArrivalAt(location, merchant)
+    : {
+        expectedArrivalAt: null,
+        outcome: location === undefined ? "NO_LOCATION" : "NO_LOCATION_CONSENT",
+        kakaoResultCode: null,
+      };
+  const { expectedArrivalAt } = estimate;
 
   return prisma.$transaction(async (tx) => {
     await lockPlateNumber(tx, vehicle.plateNumber);
@@ -109,6 +117,14 @@ const createArrivalSession = async (
 
     if (!usable) return { ok: false, reason: "NO_AVAILABLE_BOOTH" } as const;
     if (!session) return { ok: false, reason: "ACTIVE_SESSION_EXISTS" } as const;
+
+    // 예상 시각이 '미정'인 원인을 운영 로그로 가려내기 위한 한 줄. 좌표 · 차량 번호는 남기지 않는다.
+    console.info("Arrival ETA", {
+      valetSessionId: session.id,
+      merchantId,
+      outcome: estimate.outcome,
+      kakaoResultCode: estimate.kakaoResultCode,
+    });
 
     const recipientIds = await findArrivalRecipientIds(tx, merchantId);
     const notifications = await tx.notification.createManyAndReturn({

@@ -6,6 +6,21 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# 앱 로그는 CloudWatch Logs 로 보낸다 (로그 그룹 /makkigo/prod/app, 스트림 = 컨테이너 이름).
+# 무료 구간(매달 수집 · 보관 5GB) 안에 두려고 앱 컨테이너만 보내고 caddy · postgres · landing 은 서버에만 남긴다.
+# 로그 그룹과 EC2 역할의 쓰기 권한은 deploy/aws/setup-iam.sh 가 만든다. 권한이 없으면 컨테이너가 뜨지 않으므로
+# 이 설정을 처음 배포하기 전에 setup-iam.sh 를 먼저 돌린다 → docs/operations/runbook.md#운영-로그-보기
+# non-blocking: CloudWatch 가 느려도 앱이 로그 쓰기에서 멈추지 않게 한다(버퍼가 차면 로그를 버림).
+# docker logs 도 그대로 쓸 수 있다(Docker 의 로컬 캐시).
+x-cloudwatch-logging: &cloudwatch_logging
+  driver: awslogs
+  options:
+    awslogs-region: ap-northeast-2
+    awslogs-group: /makkigo/prod/app
+    tag: "{{.Name}}"
+    mode: non-blocking
+    max-buffer-size: 4m
+
 services:
   caddy:
     image: caddy:2-alpine
@@ -43,7 +58,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
+    logging: *cloudwatch_logging
 
   valetagents:
     image: ghcr.io/justgo-valet/makkigo-valetagents:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
@@ -52,7 +67,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
+    logging: *cloudwatch_logging
 
   tickets:
     image: ghcr.io/justgo-valet/makkigo-tickets:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
@@ -61,7 +76,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
+    logging: *cloudwatch_logging
 
   admin:
     image: ghcr.io/justgo-valet/makkigo-admin:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
@@ -70,7 +85,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
+    logging: *cloudwatch_logging
 
   # 서비스 소개 랜딩(www.makkigo.com). 환경변수 · DB 없음.
   # caddy 의 depends_on 에 넣지 않는다: 랜딩이 실패해도 고객 · 요원 · 포털 · 어드민은 그대로 열려야 함
@@ -95,7 +110,7 @@ services:
       timeout: 10s
       retries: 1
       start_period: 2m
-    logging: *logging
+    logging: *cloudwatch_logging
 
   agent-notification-sync:
     image: ghcr.io/justgo-valet/makkigo-valetagents:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
@@ -113,6 +128,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 2m
+    logging: *cloudwatch_logging
   users-jobs:
     image: curlimages/curl:8.11.1
     init: true
@@ -137,14 +153,16 @@ services:
     depends_on:
       users:
         condition: service_healthy
-    logging: *logging
+    logging: *cloudwatch_logging
 
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     env_file: ${ENV_DIR:-/opt/makkigo/env}/postgres.env
+    # 서버 자기 자신(localhost)에서만 열린다. 인터넷에서는 닿지 않고(보안 그룹에도 5432 규칙 없음),
+    # SSM 포트 포워딩 · 서버 안 접속은 된다 → docs/operations/runbook.md#운영-db-접속
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
