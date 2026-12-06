@@ -3,6 +3,7 @@
 export const LUCKY_SCRATCH_CSS = `
 .lsc-root { --lsc-spark: #f5c518; --lsc-spark-deep: #c99a00; --lsc-navy: #0e3366; --lsc-muted: #64748b; --lsc-base: #03090f;
   display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; word-break: keep-all; }
+.lsc-root, .lsc-root *, .lsc-root *::before, .lsc-root *::after { box-sizing: border-box; }
 .lsc-flip { position: relative; width: 100%; perspective: 1200px; }
 .lsc-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,1.25,.5,1); }
 .lsc-inner.lsc-flipped { transform: rotateY(180deg); }
@@ -21,7 +22,9 @@ export const LUCKY_SCRATCH_CSS = `
   background: radial-gradient(120% 80% at 50% 0%, #1d4c9a 0%, #0e3366 55%, #0a2450 100%); color: #fff;
   display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6% 9% 5%; text-align: center; }
 .lsc-card::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(245,197,24,.35) 1px, transparent 1.5px); background-size: 18px 18px; opacity: .35; }
+/* 홈 티켓은 칸이 홈에 걸리지 않게 좌우 여백을 넓힌다(오른쪽 홈 → 뒷면 왼쪽 홈, 아래 양쪽 홈은 74% 높이) */
 .lsc-card.lsc-side { padding-left: 16%; padding-right: 16%; }
+.lsc-card.lsc-bottom { padding-left: 13%; padding-right: 13%; }
 .lsc-card.lsc-land { padding: 6% 9% 4%; }
 .lsc-eyebrow { position: relative; font-size: 3.2cqw; letter-spacing: .3em; font-weight: 700; color: var(--lsc-spark); }
 .lsc-title { position: relative; margin: 0; font-size: 9cqw; font-weight: 700; color: var(--lsc-spark); text-shadow: 0 2px 0 #7a5200; line-height: 1.1; }
@@ -49,8 +52,7 @@ export const LUCKY_SCRATCH_CSS = `
 .lsc-foil-off { position: absolute; inset: 0; display: grid; place-items: center; background: #3b4358; color: #9fb1d1; font-size: 26px; font-weight: 700; }
 .lsc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .lsc-hint { position: relative; font-size: 3.4cqw; color: #f5d76e; font-weight: 600; }
-.lsc-card.lsc-land .lsc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.lsc-hint { display: none; }
+.lsc-card.lsc-land .lsc-hint { display: none; }
 .lsc-foot { position: relative; font-size: 3cqw; color: #9fb1d1; letter-spacing: .04em; }
 
 .lsc-burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; animation: lsc-burst-out .35s ease-in 1.35s forwards; }

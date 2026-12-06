@@ -131,9 +131,7 @@ export function LuckyScratchCard({
   const [round, setRoundState] = useState(() => initialLuckyRound(results, canScratch));
   const [error, setError] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
-  const [peeking, setPeeking] = useState(
-    () => attention && initialSide !== "back" && initialLuckyRound(results, canScratch).phase === "covered",
-  );
+  const [peeking, setPeeking] = useState(false);
 
   const roundRef = useRef(round);
   const flippedRef = useRef(initialSide === "back");
@@ -159,6 +157,14 @@ export function LuckyScratchCard({
       observers.forEach((observer) => observer.disconnect());
     };
   }, []);
+
+  // 들썩임은 마운트 뒤에만(서버 렌더와 어긋나지 않게), 카드마다 한 번
+  const peekedRef = useRef(false);
+  useEffect(() => {
+    if (!attention || peekedRef.current || flippedRef.current || roundRef.current.phase !== "covered") return;
+    peekedRef.current = true;
+    setPeeking(true);
+  }, [attention]);
 
   useEffect(() => {
     if (!peeking) return;
@@ -448,7 +454,12 @@ export function LuckyScratchCard({
             style={{ pointerEvents: flipped ? undefined : "none" }}
           >
             <section
-              className={cx("lsc-card", land && "lsc-land", shape === "SIDE_NOTCH" && "lsc-side")}
+              className={cx(
+                "lsc-card",
+                land && "lsc-land",
+                shape === "SIDE_NOTCH" && "lsc-side",
+                shape === "BOTTOM_NOTCHES" && "lsc-bottom",
+              )}
               style={mirroredShapeStyle(shape)}
               aria-label="티켓 뒷면 행운 스크래치"
             >
