@@ -2,7 +2,7 @@
 
 import { Button } from "@makkigo/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCloseOnAppBack } from "@/features/auth/hooks/useCloseOnAppBack";
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
@@ -29,6 +29,8 @@ import type { StartView } from "@/features/merchant/merchantMapArea";
 const HOME_PATH = "/";
 const SEARCH_PATH = "/merchants/search";
 const FLOATING_SHADOW = "shadow-[0_2px_10px_rgba(3,9,15,0.12)]";
+/** 내 위치 버튼과 목록 시트 · 업체 카드 사이 간격(px) */
+const LOCATION_BUTTON_GAP = 12;
 
 const START_DESCRIPTIONS: Record<Exclude<StartView["kind"], "myLocation">, string> = {
   selectedMerchant: "마지막에 고른 업체 주변이에요",
@@ -61,21 +63,61 @@ export default function MerchantMapScreen({
   const router = useRouter();
   const mapMerchants = useMapMerchants();
   const location = useMapLocation(MERCHANT_MAP_USES_LOCATION);
-  const { screenRef, searchBarRef, insetProbeRef, sheetRef, ...sheet } = useMerchantSheet();
+  // 시트를 끄는 동안 지도 · 내 위치 버튼이 따라오게(아래 effect 에서 채움).
+  const followSheetRef = useRef<(height: number, settled: boolean) => void>(() => {});
+  const { screenRef, searchBarRef, insetProbeRef, sheetRef, ...sheet } = useMerchantSheet({
+    onHeightChange: (height, settled) => followSheetRef.current(height, settled),
+  });
   const [selectedMerchantId, setSelectedMerchantId] = useState<number | null>(null);
+  const selectedMerchant =
+    mapMerchants.merchants?.find(({ id }) => id === selectedMerchantId) ?? null;
+  const cardRef = useRef<HTMLElement>(null);
+  const [cardHeight, setCardHeight] = useState(0);
+  const locationButtonRef = useRef<HTMLButtonElement>(null);
   const pick = useMerchantPick("map");
+  // 목록 시트를 중간보다 올리면 지도는 중간일 때 그대로 둔다(펼치면 지도가 거의 안 보임).
+  const shownSheetHeight = (height: number) => Math.min(height, sheet.heights?.middle ?? height);
+  const coveredBottom = selectedMerchant
+    ? cardHeight
+    : sheet.heights
+      ? shownSheetHeight(sheet.heights[sheet.snap])
+      : 0;
   const { containerRef, ...view } = useMerchantMapView({
     appKey: kakaoMapAppKey,
     merchants: mapMerchants.merchants,
     fix: location.fix,
     startPaddingBottom: sheet.heights?.middle ?? 0,
+    viewport: { top: sheet.mapTop, bottom: coveredBottom },
     onUserDragStart: () => sheet.setSnap("collapsed"),
     selectedMerchantId,
     onSelectMerchant: setSelectedMerchantId,
     onMapClick: () => setSelectedMerchantId(null),
   });
-  const selectedMerchant =
-    mapMerchants.merchants?.find(({ id }) => id === selectedMerchantId) ?? null;
+
+  useEffect(() => {
+    followSheetRef.current = (height, settled) => {
+      const shown = shownSheetHeight(height);
+      const button = locationButtonRef.current;
+      if (button) {
+        button.style.transition = settled ? "" : "none";
+        button.style.bottom = `${shown + LOCATION_BUTTON_GAP}px`;
+      }
+      view.followSheet(shown, settled);
+    };
+  });
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (selectedMerchantId === null || !card) return;
+    const observer = new ResizeObserver(() => setCardHeight(card.offsetHeight));
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [selectedMerchantId]);
+
+  /** 내 위치 버튼 · "내 위치 켜기": 마지막 위치로 바로 옮기고 새 위치를 받아 따라간다. */
+  const showMyLocation = () => {
+    if (location.locateMe()) view.followMe(location.position);
+  };
 
   // 업체 정보 · 검색에서 지도로 돌아왔으면, 다음에 여는 것도 지도에서 연 것으로 새로 센다.
   useEffect(() => markMapShown(), []);
@@ -120,11 +162,16 @@ export default function MerchantMapScreen({
             null,
           ) ?? null)
       : null;
+  // 목록을 다 펼쳐 지도가 안 보일 때만 숨긴다(업체 카드가 떠 있으면 카드 위).
   const locationButtonBottom =
-    sheet.heights && sheet.snap !== "expanded" && !selectedMerchant
-      ? sheet.heights[sheet.snap] + 12
+    sheet.heights && (selectedMerchant || sheet.snap !== "expanded")
+      ? coveredBottom + LOCATION_BUTTON_GAP
       : null;
-  const notice = view.isAtStart ? locationNotice(location.status, view.startKind) : null;
+  const isShowingMe = view.isFollowingMe && location.position !== null;
+  const notice =
+    location.status === "failed" || view.isAtStart
+      ? locationNotice(location.status, view.startKind)
+      : null;
   const errorMessage = mapMerchants.errorMessage ?? view.errorMessage;
   const isLoading = !errorMessage && view.state !== "ready";
 
@@ -251,7 +298,7 @@ export default function MerchantMapScreen({
               <button
                 type="button"
                 className="h-9 shrink-0 rounded-lg bg-[#eef4fc] px-3 text-[13px] font-bold whitespace-nowrap text-[#1b5db3]"
-                onClick={location.turnOn}
+                onClick={showMyLocation}
               >
                 {notice.action}
               </button>
@@ -262,14 +309,14 @@ export default function MerchantMapScreen({
 
       {location.status !== "unavailable" && locationButtonBottom !== null && (
         <button
+          ref={locationButtonRef}
           type="button"
-          aria-label={location.status === "on" ? "내 위치로 이동" : "내 위치 켜기"}
-          disabled={location.status === "locating"}
+          aria-label={location.status === "off" ? "내 위치 켜기" : "내 위치로 이동"}
           style={{ bottom: locationButtonBottom }}
-          className={`absolute right-4 z-10 flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white shadow-[0_2px_8px_rgba(3,9,15,0.12)] transition-[bottom] duration-250 ease-out ${
-            location.status === "on" ? "text-(--primary-color)" : "text-slate-400"
+          className={`absolute right-4 z-10 flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white shadow-[0_2px_8px_rgba(3,9,15,0.12)] transition-[bottom] duration-250 ease-out active:bg-slate-50 ${
+            isShowingMe ? "text-(--primary-color)" : "text-(--base-color)"
           }`}
-          onClick={location.turnOn}
+          onClick={showMyLocation}
         >
           <svg
             width="22"
@@ -280,10 +327,11 @@ export default function MerchantMapScreen({
             strokeWidth="2"
             strokeLinecap="round"
             aria-hidden="true"
+            className={location.status === "locating" ? "animate-pulse" : undefined}
           >
             <circle cx="12" cy="12" r="9" />
             <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
-            {location.status === "on" && <circle cx="12" cy="12" r="1.6" fill="currentColor" />}
+            {isShowingMe && <circle cx="12" cy="12" r="1.6" fill="currentColor" />}
           </svg>
         </button>
       )}
@@ -298,6 +346,7 @@ export default function MerchantMapScreen({
           onClose={() => setSelectedMerchantId(null)}
           onOpenDetail={() => openMerchant(selectedMerchant.id)}
           onChoose={() => pick(selectedMerchant)}
+          cardRef={cardRef}
         />
       )}
 
@@ -326,7 +375,11 @@ export default function MerchantMapScreen({
         open={location.consentSheet.open}
         isSending={location.consentSheet.isAgreeing}
         errorMessage={location.consentSheet.errorMessage}
-        onAgreeAndSend={location.consentSheet.agree}
+        onAgreeAndSend={() => {
+          // 동의하면 받은 위치로 옮기도록 따라가기를 켜 둔다.
+          view.followMe(null);
+          location.consentSheet.agree();
+        }}
         onSendWithoutLocation={location.consentSheet.close}
         onClose={location.consentSheet.close}
       />
