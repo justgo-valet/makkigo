@@ -30,3 +30,10 @@ export type {
   TicketImageAltResolver,
   TicketRendererProps,
 } from "./TicketRenderer";
+export { LuckyScratchCard } from "./LuckyScratchCard";
+export type {
+  LuckyScratchCardProps,
+  LuckyScratchOutcome,
+  LuckyScratchPrize,
+  LuckyScratchResult,
+} from "./LuckyScratchCard";

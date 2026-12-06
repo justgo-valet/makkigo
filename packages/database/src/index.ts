@@ -39,3 +39,14 @@ export { nextTicketNumber } from "./ticketNumber";
 export { findLatestTicketVersionId } from "./ticketVersion";
 export { calculateValetFee, findFeePolicy } from "./valetFee";
 export type { ValetFee, ValetFeePolicy } from "./valetFee";
+export {
+  buildLuckySymbols,
+  drawLuckyScratch,
+  findLuckyEventAt,
+  LUCKY_FILLER_SYMBOLS,
+  LUCKY_PPM_TOTAL,
+  LUCKY_RETRY_SYMBOL,
+  luckyKstDayRange,
+  pickLuckyOutcome,
+} from "./luckyScratch";
+export type { DrawLuckyScratchResult, LuckyActor, LuckyScratchRecord } from "./luckyScratch";
