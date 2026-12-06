@@ -1,6 +1,6 @@
 "use client";
 
-import { formatTicketNumber, TicketRenderer } from "@makkigo/ticket-design";
+import { formatTicketNumber, LuckyScratchCard, TicketRenderer } from "@makkigo/ticket-design";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogTitle,
 } from "@makkigo/ui/components/ui/dialog";
 
+import LuckyScratchLinks from "@/features/luckyScratch/components/LuckyScratchLinks";
+import LuckyScratchSheets from "@/features/luckyScratch/components/LuckyScratchSheets";
 import { useTicketHistory } from "@/features/ticket/hooks/useTicketHistory";
 import {
   describeTicketIssue,
@@ -22,8 +24,10 @@ const TICKET_SHADOW = "shadow-[0_2px_12px_rgba(3,9,15,0.18)]";
 export default function TicketHistory({
   tickets,
   imageBaseUrl,
-}: Readonly<{ tickets: UserTickets; imageBaseUrl: string }>) {
-  const { openedTicket, open, close, resolveAssetUrl } = useTicketHistory(imageBaseUrl);
+  scratchSessionId = null,
+}: Readonly<{ tickets: UserTickets; imageBaseUrl: string; scratchSessionId?: number | null }>) {
+  const history = useTicketHistory(tickets, imageBaseUrl, scratchSessionId);
+  const { openedTicket, open, close, resolveAssetUrl, sheets } = history;
   const { current, past } = tickets;
 
   return (
@@ -46,16 +50,39 @@ export default function TicketHistory({
               </span>
             </p>
           )}
-          <TicketRenderer
-            ariaLabel="이용 중인 발렛 티켓"
-            className={`aspect-[3/4] w-full max-w-sm ${TICKET_SHADOW}`}
-            design={current.design}
-            resolveAssetUrl={resolveAssetUrl}
-          />
+          {history.hasScratch(current) ? (
+            <LuckyScratchCard
+              {...history.cardProps(current)}
+              className="max-w-sm"
+              initialSide={history.sideOf(current)}
+              front={
+                <TicketRenderer
+                  ariaLabel="이용 중인 발렛 티켓"
+                  design={current.design}
+                  resolveAssetUrl={resolveAssetUrl}
+                />
+              }
+            />
+          ) : (
+            <TicketRenderer
+              ariaLabel="이용 중인 발렛 티켓"
+              className={`aspect-[3/4] w-full max-w-sm ${TICKET_SHADOW}`}
+              design={current.design}
+              resolveAssetUrl={resolveAssetUrl}
+            />
+          )}
           {current.merchantName && (
             <p className="text-sm text-(--tertiary-color)">{current.merchantName}</p>
           )}
         </section>
+      )}
+
+      {history.showLuckyLinks && (
+        <LuckyScratchLinks
+          onPrizes={sheets.openPrizes}
+          onWins={sheets.openWins}
+          onRules={sheets.openRules}
+        />
       )}
 
       {past.length > 0 && (
@@ -68,8 +95,8 @@ export default function TicketHistory({
               <li key={ticket.sessionId}>
                 <button
                   type="button"
-                  aria-label={`${ticket.merchantName ?? NO_MERCHANT_NAME} ${describeTicketIssue(ticket)} 티켓 크게 보기`}
-                  className="flex w-full cursor-pointer flex-col gap-2 text-left"
+                  aria-label={`${ticket.merchantName ?? NO_MERCHANT_NAME} ${describeTicketIssue(ticket)} 티켓 크게 보기${history.canScratch(ticket) ? ", 뒷면에 긁을 칸이 있어요" : ""}`}
+                  className="relative flex w-full cursor-pointer flex-col gap-2 text-left"
                   onClick={() => open(ticket)}
                 >
                   <TicketRenderer
@@ -77,6 +104,14 @@ export default function TicketHistory({
                     design={ticket.design}
                     resolveAssetUrl={resolveAssetUrl}
                   />
+                  {history.canScratch(ticket) && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 right-2 rounded-full bg-[#F5C518] px-2 py-0.5 text-xs font-bold text-[#0E3366] shadow-[0_2px_0_#C99A00]"
+                    >
+                      긁기
+                    </span>
+                  )}
                   <span className="flex flex-col px-0.5">
                     <span className="truncate text-sm font-medium text-(--base-color)">
                       {ticket.merchantName ?? NO_MERCHANT_NAME}
@@ -94,13 +129,27 @@ export default function TicketHistory({
 
       <Dialog open={openedTicket !== null} onOpenChange={(isOpen) => !isOpen && close()}>
         {openedTicket && (
-          <DialogContent className="max-w-[min(24rem,calc(100%-2rem))] gap-3 rounded-2xl p-5 pt-12 sm:max-w-sm">
-            <TicketRenderer
-              ariaLabel="발렛 티켓"
-              className={`aspect-[3/4] w-full ${TICKET_SHADOW}`}
-              design={openedTicket.design}
-              resolveAssetUrl={resolveAssetUrl}
-            />
+          <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[min(24rem,calc(100%-2rem))] gap-3 overflow-y-auto rounded-2xl p-5 pt-12 sm:max-w-sm">
+            {history.hasScratch(openedTicket) ? (
+              <LuckyScratchCard
+                {...history.cardProps(openedTicket)}
+                initialSide={history.sideOf(openedTicket)}
+                front={
+                  <TicketRenderer
+                    ariaLabel="발렛 티켓"
+                    design={openedTicket.design}
+                    resolveAssetUrl={resolveAssetUrl}
+                  />
+                }
+              />
+            ) : (
+              <TicketRenderer
+                ariaLabel="발렛 티켓"
+                className={`aspect-[3/4] w-full ${TICKET_SHADOW}`}
+                design={openedTicket.design}
+                resolveAssetUrl={resolveAssetUrl}
+              />
+            )}
             <DialogTitle className="text-center text-base font-semibold text-(--base-color)">
               {openedTicket.merchantName ?? NO_MERCHANT_NAME}
             </DialogTitle>
@@ -110,6 +159,8 @@ export default function TicketHistory({
           </DialogContent>
         )}
       </Dialog>
+
+      <LuckyScratchSheets sheets={sheets} />
     </div>
   );
 }
