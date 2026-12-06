@@ -71,7 +71,7 @@ docker restart makkigo-users-1                 # 한 컨테이너 재시작
 
 ## 정기 정리 작업
 
-`users-jobs` 컨테이너가 **한 시간마다** 고객 앱 내부 API(`POST /api/internal/maintenance`)를 불러 아래 네 가지를 차례로 처리합니다. 하나가 실패해도 나머지는 돕니다.
+`users-jobs` 컨테이너가 **한 시간마다** 고객 앱 내부 API(`POST /api/internal/maintenance`)를 불러 아래 네 가지 정리와 업체 좌표 채우기를 차례로 처리합니다. 하나가 실패해도 나머지는 돕니다.
 
 | 작업 | 지우는 것 | 남기는 것 |
 |---|---|---|
@@ -80,10 +80,12 @@ docker restart makkigo-users-1                 # 한 컨테이너 재시작
 | 로그인 기록 | 만료된 고객 리프레시 토큰, 폐기된 지 하루 지난 리프레시 토큰, 만료된 1회용 로그인 코드 | 쓸 수 있는 토큰 |
 | 위치 이용 기록 | 만든 지 6개월 지난 위치 이용 사실 확인자료 | 6개월 안의 기록 |
 
+**업체 좌표 채우기**(2026-12-06): 고객이 고를 수 있는 업체(등록 요원 1명 이상) 중 좌표가 빈 곳을 한 번에 최대 20곳, 카카오 주소 검색으로 찾아 채웁니다(무작위로 골라 못 찾는 주소가 나머지를 막지 않음). 좌표가 없으면 지도 화면에 안 보이고 예상 도착 시각도 미정이라, `remaining` 이 줄지 않으면 그 업체 주소를 슈퍼 어드민에서 고치거나 좌표를 직접 넣습니다.
+
 탈퇴 즉시 지우는 것(소셜 연결 · 푸시 기기 · 위치 이용 기록)은 탈퇴 API 가 처리합니다. 요원 앱 토큰은 이 작업에 포함되지 않습니다.
 
 - 켜기: SSM `/makkigo/prod/users/USERS_INTERNAL_JOB_TOKEN` 에 `openssl rand -hex 32` 값을 넣고 다시 배포. 값이 없으면 컨테이너는 건너뛰었다는 로그만 남깁니다.
-- 결과 보기: `docker logs --since 24h makkigo-users-jobs-1` → `{"ok":true,"withdrawnUsers":{"purged":N,"remaining":0},"incompleteSignups":{"purged":N,"remaining":0},"expiredAuthRecords":{...},"oldLocationUseLogs":N}`. 실패하면 `"ok":false` 와 `maintenance failed`, 실패한 작업은 `null`
+- 결과 보기: `docker logs --since 24h makkigo-users-jobs-1` → `{"ok":true,"withdrawnUsers":{"purged":N,"remaining":0},"incompleteSignups":{"purged":N,"remaining":0},"expiredAuthRecords":{...},"oldLocationUseLogs":N,"merchantCoordinates":{"filled":N,"notFound":N,"remaining":N}}`. 실패하면 `"ok":false` 와 `maintenance failed`, 실패한 작업은 `null`
 - 지울 대상 수만 보기(지우지 않음):
   ```bash
   docker exec makkigo-users-jobs-1 sh -c 'curl -sS -X POST -H "Authorization: Bearer $USERS_INTERNAL_JOB_TOKEN" -d "{\"dryRun\":true}" http://users:3001/api/internal/maintenance'

@@ -2,10 +2,9 @@ import "server-only";
 import { prisma, usableMerchantWhere } from "database";
 
 import { toImageUrl } from "@/server/common/imageUrl";
+import { currentFeePolicyArgs, photoOrder } from "@/server/merchant/merchantQueryParts";
 
 import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
-
-const photoOrder = [{ sortOrder: "asc" as const }, { id: "asc" as const }];
 
 const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | null> => {
   const now = new Date();
@@ -23,17 +22,7 @@ const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | n
         booth: {
           select: {
             photos: { select: { path: true }, orderBy: photoOrder },
-            feePolicies: {
-              where: { effectiveFrom: { lte: now } },
-              select: {
-                baseMinutes: true,
-                baseFee: true,
-                extraUnitMinutes: true,
-                extraUnitFee: true,
-              },
-              orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
-              take: 1,
-            },
+            feePolicies: currentFeePolicyArgs(now),
           },
         },
       },
