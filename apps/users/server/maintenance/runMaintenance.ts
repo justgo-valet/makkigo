@@ -8,6 +8,10 @@ import {
   deleteOldLocationUseLogs,
 } from "@/server/maintenance/deleteOldLocationUseLogs";
 import {
+  countMerchantsWithoutCoordinates,
+  fillMerchantCoordinates,
+} from "@/server/maintenance/fillMerchantCoordinates";
+import {
   countIncompleteSignups,
   purgeIncompleteSignups,
 } from "@/server/maintenance/purgeIncompleteSignups";
@@ -54,14 +58,25 @@ const runMaintenance = async ({ dryRun }: { dryRun: boolean }) => {
   const locationUseLogs = await runJob("locationUseLogs", () =>
     dryRun ? countOldLocationUseLogs(now) : deleteOldLocationUseLogs(now),
   );
+  const merchantCoordinates = await runJob("merchantCoordinates", async () =>
+    dryRun
+      ? { filled: 0, notFound: 0, remaining: await countMerchantsWithoutCoordinates() }
+      : fillMerchantCoordinates(),
+  );
 
   return {
-    ok: withdrawnUsers.ok && incompleteSignups.ok && authRecords.ok && locationUseLogs.ok,
+    ok:
+      withdrawnUsers.ok &&
+      incompleteSignups.ok &&
+      authRecords.ok &&
+      locationUseLogs.ok &&
+      merchantCoordinates.ok,
     dryRun,
     withdrawnUsers: withdrawnUsers.ok ? withdrawnUsers.result : null,
     incompleteSignups: incompleteSignups.ok ? incompleteSignups.result : null,
     expiredAuthRecords: authRecords.ok ? authRecords.result : null,
     oldLocationUseLogs: locationUseLogs.ok ? locationUseLogs.result : null,
+    merchantCoordinates: merchantCoordinates.ok ? merchantCoordinates.result : null,
   };
 };
 
