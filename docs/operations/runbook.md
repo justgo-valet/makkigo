@@ -71,7 +71,7 @@ docker restart makkigo-users-1                 # 한 컨테이너 재시작
 
 ## 정기 정리 작업
 
-`users-jobs` 컨테이너가 **한 시간마다** 고객 앱 내부 API(`POST /api/internal/maintenance`)를 불러 아래 네 가지를 차례로 처리합니다. 하나가 실패해도 나머지는 돕니다.
+`users-jobs` 컨테이너가 **한 시간마다** 고객 앱 내부 API(`POST /api/internal/maintenance`)를 불러 아래 네 가지 정리와 업체 좌표 채우기를 차례로 처리합니다. 하나가 실패해도 나머지는 돕니다.
 
 | 작업 | 지우는 것 | 남기는 것 |
 |---|---|---|
@@ -80,10 +80,12 @@ docker restart makkigo-users-1                 # 한 컨테이너 재시작
 | 로그인 기록 | 만료된 고객 리프레시 토큰, 폐기된 지 하루 지난 리프레시 토큰, 만료된 1회용 로그인 코드 | 쓸 수 있는 토큰 |
 | 위치 이용 기록 | 만든 지 6개월 지난 위치 이용 사실 확인자료 | 6개월 안의 기록 |
 
+**업체 좌표 채우기**(2026-12-06): 고객이 고를 수 있는 업체(등록 요원 1명 이상) 중 좌표가 빈 곳을 한 번에 최대 20곳, 카카오 주소 검색으로 찾아 채웁니다(무작위로 골라 못 찾는 주소가 나머지를 막지 않음). 좌표가 없으면 지도 화면에 안 보이고 예상 도착 시각도 미정이라, `remaining` 이 줄지 않으면 그 업체 주소를 슈퍼 어드민에서 고치거나 좌표를 직접 넣습니다.
+
 탈퇴 즉시 지우는 것(소셜 연결 · 푸시 기기 · 위치 이용 기록)은 탈퇴 API 가 처리합니다. 요원 앱 토큰은 이 작업에 포함되지 않습니다.
 
 - 켜기: SSM `/makkigo/prod/users/USERS_INTERNAL_JOB_TOKEN` 에 `openssl rand -hex 32` 값을 넣고 다시 배포. 값이 없으면 컨테이너는 건너뛰었다는 로그만 남깁니다.
-- 결과 보기: `docker logs --since 24h makkigo-users-jobs-1` → `{"ok":true,"withdrawnUsers":{"purged":N,"remaining":0},"incompleteSignups":{"purged":N,"remaining":0},"expiredAuthRecords":{...},"oldLocationUseLogs":N}`. 실패하면 `"ok":false` 와 `maintenance failed`, 실패한 작업은 `null`
+- 결과 보기: `docker logs --since 24h makkigo-users-jobs-1` → `{"ok":true,"withdrawnUsers":{"purged":N,"remaining":0},"incompleteSignups":{"purged":N,"remaining":0},"expiredAuthRecords":{...},"oldLocationUseLogs":N,"merchantCoordinates":{"filled":N,"notFound":N,"remaining":N}}`. 실패하면 `"ok":false` 와 `maintenance failed`, 실패한 작업은 `null`
 - 지울 대상 수만 보기(지우지 않음):
   ```bash
   docker exec makkigo-users-jobs-1 sh -c 'curl -sS -X POST -H "Authorization: Bearer $USERS_INTERNAL_JOB_TOKEN" -d "{\"dryRun\":true}" http://users:3001/api/internal/maintenance'
@@ -255,6 +257,7 @@ S3 lifecycle 규칙이 하루 뒤 지웁니다.
 | 사이트가 안 열림 | ① `curl https://app.makkigo.com/api/health` ② 서버 `docker ps` 에서 컨테이너가 `healthy` 인지 ③ 해당 컨테이너 로그 ④ 디스크 `df -h`, 메모리 `free -h` |
 | 배포가 실패 | Actions 로그에서 실패 단계 확인. "AWS 역할" 단계면 OIDC 신뢰 조건, "EC2 배포" 단계면 출력된 서버 로그(이미지 받기 · 마이그레이션). 서버 로그 없이 `ipc messaging received timeout` 만 나오면 디스크가 찬 것 (SSM 에이전트가 작업 파일을 못 씀) |
 | 로그인이 안 됨 | ① SSM 의 소셜 키 값 ② 각 개발자 콘솔의 **콜백 주소**가 운영 주소로 등록됐는지 ③ 앱 로그 |
+| 고객 앱(SDK) 로그인이 안 됨 | ① `docker logs --since <시각> makkigo-users-1 2>&1 \| grep -E "Native social login rejected\|Failed to complete native social login\|Auth configuration error"` — `rejected` 는 제공자가 토큰을 거절(401, 카카오는 `KAKAO_APP_ID` 와 토큰의 `app_id` 가 다를 때 포함), `Auth configuration error` 는 SSM 값 누락, 그 밖은 제공자 응답 오류 · 5초 시간 초과 ② 이 로그가 **없으면** 서버까지 오지 않은 것 — 앱 SDK 단계 실패. 카카오는 개발자 콘솔 플랫폼의 iOS 번들 ID · Android 패키지 + **키 해시**(Play 앱 서명 키 포함) 확인 ③ 앱(Flutter) 로그 |
 | 인증서 오류 | ① Route 53 A 레코드가 `13.209.92.174` 인지 ② 보안 그룹 80 · 443 이 열려 있는지 ③ `docker logs makkigo-caddy-1` |
 | DB 접속 안 됨 (로컬) | 내 IP 가 바뀌었는지 → 보안 그룹 5432 규칙 소스 수정 |
 | 디스크가 참 | `df -h /` · `docker system df` 확인 후 `docker image prune -a` (실행 중이 아닌 이미지 삭제). 배포가 이번 태그가 아닌 `makkigo-*` 이미지를 지우므로 평소엔 쌓이지 않음 |

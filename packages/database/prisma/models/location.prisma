@@ -1,5 +1,6 @@
 enum LocationUsePurpose {
     ARRIVAL_ETA
+    NEARBY_MERCHANTS
 }
 
 model LocationUseLog {

@@ -38,6 +38,7 @@
 | 발렛 | `valet_sessions`(`ticket_number` 포함), `merchant_ticket_counters`(업체 · 날짜별 마지막 티켓 번호) | #9, `20261121090000_valet_ticket_number` |
 | 알림 | `push_devices`, `notifications` | #9 |
 | 위치 | `location_use_logs` (위치정보 이용 사실 확인자료) | [#96](https://github.com/justgo-valet/makkigo/pull/96) |
+| 행운 스크래치 | `lucky_events`(고객 / 발렛 기사 대상 · 기간 · 대상 업체 범위 · 한 번 더 확률 · 최대 횟수 · 유의사항), `lucky_event_merchants`(고른 업체), `lucky_prizes`(이름 · 사진 · 가액 · 총/하루 수량 · 확률), `lucky_scratches`(티켓 한 장의 긁기 시도 · 결과 · 그림 · 번호 확인 · 지급 상태) | `20261204090000_add_lucky_scratch` → [lucky-scratch.md](../planning/lucky-scratch.md) |
 
 
 ## 관계
@@ -58,7 +59,11 @@ staff ─┬─ staff_social_accounts · staff_refresh_tokens · staff_login_cod
                                                  ├─ merchant_admins ── merchant_admin_refresh_tokens
                                                  └─ merchant_import_targets? (수집해 온 업체만)
 
-admins ── admin_refresh_tokens   (다른 테이블과 연결 없음)
+admins ── admin_refresh_tokens
+
+lucky_events ─┬─ lucky_event_merchants ── merchants
+  (admins 가 만듦) ├─ lucky_prizes
+               └─ lucky_scratches ── valet_sessions · users?(고객) · staff?(기사) · lucky_prizes? · admins?(지급 처리)
 
 valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?, 처리 요원 staff ×3, location_use_logs, notifications)
 ```
@@ -91,9 +96,9 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - **잠금**: 도착 알림 · 주차 · 차량 추가는 업체 부스 행을 `FOR SHARE`, 요원 해제 · 탈퇴 · 어드민 해제는 `FOR UPDATE` 로 잡습니다(여러 행이면 `ORDER BY id`). 등록 · 탈퇴는 `staff` 행도 `FOR UPDATE` 로 잡습니다
 - **부스 · 업체 사진**은 사진 1장 = 행 1개 (`booth_photos`, `merchant_photos`). 한 장씩 추가 · 삭제 · 순서 변경(`sort_order`)하고, 행을 지울 때 S3 파일(`path`)도 함께 지웁니다. 업체 사진 · 부스 사진은 각각 최대 5장 (서버에서 검사, 부스 사진은 `MAX_BOOTH_PHOTOS`)
 - **푸시 기기 · 알림**은 고객(`user_id`) 또는 staff(`staff_id`) 중 하나에만 속합니다 (서버에서 보장)
-- **업체 좌표**(`merchants.latitude` · `longitude`): 예상 도착 시각 계산의 목적지. 비어 있으면 예상 시각은 미정
+- **업체 좌표**(`merchants.latitude` · `longitude`): 예상 도착 시각 계산의 목적지이자 고객 앱 지도 화면의 핀 위치. 비어 있으면 예상 시각은 미정이고 지도에 안 보임. 고를 수 있는 업체의 빈 좌표는 정기 작업이 주소로 채움 → [runbook.md](../operations/runbook.md#정기-정리-작업)
 - **예상 도착 시각**(`valet_sessions.expected_arrival_at`): 도착 알림을 보낼 때 한 번 계산. 못 했으면 비움(도착 시간 미정) → [policies.md](../planning/policies.md#위치정보)
-- **위치 이용 기록**(`location_use_logs`): 고객 위치를 쓸 때마다 누가 · 언제 · 무엇에(`purpose`) 썼는지만 남깁니다. **좌표는 어느 테이블에도 저장하지 않습니다.** 6개월이 지난 행과 동의 철회 · 탈퇴 회원의 행은 지웁니다 → [legal/README.md](../legal/README.md#위치정보)
+- **위치 이용 기록**(`location_use_logs`): 고객 위치를 쓸 때마다 누가 · 언제 · 무엇에(`purpose`: 도착 예상 시각 `ARRIVAL_ETA` · 업체 찾기 지도 `NEARBY_MERCHANTS`(2026-12-06)) 썼는지만 남깁니다. **좌표는 어느 테이블에도 저장하지 않습니다.** 6개월이 지난 행과 동의 철회 · 탈퇴 회원의 행은 지웁니다 → [legal/README.md](../legal/README.md#위치정보)
 - **알림 채널**(`notifications.channel`): 실제로 보낸 경로 `PUSH` / `ALIMTALK`. 보내지 않고 앱 알림 목록에만 남긴 경우는 비움 → [policies.md](../planning/policies.md#알림)
 
 ## 마이그레이션 `20261119090000_super_admin_console`
@@ -129,6 +134,16 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - `merchant_id` · `merchant_admin_id` 는 `SET NULL`. 연락처는 숫자만
 - 이름 · 연락처는 개인정보라 **처리(발급 완료 · 거절)한 뒤 30일이 지나면 행을 지웁니다**. 따로 정리 작업 없이 어드민이 계정 요청 목록을 열 때 지움
 - 대기 중인 요청이 걸린 업체는 업체 수집이 삭제 표시하지 않습니다
+
+## 행운 스크래치 (`20261204090000_add_lucky_scratch`)
+
+- 확률은 정수 ppm(1,000,000 = 100%)으로 저장합니다. 상품 확률 합 + `retry_probability_ppm` ≤ 1,000,000 은 어드민 저장 때 서버가 검사합니다.
+- `lucky_scratches` 는 **티켓(발렛 세션) 한 장의 시도 하나**가 한 행입니다. "한 번 더" 가 나오면 같은 세션에 `attempt` 2, 3 … 이 이어지고, `UNIQUE(event_id, valet_session_id, attempt)` 로 같은 시도를 두 번 기록하지 않습니다.
+- 이벤트는 `audience`(`CUSTOMER` 고객 · `AGENT` 발렛 기사)로 나뉘고 상품 · 확률이 따로입니다. 같은 티켓을 고객 이벤트와 기사 이벤트가 각자 긁을 수 있어 유니크에 `event_id` 를 넣었습니다. 고객 긁기는 `user_id`, 기사 긁기는 `staff_id` 를 채웁니다. 대상마다 기간이 겹치지 않게 어드민이 advisory lock 으로 검사합니다. `daily_limit_per_person` 은 한 사람 하루 최대 장수(기사 이벤트용).
+- 긁을 수 있는 티켓(자격)은 저장하지 않고 조회 때 세션에서 계산합니다(회원 · 티켓 있음 · 이벤트 기간 · 대상 업체 · 같은 회원/업체/날짜의 첫 세션).
+- `symbols` 는 화면에 보여 줄 그림 3개라 다시 열어도 같은 그림이 보입니다.
+- 회원 · 기사 행이 지워져도 당첨 기록은 남깁니다(`user_id` · `staff_id` → `SET NULL`). 지급 처리 어드민도 `SET NULL`.
+- 상품 수량 초과는 긁을 때 `lucky_prizes` 행을 `FOR UPDATE` 로 잠그고 당첨 수를 세어 막습니다.
 
 ## 코드로 표현 못 하는 제약
 

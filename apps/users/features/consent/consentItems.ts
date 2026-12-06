@@ -8,7 +8,7 @@ interface ConsentItem {
   required: boolean;
 }
 
-const CONSENT_DOCUMENT_VERSION = "2026-10-31";
+const CONSENT_DOCUMENT_VERSION = "2026-12-06";
 
 // 필수 여부는 서버와 같은 기준(REQUIRED_CONSENT_TYPES)에서 가져온다.
 const consentItems: readonly ConsentItem[] = (

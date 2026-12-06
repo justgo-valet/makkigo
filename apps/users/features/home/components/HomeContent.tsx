@@ -12,9 +12,8 @@ import ValetStatusHeader from "@/features/home/components/ValetStatusHeader";
 import { useExitCompletion } from "@/features/home/hooks/useExitCompletion";
 import { useHome } from "@/features/home/hooks/useHome";
 import { useHomeHeader } from "@/features/home/hooks/useHomeHeader";
+import { useHomeLuckyScratch } from "@/features/luckyScratch/hooks/useHomeLuckyScratch";
 import ArrivalConfirmSheet from "@/features/merchant/components/ArrivalConfirmSheet";
-import MerchantSearchSheet from "@/features/merchant/components/MerchantSearchSheet";
-import { useMerchantSearchFlow } from "@/features/merchant/hooks/useMerchantSearchFlow";
 import PushPermissionBanner from "@/features/push/components/PushPermissionBanner";
 import { usePushPermissionBanner } from "@/features/push/hooks/usePushPermissionBanner";
 import ArrivalDelaySheet from "@/features/valet/components/ArrivalDelaySheet";
@@ -23,25 +22,27 @@ import LocationConsentSheet from "@/features/valet/components/LocationConsentShe
 import PickupRequestSheets from "@/features/valet/components/PickupRequestSheets";
 import ValetNoticeSheet from "@/features/valet/components/ValetNoticeSheet";
 import { useArrivalDelayFlow } from "@/features/valet/hooks/useArrivalDelayFlow";
+import { useArrivalFlow } from "@/features/valet/hooks/useArrivalFlow";
 import { useCancelArrivalFlow } from "@/features/valet/hooks/useCancelArrivalFlow";
 import { usePickupRequestFlow } from "@/features/valet/hooks/usePickupRequestFlow";
 
 import type { HomeActionKey } from "@/features/home/homeActions";
 
-export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKey: string }>) {
+export default function HomeContent() {
   useHomeHeader();
   const home = useHome();
   const exitCompletion = useExitCompletion();
-  const merchantSearch = useMerchantSearchFlow();
+  const arrivalFlow = useArrivalFlow();
   const pushPermissionBanner = usePushPermissionBanner();
   const pickupRequest = usePickupRequestFlow();
   const cancelArrival = useCancelArrivalFlow();
-  const arrivalDelay = useArrivalDelayFlow({ onStartArrival: merchantSearch.startArrival });
+  const arrivalDelay = useArrivalDelayFlow({ onStartArrival: arrivalFlow.startArrival });
+  const luckyScratch = useHomeLuckyScratch({ canShowNotice: !exitCompletion.isOpen });
   const actionHandlers: Partial<Record<HomeActionKey, () => void>> = {
     EXIT_REQUEST: pickupRequest.open,
     CANCEL_ARRIVAL: cancelArrival.open,
-    ARRIVAL: merchantSearch.startArrival,
-    MERCHANT_SEARCH: merchantSearch.open,
+    ARRIVAL: arrivalFlow.startArrival,
+    MERCHANT_SEARCH: arrivalFlow.openMerchantMap,
     DELAY: arrivalDelay.open,
   };
 
@@ -135,42 +136,33 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
               ))}
             </div>
           )}
-          <HomeTicketCard />
+          <HomeTicketCard scratchHref={luckyScratch.scratchHref} />
         </div>
 
-        <MerchantSearchSheet
-          open={merchantSearch.isSearchOpen}
-          detailMerchantId={merchantSearch.detailMerchantId}
-          kakaoMapAppKey={kakaoMapAppKey}
-          onClose={merchantSearch.close}
-          onViewMerchant={merchantSearch.viewMerchant}
-          onBackToList={merchantSearch.backToList}
-          onChooseMerchant={merchantSearch.chooseMerchant}
-        />
         <ValetNoticeSheet
-          open={merchantSearch.isMerchantRequiredOpen}
+          open={arrivalFlow.isMerchantRequiredOpen}
           title="업체가 선택되지 않았어요"
           description="업체 검색을 하시겠어요?"
           confirmLabel="업체 검색하기"
           closeLabel="나중에 할게요"
-          onConfirm={merchantSearch.open}
-          onClose={merchantSearch.close}
+          onConfirm={arrivalFlow.openMerchantMap}
+          onClose={arrivalFlow.close}
         />
         <ArrivalConfirmSheet
-          open={merchantSearch.isArrivalOpen}
-          merchantName={merchantSearch.pickedMerchant?.name ?? null}
-          isSending={merchantSearch.isSending}
-          errorMessage={merchantSearch.sendErrorMessage}
-          onSend={merchantSearch.sendArrival}
-          onClose={merchantSearch.close}
+          open={arrivalFlow.isArrivalOpen}
+          merchantName={arrivalFlow.pickedMerchant?.name ?? null}
+          isSending={arrivalFlow.isSending}
+          errorMessage={arrivalFlow.sendErrorMessage}
+          onSend={arrivalFlow.sendArrival}
+          onClose={arrivalFlow.close}
         />
         <LocationConsentSheet
-          open={merchantSearch.isLocationConsentOpen}
-          isSending={merchantSearch.isSending}
-          errorMessage={merchantSearch.sendErrorMessage}
-          onAgreeAndSend={merchantSearch.agreeLocationAndSend}
-          onSendWithoutLocation={merchantSearch.sendWithoutLocation}
-          onClose={merchantSearch.close}
+          open={arrivalFlow.isLocationConsentOpen}
+          isSending={arrivalFlow.isSending}
+          errorMessage={arrivalFlow.sendErrorMessage}
+          onAgreeAndSend={arrivalFlow.agreeLocationAndSend}
+          onSendWithoutLocation={arrivalFlow.sendWithoutLocation}
+          onClose={arrivalFlow.close}
         />
         <PickupRequestSheets flow={pickupRequest} />
         <BankTransferSheet transfer={home.bankTransfer} />
@@ -218,6 +210,15 @@ export default function HomeContent({ kakaoMapAppKey }: Readonly<{ kakaoMapAppKe
           confirmLabel="확인"
           onConfirm={arrivalDelay.close}
           onClose={arrivalDelay.close}
+        />
+        <ValetNoticeSheet
+          open={luckyScratch.notice.isOpen}
+          title="티켓 뒷면에 행운 스크래치가 있어요"
+          description={luckyScratch.notice.description}
+          confirmLabel="티켓 긁으러 가기"
+          closeLabel="확인"
+          onConfirm={luckyScratch.notice.go}
+          onClose={luckyScratch.notice.close}
         />
         <ValetNoticeSheet
           open={exitCompletion.isOpen}

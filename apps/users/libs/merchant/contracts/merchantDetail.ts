@@ -29,5 +29,5 @@ const merchantDetailSchema = z.object({
 type FeePolicy = z.infer<typeof feePolicySchema>;
 type MerchantDetail = z.infer<typeof merchantDetailSchema>;
 
-export { merchantDetailSchema, merchantIdSchema };
+export { feePolicySchema, merchantDetailSchema, merchantIdSchema };
 export type { FeePolicy, MerchantDetail };
