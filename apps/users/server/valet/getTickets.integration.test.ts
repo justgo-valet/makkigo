@@ -19,6 +19,17 @@ const requireTestDatabaseUrl = () => {
   return value;
 };
 
+const NONE_SCRATCH = {
+  status: "NONE",
+  eventId: null,
+  endsAt: null,
+  prizes: [],
+  attempts: [],
+  canScratch: false,
+  nextAttempt: null,
+  closedReason: null,
+};
+
 const design = (backgroundColor: string) => ({
   version: 1 as const,
   shape: "RECTANGLE" as const,
@@ -134,6 +145,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
         ticketNumber: null,
         merchantName: null,
         issuedAt: null,
+        scratch: NONE_SCRATCH,
       },
       past: [],
     });
@@ -146,6 +158,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
           ticketNumber: 2,
           merchantName: merchant.name,
           issuedAt: parkedAt.toISOString(),
+          scratch: NONE_SCRATCH,
         },
         {
           sessionId: completedSessions[0].id,
@@ -153,6 +166,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
           ticketNumber: 1,
           merchantName: merchant.name,
           issuedAt: parkedAt.toISOString(),
+          scratch: NONE_SCRATCH,
         },
       ],
     });
