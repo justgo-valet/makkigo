@@ -106,6 +106,37 @@ afterAll(async () => {
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("guest valet integration", () => {
+  it("tells a guest about a customer lucky scratch running at the merchant", async () => {
+    const admin = await prisma.admin.create({
+      data: { loginId: `guest-lucky-${suffix}`, passwordHash: "x", name: "테스트" },
+    });
+    const endsAt = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
+    const event = (audience: "CUSTOMER" | "AGENT") =>
+      prisma.luckyEvent.create({
+        data: {
+          audience,
+          title: "비회원 안내 테스트",
+          startsAt: new Date(NOW.getTime() - 60 * 60 * 1000),
+          endsAt,
+          merchantScope: "SELECTED",
+          merchants: { create: [{ merchantId }] },
+          rulesText: "x",
+          createdByAdminId: admin.id,
+        },
+      });
+    try {
+      await event("AGENT");
+      await expect(guest.getGuestLuckyEvent(merchantId, NOW)).resolves.toBeNull();
+      await event("CUSTOMER");
+      await expect(guest.getGuestLuckyEvent(merchantId, NOW)).resolves.toEqual({ endsAt });
+      await expect(guest.getGuestLuckyEvent(otherMerchantId, NOW)).resolves.toBeNull();
+      await expect(guest.getGuestLuckyEvent(merchantId, endsAt)).resolves.toBeNull();
+    } finally {
+      await prisma.luckyEvent.deleteMany({ where: { createdByAdminId: admin.id } });
+      await prisma.admin.delete({ where: { id: admin.id } });
+    }
+  });
+
   it("shows a merchant only while it has an active agent, with its newest ticket", async () => {
     await expect(guest.getGuestMerchant(merchantId)).resolves.toMatchObject({
       merchant: { id: merchantId },

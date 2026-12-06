@@ -1,7 +1,7 @@
 import GuestUnavailable from "@/features/guest/components/GuestUnavailable";
 import GuestValet from "@/features/guest/components/GuestValet";
 import { guestMerchantIdSchema } from "@/libs/guest/contracts/guest";
-import { getGuestMerchant } from "@/server/guest/guestValet";
+import { getGuestLuckyEvent, getGuestMerchant } from "@/server/guest/guestValet";
 
 interface GuestPageProps {
   searchParams: Promise<{ merchant?: string | string[] }>;
@@ -12,5 +12,13 @@ export default async function GuestPage({ searchParams }: Readonly<GuestPageProp
   const guest = merchantId.success ? await getGuestMerchant(merchantId.data) : null;
   if (!guest) return <GuestUnavailable />;
 
-  return <GuestValet merchant={guest.merchant} merchantTicket={guest.ticket} />;
+  const luckyEvent = await getGuestLuckyEvent(guest.merchant.id);
+
+  return (
+    <GuestValet
+      merchant={guest.merchant}
+      merchantTicket={guest.ticket}
+      luckyEndsAt={luckyEvent?.endsAt.toISOString() ?? null}
+    />
+  );
 }

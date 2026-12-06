@@ -10,7 +10,7 @@ const getStaffSettings = async (staffId: number, now = new Date()) => {
   const [staff, bankAccount] = await Promise.all([
     prisma.staff.findFirst({
       where: { id: staffId, deletedAt: null },
-      select: { name: true, workStartTime: true, workEndTime: true, notificationsEnabled: true },
+      select: { name: true, phone: true, workStartTime: true, workEndTime: true, notificationsEnabled: true },
     }),
     findStaffBankAccount(prisma, staffId, now),
   ]);
@@ -18,6 +18,7 @@ const getStaffSettings = async (staffId: number, now = new Date()) => {
 
   return {
     name: staff.name,
+    phone: staff.phone?.trim() || null,
     workStartTime: serializeWorkTime(staff.workStartTime),
     workEndTime: serializeWorkTime(staff.workEndTime),
     notificationsEnabled: staff.notificationsEnabled,

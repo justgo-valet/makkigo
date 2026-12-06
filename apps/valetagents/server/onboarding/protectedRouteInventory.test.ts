@@ -8,6 +8,7 @@ const protectedPages = [
   "../../app/(protected)/history/page.tsx",
   "../../app/(protected)/merchant-qr/page.tsx",
   "../../app/(protected)/merchants/page.tsx",
+  "../../app/(protected)/valet-tickets/page.tsx",
 ] as const;
 
 describe("protected route inventory", () => {
