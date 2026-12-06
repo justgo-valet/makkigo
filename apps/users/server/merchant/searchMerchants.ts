@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "database";
 
-import { toMerchantNamePattern } from "@/server/merchant/merchantNamePattern";
+import { toMerchantNamePattern } from "@/libs/merchant/merchantNamePattern";
 
 import type { MerchantsResponse } from "@/libs/merchant/contracts/merchants";
 

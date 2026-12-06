@@ -3,12 +3,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isSameArea, pickStartView, SEOUL_CITY_HALL } from "@/features/merchant/merchantMapArea";
+import { saveMapView, takeMapEntry } from "@/features/merchant/merchantMapNavigation.store";
 import { createMyLocationElement, createPinButton } from "@/features/merchant/merchantPin";
 import { useSelectedMerchant } from "@/features/merchant/selectedMerchant.store";
 import { loadKakaoMaps } from "@/libs/kakao/loadKakaoMaps";
 
 import type { LocationFix } from "@/features/merchant/hooks/useMapLocation";
 import type { MapArea, MapPoint, StartView } from "@/features/merchant/merchantMapArea";
+import type { SavedMapView } from "@/features/merchant/merchantMapNavigation.store";
 import type {
   KakaoCustomOverlay,
   KakaoLatLngBounds,
@@ -75,29 +77,57 @@ const toArea = (bounds: KakaoLatLngBounds): MapArea => {
 const toLatLng = (maps: KakaoMapsApi, { latitude, longitude }: MapPoint) =>
   new maps.LatLng(latitude, longitude);
 
+const centerAt = (maps: KakaoMapsApi, map: KakaoMap, point: MapPoint, level: number) => {
+  map.setLevel(level);
+  map.setCenter(toLatLng(maps, point));
+};
+
+/** 점들이 검색칸 · 목록 시트에 가리지 않고 다 보이게. 하나면 그 주변. */
+const fitPoints = (
+  maps: KakaoMapsApi,
+  map: KakaoMap,
+  points: readonly MapPoint[],
+  paddingBottom: number,
+) => {
+  const [first] = points;
+  if (!first) return;
+  if (points.length === 1) {
+    centerAt(maps, map, first, NEARBY_LEVEL);
+    return;
+  }
+
+  const bounds = new maps.LatLngBounds();
+  for (const point of points) bounds.extend(toLatLng(maps, point));
+  map.setBounds(
+    bounds,
+    BOUNDS_PADDING_TOP,
+    BOUNDS_PADDING_SIDE,
+    paddingBottom + BOUNDS_PADDING_SIDE,
+    BOUNDS_PADDING_SIDE,
+  );
+};
+
 const applyStartView = (
   maps: KakaoMapsApi,
   map: KakaoMap,
   view: StartView,
   paddingBottom: number,
 ) => {
-  if (view.kind === "allMerchants" && view.points.length > 1) {
-    const bounds = new maps.LatLngBounds();
-    for (const point of view.points) bounds.extend(toLatLng(maps, point));
-    map.setBounds(
-      bounds,
-      BOUNDS_PADDING_TOP,
-      BOUNDS_PADDING_SIDE,
-      paddingBottom + BOUNDS_PADDING_SIDE,
-      BOUNDS_PADDING_SIDE,
-    );
+  if (view.kind === "allMerchants") {
+    fitPoints(maps, map, view.points, paddingBottom);
     return;
   }
-
-  const center = view.kind === "allMerchants" ? view.points[0] : view.center;
-  map.setLevel(view.kind === "cityHall" ? CITY_HALL_LEVEL : NEARBY_LEVEL);
-  if (center) map.setCenter(toLatLng(maps, center));
+  centerAt(maps, map, view.center, view.kind === "cityHall" ? CITY_HALL_LEVEL : NEARBY_LEVEL);
 };
+
+/**
+ * 지도를 새로 그릴 때 보여줄 곳: 검색에서 고른 업체 · 결과 → 떠나기 전에 보던 화면 → 시작 위치.
+ */
+type MapEntry =
+  | { kind: "start"; view: StartView }
+  | { kind: "restore"; saved: SavedMapView }
+  | { kind: "focusMerchant"; merchant: MapMerchant }
+  | { kind: "focusMerchants"; points: MapPoint[] };
 
 interface MerchantMapViewOptions {
   appKey: string;
@@ -122,7 +152,7 @@ interface Pin {
 const SELECTED_PIN_Z_INDEX = 3;
 
 /**
- * 업체 찾기 지도. 업체 목록을 받은 뒤 시작 위치(→ `pickStartView`)로 지도를 만들고,
+ * 업체 찾기 지도. 업체 목록을 받은 뒤 시작 위치(→ `MapEntry`)로 지도를 만들고,
  * 핀은 업체 전부를 올리되 넓게 보면 묶는다. 목록은 `searchedArea` 기준이며, 지도를 옮기면
  * `isAreaChanged` 가 켜져 "이 지역에서 다시 찾기"(`searchHere`)를 보여준다.
  */
@@ -146,14 +176,28 @@ const useMerchantMapView = ({
   const [areas, setAreas] = useState<MapAreas | null>(null);
   const hasMerchants = merchants !== null;
 
-  const readStart = useEffectEvent(() => ({
-    view: pickStartView({
+  const readEntry = useEffectEvent((): { entry: MapEntry; paddingBottom: number } => {
+    const list = merchants ?? [];
+    const { focus, savedView } = takeMapEntry();
+    const paddingBottom = startPaddingBottom;
+
+    if (focus?.kind === "merchant") {
+      const merchant = list.find(({ id }) => id === focus.merchantId);
+      if (merchant) return { entry: { kind: "focusMerchant", merchant }, paddingBottom };
+    }
+    if (focus?.kind === "merchants") {
+      const points = list.filter(({ id }) => focus.merchantIds.includes(id));
+      if (points.length > 0) return { entry: { kind: "focusMerchants", points }, paddingBottom };
+    }
+    if (savedView) return { entry: { kind: "restore", saved: savedView }, paddingBottom };
+
+    const view = pickStartView({
       myLocation: fix?.position ?? null,
       selectedMerchantId: useSelectedMerchant.getState().merchant?.id ?? null,
-      merchants: merchants ?? [],
-    }),
-    paddingBottom: startPaddingBottom,
-  }));
+      merchants: list,
+    });
+    return { entry: { kind: "start", view }, paddingBottom };
+  });
   const handleDragStart = useEffectEvent(() => onUserDragStart());
   const handleMapClick = useEffectEvent(() => onMapClick());
   const handleSelect = useEffectEvent((merchantId: number) => onSelectMerchant(merchantId));
@@ -171,12 +215,11 @@ const useMerchantMapView = ({
         await useSelectedMerchant.persist.rehydrate();
         if (cancelled) return;
 
-        const { view: startView, paddingBottom } = readStart();
+        const { entry, paddingBottom } = readEntry();
         const map = new maps.Map(container, {
           center: toLatLng(maps, SEOUL_CITY_HALL),
           level: CITY_HALL_LEVEL,
         });
-        applyStartView(maps, map, startView, paddingBottom);
 
         const syncArea = (mode: AreaSync) => {
           const area = toArea(map.getBounds());
@@ -198,8 +241,37 @@ const useMerchantMapView = ({
           maps.event.removeListener(map, "click", handleClick);
         };
 
-        syncArea("start");
-        setStartKind(startView.kind);
+        switch (entry.kind) {
+          case "start": {
+            applyStartView(maps, map, entry.view, paddingBottom);
+            syncArea("start");
+            setStartKind(entry.view.kind);
+            break;
+          }
+          case "restore": {
+            const { saved } = entry;
+            centerAt(maps, map, saved.center, saved.level);
+            setAreas({
+              current: toArea(map.getBounds()),
+              searched: saved.searched,
+              isStart: saved.isStart,
+            });
+            setStartKind(saved.startKind);
+            if (saved.selectedMerchantId !== null) handleSelect(saved.selectedMerchantId);
+            break;
+          }
+          case "focusMerchant": {
+            centerAt(maps, map, entry.merchant, NEARBY_LEVEL);
+            syncArea("search");
+            handleSelect(entry.merchant.id);
+            break;
+          }
+          case "focusMerchants": {
+            fitPoints(maps, map, entry.points, paddingBottom);
+            syncArea("search");
+            break;
+          }
+        }
         setHandle({ maps, map, syncArea });
       } catch (error) {
         if (cancelled) return;
@@ -263,6 +335,20 @@ const useMerchantMapView = ({
     }
   }, [handle, merchants, selectedMerchantId]);
 
+  // 업체 정보 · 검색에 다녀와도 보던 화면 그대로 보이게 기억해 둔다(이 탭 메모리만).
+  useEffect(() => {
+    if (!handle || !areas) return;
+    const center = handle.map.getCenter();
+    saveMapView({
+      center: { latitude: center.getLat(), longitude: center.getLng() },
+      level: handle.map.getLevel(),
+      searched: areas.searched,
+      isStart: areas.isStart,
+      startKind,
+      selectedMerchantId,
+    });
+  }, [handle, areas, startKind, selectedMerchantId]);
+
   const showFix = useEffectEvent((nextFix: LocationFix) => {
     if (!handle) return;
 
@@ -307,6 +393,7 @@ const useMerchantMapView = ({
     errorMessage: state === "error" ? (loadError?.message ?? null) : null,
     retry: () => setRetryKey((key) => key + 1),
     startKind,
+    currentArea: areas?.current ?? null,
     searchedArea: areas?.searched ?? null,
     isAreaChanged: areas !== null && !isSameArea(areas.current, areas.searched),
     isAtStart: areas?.isStart ?? true,
@@ -314,8 +401,7 @@ const useMerchantMapView = ({
     /** 그 점을 가운데로 옮기고 그 범위로 다시 찾는다. */
     focus: (point: MapPoint) => {
       if (!handle) return;
-      handle.map.setLevel(NEARBY_LEVEL);
-      handle.map.setCenter(toLatLng(handle.maps, point));
+      centerAt(handle.maps, handle.map, point, NEARBY_LEVEL);
       handle.syncArea("search");
     },
     /** 한 번에 두 수준 넓혀 다시 찾는다. */

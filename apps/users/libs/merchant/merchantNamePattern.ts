@@ -1,5 +1,3 @@
-import "server-only";
-
 const HANGUL_SYLLABLE_START = 0xac00;
 const SYLLABLES_PER_INITIAL = 588;
 const INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
