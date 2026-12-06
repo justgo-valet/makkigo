@@ -12,7 +12,7 @@ let listMapMerchants: typeof ListMapMerchants;
 let recordLocationUse: typeof RecordLocationUse;
 let staffIds: number[] = [];
 let merchantIds: Record<"usable" | "noCoordinates" | "noAgent" | "blocked" | "deleted", number>;
-let userIds: Record<"agreed" | "declined", number>;
+let userIds: Record<"agreed" | "agreedOldTerms" | "declined", number>;
 
 const requireTestDatabaseUrl = () => {
   const value = process.env.TEST_DATABASE_URL;
@@ -116,18 +116,20 @@ beforeAll(async () => {
     }),
   };
 
-  const createUser = async (agreed: boolean) =>
+  const createUser = async (agreed: boolean, documentVersion = "2026-12-06") =>
     (
       await prisma.user.create({
         data: {
-          consents: {
-            create: { type: "LOCATION_BASED_SERVICE", agreed, documentVersion: "test" },
-          },
+          consents: { create: { type: "LOCATION_BASED_SERVICE", agreed, documentVersion } },
         },
         select: { id: true },
       })
     ).id;
-  userIds = { agreed: await createUser(true), declined: await createUser(false) };
+  userIds = {
+    agreed: await createUser(true),
+    agreedOldTerms: await createUser(true, "2026-10-31"),
+    declined: await createUser(false),
+  };
 });
 
 afterAll(async () => {
@@ -157,13 +159,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("map merchants", () => {
     ]);
   });
 
-  it("records nearby-merchant location use only for members who agreed", async () => {
+  it("records nearby-merchant location use only for members who agreed to the current terms", async () => {
     await expect(
       recordLocationUse(userIds.agreed, { purpose: "NEARBY_MERCHANTS" }),
     ).resolves.toEqual({ ok: true });
+    const refused = { ok: false, reason: "LOCATION_CONSENT_REQUIRED" };
     await expect(
-      recordLocationUse(userIds.declined, { purpose: "NEARBY_MERCHANTS" }),
-    ).resolves.toEqual({ ok: false, reason: "LOCATION_CONSENT_REQUIRED" });
+      Promise.all(
+        [userIds.agreedOldTerms, userIds.declined].map((userId) =>
+          recordLocationUse(userId, { purpose: "NEARBY_MERCHANTS" }),
+        ),
+      ),
+    ).resolves.toEqual([refused, refused]);
 
     await expect(
       prisma.locationUseLog.findMany({

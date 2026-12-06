@@ -12,7 +12,7 @@ import type { MapPoint } from "@/features/merchant/merchantMapArea";
 
 /**
  * - `unavailable`: 내 위치를 쓰지 않음(스위치 꺼짐 · 앱 밖 브라우저). 버튼 · 안내 없음
- * - `off`: 위치기반서비스에 동의하지 않음. "내 위치 켜기"
+ * - `off`: 주변 업체 찾기가 들어간 위치기반서비스 약관에 동의하지 않음. "내 위치 켜기"
  * - `locating` · `on` · `failed`: 위치를 받는 중 · 받음 · 못 받음(권한 거부, 15초 초과)
  */
 type MapLocationStatus = "unavailable" | "off" | "locating" | "on" | "failed";
@@ -41,7 +41,8 @@ const useMapLocation = (enabled: boolean) => {
   const hasAutoLocatedRef = useRef(false);
 
   const available = enabled && inApp;
-  const agreed = me?.locationAgreed === true;
+  // 도착 알림용으로만 동의한(옛 약관) 회원은 "내 위치 켜기"에서 다시 묻는다.
+  const agreed = me?.nearbyLocationAgreed === true;
 
   const locate = async (source: LocationFix["source"]) => {
     setRequestState("locating");
