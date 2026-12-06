@@ -14,6 +14,7 @@ let getStaffOnboardingState: typeof GetStaffOnboardingState;
 let suffix: string;
 let staffId: number;
 let merchantId: number;
+let noTicketMerchantId: number;
 let otherMerchantIds: number[];
 
 beforeAll(async () => {
@@ -30,25 +31,46 @@ beforeAll(async () => {
       select: { id: true },
     })
   ).id;
+  const issueTicketDesign = (id: number) =>
+    prisma.ticket.create({
+      data: { merchantId: id, versions: { create: { design: {} } } },
+      select: { id: true },
+    });
+  await issueTicketDesign(merchantId);
   otherMerchantIds = await Promise.all(
     [1, 2].map(async (index) => {
       const merchant = await prisma.merchant.create({
         data: { name: `integration-register-other-${index}-${suffix}`, address: "서울시 테스트구" },
         select: { id: true },
       });
+      await issueTicketDesign(merchant.id);
       return merchant.id;
     }),
   );
+  noTicketMerchantId = (
+    await prisma.merchant.create({
+      data: { name: `integration-register-noticket-${suffix}`, address: "서울시 테스트구" },
+      select: { id: true },
+    })
+  ).id;
 });
 
 afterAll(async () => {
   if (!prisma) return;
-  await prisma.merchant.deleteMany({ where: { id: { in: [merchantId, ...otherMerchantIds] } } });
+  await prisma.merchant.deleteMany({ where: { id: { in: [merchantId, noTicketMerchantId, ...otherMerchantIds] } } });
   await prisma.staff.deleteMany({ where: { id: staffId } });
   await prisma.$disconnect();
 });
 
 describe("registerMerchant database integration", () => {
+  it("refuses a merchant that has no ticket design yet", async () => {
+    await expect(registerMerchant(staffId, { merchantIds: [merchantId, noTicketMerchantId] })).resolves.toEqual({
+      ok: false,
+      reason: "TICKET_DESIGN_REQUIRED",
+    });
+    await expect(prisma.boothAgent.count({ where: { staffId } })).resolves.toBe(0);
+  });
+
   it("registers the chosen merchant at once and finishes onboarding", async () => {
     await expect(getStaffOnboardingState(staffId)).resolves.toMatchObject({ state: "MERCHANT_REQUIRED" });
     await expect(registerMerchant(staffId, { merchantIds: [merchantId] })).resolves.toEqual({
