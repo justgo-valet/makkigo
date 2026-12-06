@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "@makkigo/ui";
-import { Car, CloudDownload, Gift, Inbox, LayoutDashboard, Sparkles, Store, UserCog } from "lucide-react";
+import { Car, ChevronDown, CloudDownload, Gift, Inbox, LayoutDashboard, Sparkles, Store, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useId, useState } from "react";
 
 import type { LucideIcon } from "lucide-react";
 
@@ -44,39 +45,61 @@ const linkClass = (active: boolean) =>
     active ? "bg-primary/10 text-primary" : "text-(--tertiary-color) hover:bg-black/5 hover:text-(--base-color)",
   );
 
+// 소메뉴는 늘 펼쳐 두지 않는다: 그 메뉴 안의 화면에 있을 때만 펼치고, 위 항목을 눌러 직접 접고 펼 수도 있다
+function NavGroup({
+  label,
+  icon: Icon,
+  items,
+  pathname,
+}: Readonly<{ label: string; icon: LucideIcon; items: readonly NavChild[]; pathname: string }>) {
+  const inside = items.some((child) => child.isActive(pathname));
+  // 사용자가 직접 접거나 편 상태. 다른 화면으로 옮기면 다시 화면 기준으로 돌아간다
+  const [toggled, setToggled] = useState<{ pathname: string; open: boolean } | null>(null);
+  const open = toggled?.pathname === pathname ? toggled.open : inside;
+  const listId = useId();
+
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setToggled({ pathname, open: !open })}
+        className={cn(linkClass(false), "w-full text-left", inside && "text-(--base-color)")}
+      >
+        <Icon className="size-4" aria-hidden />
+        <span className="flex-1">{label}</span>
+        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && (
+        <ul id={listId} className="ml-5 flex flex-col gap-0.5 border-l pl-2" aria-label={`${label} 메뉴`}>
+          {items.map((child) => {
+            const active = child.isActive(pathname);
+            return (
+              <li key={child.href}>
+                <Link
+                  href={child.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(linkClass(active), "h-8 px-2.5 text-[13px]")}
+                >
+                  {child.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function SidebarNav() {
   const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-1">
       {ITEMS.map(({ href, label, icon: Icon, children }) => {
-        if (children) {
-          const open = children.some((child) => child.isActive(pathname));
-          return (
-            <div key={href} className="flex flex-col gap-1">
-              <Link href={href} className={cn(linkClass(false), open && "text-(--base-color)")}>
-                <Icon className="size-4" aria-hidden />
-                {label}
-              </Link>
-              <ul className="ml-5 flex flex-col gap-0.5 border-l pl-2" aria-label={`${label} 메뉴`}>
-                {children.map((child) => {
-                  const active = child.isActive(pathname);
-                  return (
-                    <li key={child.href}>
-                      <Link
-                        href={child.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(linkClass(active), "h-8 px-2.5 text-[13px]")}
-                      >
-                        {child.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        }
+        if (children) return <NavGroup key={href} label={label} icon={Icon} items={children} pathname={pathname} />;
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
