@@ -171,6 +171,37 @@ afterAll(async () => {
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통합", () => {
+  it("이벤트 시작 전에 주차한 이용 중 티켓은 칸 대신 안내 표시(대상 아닌 업체 · 지난 티켓은 표시 안 함)", async () => {
+    await setPrizes([{ name: "치킨", probabilityPpm: 0, totalQuantity: 10 }]);
+    const { getTickets } = await import("@/server/valet/getTickets");
+    const before = await createUser();
+    await createSession({
+      userId: before,
+      merchantId: merchantIn,
+      parkedAt: kst("2031-02-28T23:00:00"),
+    });
+    const inside = await createUser();
+    await createSession({
+      userId: inside,
+      merchantId: merchantIn,
+      parkedAt: kst("2031-03-10T09:00:00"),
+    });
+    const outside = await createUser();
+    await createSession({
+      userId: outside,
+      merchantId: merchantOut,
+      parkedAt: kst("2031-02-28T23:00:00"),
+    });
+
+    const beforeTickets = await getTickets(before, NOW);
+    expect(beforeTickets.current?.scratch.status).toBe("NONE");
+    expect(beforeTickets.current?.parkedBeforeLuckyEvent).toBe(true);
+    const insideTickets = await getTickets(inside, NOW);
+    expect(insideTickets.current?.scratch.status).toBe("READY");
+    expect(insideTickets.current?.parkedBeforeLuckyEvent).toBe(false);
+    expect((await getTickets(outside, NOW)).current?.parkedBeforeLuckyEvent).toBe(false);
+  });
+
   it("자격: 대상 업체 · 기간 안 · 티켓 있음 · 그날 그 업체 첫 세션만", async () => {
     await setPrizes([{ name: "치킨", probabilityPpm: 0, totalQuantity: 10 }]);
     const userId = await createUser();

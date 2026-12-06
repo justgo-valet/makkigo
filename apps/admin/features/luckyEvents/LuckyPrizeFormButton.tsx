@@ -72,7 +72,8 @@ export default function LuckyPrizeFormButton({
   const [preparing, setPreparing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const live = phase === "LIVE";
+  // 진행 중에 새로 더하는 상품(상품 없이 시작된 이벤트의 첫 상품)은 확률을 정해야 하므로 잠그지 않는다
+  const live = phase === "LIVE" && Boolean(prize);
 
   const reset = () => {
     setName(prize?.name ?? "");

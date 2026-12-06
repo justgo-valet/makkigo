@@ -146,6 +146,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
         merchantName: null,
         issuedAt: null,
         scratch: NONE_SCRATCH,
+        parkedBeforeLuckyEvent: false,
       },
       past: [],
     });
@@ -159,6 +160,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
           merchantName: merchant.name,
           issuedAt: parkedAt.toISOString(),
           scratch: NONE_SCRATCH,
+          parkedBeforeLuckyEvent: false,
         },
         {
           sessionId: completedSessions[0].id,
@@ -167,6 +169,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
           merchantName: merchant.name,
           issuedAt: parkedAt.toISOString(),
           scratch: NONE_SCRATCH,
+          parkedBeforeLuckyEvent: false,
         },
       ],
     });

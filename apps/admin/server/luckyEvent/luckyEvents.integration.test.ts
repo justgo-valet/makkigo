@@ -31,7 +31,6 @@ const eventBody = (overrides: Partial<Record<string, unknown>> = {}) =>
     merchantScope: "ALL",
     merchantIds: [],
     retryProbabilityPpm: 100_000,
-    maxRetries: 3,
     dailyLimitPerPerson: null,
     rulesText: "기간: {기간}",
     ...overrides,
@@ -135,7 +134,7 @@ describe("행운 스크래치 이벤트 저장", () => {
     const live = eventBody({ startsAt: startsAt.toISOString() });
 
     expect(await service.updateLuckyEvent(created.id, { ...live, title: "새 이름" })).toEqual({ ok: true });
-    expect(await service.updateLuckyEvent(created.id, { ...live, maxRetries: 1 })).toEqual({ ok: false, reason: "EVENT_LOCKED_FIELD" });
+    expect(await service.updateLuckyEvent(created.id, { ...live, retryProbabilityPpm: 0 })).toEqual({ ok: false, reason: "EVENT_LOCKED_FIELD" });
     expect(await service.createLuckyPrize(created.id, prizeBody())).toEqual({ ok: false, reason: "PRIZES_LOCKED" });
     expect(await service.updateLuckyPrize(created.id, prize.id, prizeBody({ totalQuantity: 80, imageStagingKey: null }))).toEqual({ ok: true });
     expect(await service.updateLuckyPrize(created.id, prize.id, prizeBody({ totalQuantity: 70, imageStagingKey: null }))).toEqual({
@@ -144,6 +143,24 @@ describe("행운 스크래치 이벤트 저장", () => {
     });
     expect(await service.deleteLuckyPrize(created.id, prize.id)).toEqual({ ok: false, reason: "PRIZES_LOCKED" });
     expect(await service.deleteLuckyEvent(created.id)).toEqual({ ok: false, reason: "EVENT_STARTED" });
+  });
+
+  it("시작 시각이 지난 이벤트는 만들지 않고, 만든 이벤트의 한 번 더 최대 횟수는 3", async () => {
+    expect(await service.createLuckyEvent(adminId, eventBody({ startsAt: day(-1).toISOString() }))).toEqual({
+      ok: false,
+      reason: "EVENT_PAST_START",
+    });
+    const created = await service.createLuckyEvent(adminId, eventBody());
+    if (!created.ok) throw new Error("setup");
+    expect((await prisma.luckyEvent.findUniqueOrThrow({ where: { id: created.id } })).maxRetries).toBe(3);
+  });
+
+  it("상품 없이 시작된 이벤트는 진행 중에도 첫 상품을 더할 수 있다", async () => {
+    const created = await service.createLuckyEvent(adminId, eventBody());
+    if (!created.ok) throw new Error("setup");
+    await prisma.luckyEvent.update({ where: { id: created.id }, data: { startsAt: day(-1) } });
+    expect((await service.createLuckyPrize(created.id, prizeBody())).ok).toBe(true);
+    expect(await service.createLuckyPrize(created.id, prizeBody({ name: "커피" }))).toEqual({ ok: false, reason: "PRIZES_LOCKED" });
   });
 
   it("시작 전 이벤트는 지우면 목록에서 빠진다", async () => {

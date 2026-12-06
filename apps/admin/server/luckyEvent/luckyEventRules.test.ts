@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { luckyEventBodySchema, luckyPrizeBodySchema, percentToPpm } from "@/libs/luckyEvent/contracts";
+import { luckyEventBodySchema, luckyPrizeBodySchema, percentToPpm, ticketWinPpm } from "@/libs/luckyEvent/contracts";
 
 import { checkDeliveryUpdate, checkEventCreate, checkEventDelete, checkEventUpdate, checkPrizeCreate, checkPrizeDelete, checkPrizeUpdate } from "./luckyEventRules";
 
@@ -15,7 +15,6 @@ const eventInput = (overrides: Partial<Record<string, unknown>> = {}) =>
     merchantScope: "ALL",
     merchantIds: [],
     retryProbabilityPpm: 100_000,
-    maxRetries: 3,
     dailyLimitPerPerson: null,
     rulesText: "기간: {기간}",
     ...overrides,
@@ -39,7 +38,6 @@ const stored = (overrides: Partial<Record<string, unknown>> = {}) => ({
   merchantScope: "ALL" as const,
   merchantIds: [] as number[],
   retryProbabilityPpm: 100_000,
-  maxRetries: 3,
   ...overrides,
 });
 
@@ -54,6 +52,14 @@ describe("이벤트 입력", () => {
     expect(percentToPpm(0.1234)).toBe(1234);
     expect(percentToPpm(100)).toBe(1_000_000);
   });
+  it("한 번 더 최대 횟수는 어드민에서 받지 않음", () => {
+    expect(luckyEventBodySchema.safeParse({ ...eventInput(), maxRetries: 1 }).success).toBe(false);
+  });
+  it("티켓 한 장 당첨 확률 = 상품 확률 × (1 + r + r² + r³)", () => {
+    expect(ticketWinPpm(10_000, 100_000)).toBe(11_110);
+    expect(ticketWinPpm(10_000, 0)).toBe(10_000);
+    expect(ticketWinPpm(0, 500_000)).toBe(0);
+  });
   it("하루 수량은 총 수량보다 클 수 없음", () => {
     expect(() => prizeInput({ totalQuantity: 3, dailyQuantity: 5 })).toThrow();
   });
@@ -63,6 +69,14 @@ describe("이벤트 만들기 · 고치기", () => {
   it("끝 시각이 지났으면 만들 수 없음", () => {
     expect(checkEventCreate(eventInput({ startsAt: day(-5).toISOString(), endsAt: day(-1).toISOString() }), NOW)).toBe("EVENT_PAST_END");
   });
+  it("시작 시각이 지금이거나 지났으면 만들 수 없음(상품을 넣기 전에 시작되지 않게)", () => {
+    expect(checkEventCreate(eventInput({ startsAt: NOW.toISOString() }), NOW)).toBe("EVENT_PAST_START");
+    expect(checkEventCreate(eventInput({ startsAt: day(-1).toISOString() }), NOW)).toBe("EVENT_PAST_START");
+    expect(checkEventCreate(eventInput(), NOW)).toBeNull();
+  });
+  it("시작 전 이벤트의 시작 시각을 지난 시각으로 당길 수 없음", () => {
+    expect(checkEventUpdate(stored({ startsAt: day(2) }), eventInput({ startsAt: day(-1).toISOString() }), 0, NOW)).toBe("EVENT_PAST_START");
+  });
   it("시작 전에는 무엇이든 바꿀 수 있음", () => {
     expect(checkEventUpdate(stored({ startsAt: day(2) }), eventInput({ retryProbabilityPpm: 0, merchantScope: "SELECTED", merchantIds: [3] }), 0, NOW)).toBeNull();
   });
@@ -70,7 +84,6 @@ describe("이벤트 만들기 · 고치기", () => {
     const live = stored();
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), title: "새 이름", endsAt: day(30).toISOString() }), 0, NOW)).toBeNull();
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), retryProbabilityPpm: 0 }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
-    expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), maxRetries: 1 }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-2).toISOString() }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), merchantScope: "SELECTED", merchantIds: [1] }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
   });
@@ -103,9 +116,10 @@ describe("상품", () => {
   const live = { startsAt: day(-1), endsAt: day(20), retryProbabilityPpm: 100_000 };
   const storedPrize = { totalQuantity: 50, dailyQuantity: 5, probabilityPpm: 50_000, wonCount: 10 };
 
-  it("시작 전에만 상품을 더할 수 있음", () => {
+  it("상품은 시작 전에 더하고, 상품 없이 시작된 이벤트만 진행 중에도 더할 수 있음", () => {
     expect(checkPrizeCreate(upcoming, [], prizeInput(), NOW)).toBeNull();
-    expect(checkPrizeCreate(live, [], prizeInput(), NOW)).toBe("PRIZES_LOCKED");
+    expect(checkPrizeCreate(live, [], prizeInput(), NOW)).toBeNull();
+    expect(checkPrizeCreate(live, [{ probabilityPpm: 10_000 }], prizeInput(), NOW)).toBe("PRIZES_LOCKED");
   });
   it("확률 합이 100%를 넘으면 거절", () => {
     // 다른 상품 850,001 + 이 상품 50,000 + 한 번 더 100,000 = 100% 초과

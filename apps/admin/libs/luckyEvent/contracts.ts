@@ -5,7 +5,8 @@ const PPM_TOTAL = 1_000_000;
 const MAX_LUCKY_EVENT_TITLE_LENGTH = 60;
 const MAX_LUCKY_RULES_LENGTH = 4000;
 const MAX_LUCKY_PRIZE_NAME_LENGTH = 40;
-const MAX_LUCKY_RETRIES = 10;
+// 한 번 더는 티켓당 최대 3번(어드민에서 고르지 않음). 마지막 시도에서 한 번 더가 뽑히면 꽝
+const LUCKY_MAX_RETRIES = 3;
 const MAX_LUCKY_SELECTED_MERCHANTS = 200;
 const MAX_LUCKY_PRIZES = 10;
 const MAX_LUCKY_PRIZE_VALUE_WON = 100_000_000;
@@ -55,7 +56,6 @@ const luckyEventBodySchema = z
     merchantScope: z.enum(luckyMerchantScopes),
     merchantIds: z.array(z.number().int().positive()).max(MAX_LUCKY_SELECTED_MERCHANTS),
     retryProbabilityPpm: ppmSchema,
-    maxRetries: z.number().int().min(0).max(MAX_LUCKY_RETRIES),
     dailyLimitPerPerson: z.number().int().min(1).max(MAX_LUCKY_DAILY_LIMIT).nullable(),
     rulesText: z.string().trim().min(1).max(MAX_LUCKY_RULES_LENGTH),
   })
@@ -105,6 +105,15 @@ const luckyEventPhase = (event: { startsAt: Date; endsAt: Date }, now: Date): Lu
 const percentToPpm = (percent: number) => Math.round(percent * 10_000);
 const ppmToPercent = (ppm: number) => ppm / 10_000;
 
+// 티켓 한 장에서 상품이 나올 확률(ppm). 한 번 더가 나오면 같은 확률로 다시 뽑으므로
+// 상품 확률 × (1 + r + r² + … + r^최대 횟수). 시도마다 독립.
+const ticketWinPpm = (prizePpm: number, retryPpm: number, maxRetries = LUCKY_MAX_RETRIES) => {
+  const retry = retryPpm / PPM_TOTAL;
+  let attempts = 0;
+  for (let k = 0; k <= maxRetries; k += 1) attempts += retry ** k;
+  return Math.round(prizePpm * attempts);
+};
+
 export {
   LUCKY_DELIVERY_LABELS,
   luckyDeliveryBodySchema,
@@ -116,6 +125,7 @@ export {
   LUCKY_AUDIENCE_LABELS,
   luckyAudiences,
   MAX_LUCKY_DAILY_LIMIT,
+  LUCKY_MAX_RETRIES,
   LUCKY_TAXABLE_VALUE_WON,
   luckyEventBodySchema,
   luckyEventPhase,
@@ -124,11 +134,11 @@ export {
   MAX_LUCKY_EVENT_TITLE_LENGTH,
   MAX_LUCKY_PRIZE_NAME_LENGTH,
   MAX_LUCKY_PRIZES,
-  MAX_LUCKY_RETRIES,
   MAX_LUCKY_RULES_LENGTH,
   percentToPpm,
   PPM_TOTAL,
   ppmToPercent,
+  ticketWinPpm,
 };
 export type LuckyEventBody = z.input<typeof luckyEventBodySchema>;
 export type LuckyEventInput = z.output<typeof luckyEventBodySchema>;

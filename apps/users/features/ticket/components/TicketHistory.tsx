@@ -75,6 +75,13 @@ export default function TicketHistory({
               No. {formatTicketNumber(current.ticketNumber)}
             </p>
           )}
+          {current.parkedBeforeLuckyEvent && (
+            <p className="text-center text-sm text-(--tertiary-color)">
+              행운 스크래치 시작 전에 주차한 티켓이라 긁는 칸이 없어요.
+              <br />
+              다음 발렛부터 긁을 수 있어요.
+            </p>
+          )}
         </section>
       )}
 

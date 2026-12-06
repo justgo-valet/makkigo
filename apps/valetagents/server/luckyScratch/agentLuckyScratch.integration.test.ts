@@ -171,6 +171,10 @@ describe("agent lucky scratch integration", () => {
     const staffId = await createStaff();
     const before = await createSession({ parkedById: staffId, parkedAt: new Date(event.parkedAt.getTime() - 7_200_000) });
     await expect(scratch(staffId, before, 1, event.parkedAt)).resolves.toEqual({ ok: false, reason: "NOT_ELIGIBLE" });
+
+    // 진행 중 이벤트가 주차 뒤에 시작된 티켓은 "시작 전 주차" 로 알려 준다
+    const tickets = await listLuckyTickets(staffId, IMAGE_BASE_URL, event.parkedAt);
+    expect(tickets.items.find((ticket) => ticket.sessionId === before)).toMatchObject({ scratch: null, parkedBeforeEvent: true });
   });
 
   it("allows a guest customer's ticket", async () => {
