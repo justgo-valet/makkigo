@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isSameArea, pickStartView, SEOUL_CITY_HALL } from "@/features/merchant/merchantMapArea";
-import { createMyLocationElement, createPinElement } from "@/features/merchant/merchantPin";
+import { createMyLocationElement, createPinButton } from "@/features/merchant/merchantPin";
 import { useSelectedMerchant } from "@/features/merchant/selectedMerchant.store";
 import { loadKakaoMaps } from "@/libs/kakao/loadKakaoMaps";
 
@@ -107,7 +107,19 @@ interface MerchantMapViewOptions {
   startPaddingBottom: number;
   /** 사용자가 지도를 끌기 시작할 때(목록 시트를 접으려고) */
   onUserDragStart: () => void;
+  /** 고른 핀(업체 카드를 띄운 업체) */
+  selectedMerchantId: number | null;
+  onSelectMerchant: (merchantId: number) => void;
+  /** 핀이 아닌 지도 바탕을 눌렀을 때 */
+  onMapClick: () => void;
 }
+
+interface Pin {
+  overlay: KakaoCustomOverlay;
+  element: HTMLElement;
+}
+
+const SELECTED_PIN_Z_INDEX = 3;
 
 /**
  * 업체 찾기 지도. 업체 목록을 받은 뒤 시작 위치(→ `pickStartView`)로 지도를 만들고,
@@ -120,9 +132,13 @@ const useMerchantMapView = ({
   fix,
   startPaddingBottom,
   onUserDragStart,
+  selectedMerchantId,
+  onSelectMerchant,
+  onMapClick,
 }: MerchantMapViewOptions) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const myLocationOverlayRef = useRef<KakaoCustomOverlay | null>(null);
+  const pinsRef = useRef(new Map<number, Pin>());
   const [handle, setHandle] = useState<MapHandle | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [loadError, setLoadError] = useState<{ retryKey: number; message: string } | null>(null);
@@ -139,6 +155,8 @@ const useMerchantMapView = ({
     paddingBottom: startPaddingBottom,
   }));
   const handleDragStart = useEffectEvent(() => onUserDragStart());
+  const handleMapClick = useEffectEvent(() => onMapClick());
+  const handleSelect = useEffectEvent((merchantId: number) => onSelectMerchant(merchantId));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -170,11 +188,14 @@ const useMerchantMapView = ({
         };
         const handleIdle = () => syncArea("idle");
         const handleDrag = () => handleDragStart();
+        const handleClick = () => handleMapClick();
         maps.event.addListener(map, "idle", handleIdle);
         maps.event.addListener(map, "dragstart", handleDrag);
+        maps.event.addListener(map, "click", handleClick);
         removeListeners = () => {
           maps.event.removeListener(map, "idle", handleIdle);
           maps.event.removeListener(map, "dragstart", handleDrag);
+          maps.event.removeListener(map, "click", handleClick);
         };
 
         syncArea("start");
@@ -204,14 +225,18 @@ const useMerchantMapView = ({
     if (!handle || !merchants) return;
 
     const { maps, map } = handle;
-    const overlays = merchants.map(
-      (merchant) =>
-        new maps.CustomOverlay({
-          position: toLatLng(maps, merchant),
-          content: createPinElement(merchant.name),
-          yAnchor: 1,
-        }),
-    );
+    const pins = pinsRef.current;
+    const overlays = merchants.map((merchant) => {
+      const element = createPinButton(merchant.name, () => handleSelect(merchant.id));
+      const overlay = new maps.CustomOverlay({
+        position: toLatLng(maps, merchant),
+        content: element,
+        yAnchor: 1,
+        clickable: true,
+      });
+      pins.set(merchant.id, { overlay, element });
+      return overlay;
+    });
     const clusterer = new maps.MarkerClusterer({
       map,
       averageCenter: true,
@@ -225,8 +250,18 @@ const useMerchantMapView = ({
     return () => {
       clusterer.clear();
       for (const overlay of overlays) overlay.setMap(null);
+      pins.clear();
     };
   }, [handle, merchants]);
+
+  useEffect(() => {
+    if (!handle || !merchants) return;
+    for (const [merchantId, { overlay, element }] of pinsRef.current) {
+      const selected = merchantId === selectedMerchantId;
+      element.setAttribute("data-selected", String(selected));
+      overlay.setZIndex(selected ? SELECTED_PIN_Z_INDEX : 0);
+    }
+  }, [handle, merchants, selectedMerchantId]);
 
   const showFix = useEffectEvent((nextFix: LocationFix) => {
     if (!handle) return;

@@ -28,14 +28,21 @@ interface MerchantMapSheetProps {
   onShowMap: () => void;
   onFocusMerchant: (merchant: MapMerchant) => void;
   onZoomOut: () => void;
+  /** 목록 칸을 눌렀을 때(업체 정보 페이지로) */
+  onOpenMerchant: (merchant: MapMerchant) => void;
 }
 
 function MerchantRow({
   merchant,
   distance,
-}: Readonly<{ merchant: MapMerchant; distance: string | null }>) {
+  onOpen,
+}: Readonly<{ merchant: MapMerchant; distance: string | null; onOpen: () => void }>) {
   return (
-    <div className="flex items-center gap-3 py-3.5">
+    <button
+      type="button"
+      className="flex w-full items-center gap-3 py-3.5 text-left"
+      onClick={onOpen}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate text-[15px] font-bold text-(--base-color)">
@@ -60,7 +67,7 @@ function MerchantRow({
           className="size-[72px] shrink-0 rounded-lg bg-[#e8edf3] object-cover"
         />
       )}
-    </div>
+    </button>
   );
 }
 
@@ -76,6 +83,7 @@ export default function MerchantMapSheet({
   onShowMap,
   onFocusMerchant,
   onZoomOut,
+  onOpenMerchant,
 }: Readonly<MerchantMapSheetProps>) {
   const isEmpty = merchants.length === 0;
   const isExpanded = snap === "expanded";
@@ -205,6 +213,7 @@ export default function MerchantMapSheet({
                   <MerchantRow
                     merchant={merchant}
                     distance={showsDistance ? formatDistance(distanceMeters) : null}
+                    onOpen={() => onOpenMerchant(merchant)}
                   />
                 </li>
               ))}

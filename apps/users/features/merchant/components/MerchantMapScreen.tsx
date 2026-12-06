@@ -2,15 +2,19 @@
 
 import { Button } from "@makkigo/ui";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
 import MerchantMapSheet from "@/features/merchant/components/MerchantMapSheet";
+import MerchantPinCard from "@/features/merchant/components/MerchantPinCard";
 import { useMapLocation } from "@/features/merchant/hooks/useMapLocation";
 import { useMapMerchants } from "@/features/merchant/hooks/useMapMerchants";
 import { useMerchantMapView } from "@/features/merchant/hooks/useMerchantMapView";
+import { useMerchantPick } from "@/features/merchant/hooks/useMerchantPick";
 import { useMerchantSheet } from "@/features/merchant/hooks/useMerchantSheet";
 import { areaCenter, distanceMeters, merchantsInArea } from "@/features/merchant/merchantMapArea";
 import { MERCHANT_MAP_USES_LOCATION } from "@/features/merchant/merchantMapConfig";
+import { setDetailFromMap } from "@/features/merchant/merchantMapNavigation.store";
 import { nextSnapOnTap } from "@/features/merchant/merchantSheet";
 import LocationConsentSheet from "@/features/valet/components/LocationConsentSheet";
 
@@ -52,13 +56,28 @@ export default function MerchantMapScreen({
   const mapMerchants = useMapMerchants();
   const location = useMapLocation(MERCHANT_MAP_USES_LOCATION);
   const { screenRef, searchBarRef, insetProbeRef, sheetRef, ...sheet } = useMerchantSheet();
+  const [selectedMerchantId, setSelectedMerchantId] = useState<number | null>(null);
+  const pick = useMerchantPick("map");
   const { containerRef, ...view } = useMerchantMapView({
     appKey: kakaoMapAppKey,
     merchants: mapMerchants.merchants,
     fix: location.fix,
     startPaddingBottom: sheet.heights?.middle ?? 0,
     onUserDragStart: () => sheet.setSnap("collapsed"),
+    selectedMerchantId,
+    onSelectMerchant: setSelectedMerchantId,
+    onMapClick: () => setSelectedMerchantId(null),
   });
+  const selectedMerchant =
+    mapMerchants.merchants?.find(({ id }) => id === selectedMerchantId) ?? null;
+
+  // 업체 정보에서 지도로 돌아왔으면, 다음 업체 정보도 지도에서 연 것으로 새로 센다.
+  useEffect(() => setDetailFromMap(false), []);
+
+  const openMerchant = (merchantId: number) => {
+    setDetailFromMap(true);
+    router.push(`/merchants/${merchantId}`);
+  };
 
   const origin = view.searchedArea ? (location.position ?? areaCenter(view.searchedArea)) : null;
   const areaMerchants =
@@ -78,7 +97,9 @@ export default function MerchantMapScreen({
           ) ?? null)
       : null;
   const locationButtonBottom =
-    sheet.heights && sheet.snap !== "expanded" ? sheet.heights[sheet.snap] + 12 : null;
+    sheet.heights && sheet.snap !== "expanded" && !selectedMerchant
+      ? sheet.heights[sheet.snap] + 12
+      : null;
   const notice = view.isAtStart ? locationNotice(location.status, view.startKind) : null;
   const errorMessage = mapMerchants.errorMessage ?? view.errorMessage;
   const isLoading = !errorMessage && view.state !== "ready";
@@ -235,7 +256,20 @@ export default function MerchantMapScreen({
         </button>
       )}
 
-      {areaMerchants && (
+      {selectedMerchant && (
+        <MerchantPinCard
+          key={selectedMerchant.id}
+          merchant={selectedMerchant}
+          distanceMeters={
+            location.position ? distanceMeters(location.position, selectedMerchant) : null
+          }
+          onClose={() => setSelectedMerchantId(null)}
+          onOpenDetail={() => openMerchant(selectedMerchant.id)}
+          onChoose={() => pick(selectedMerchant)}
+        />
+      )}
+
+      {areaMerchants && !selectedMerchant && (
         <MerchantMapSheet
           sheetRef={sheetRef}
           style={sheet.style}
@@ -251,6 +285,7 @@ export default function MerchantMapScreen({
             sheet.setSnap("middle");
           }}
           onZoomOut={view.zoomOutAndSearch}
+          onOpenMerchant={(merchant) => openMerchant(merchant.id)}
         />
       )}
 

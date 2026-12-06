@@ -37,6 +37,7 @@ interface KakaoMarker {
 interface KakaoCustomOverlay {
   setMap(map: KakaoMap | null): void;
   setPosition(position: KakaoLatLng): void;
+  setZIndex(zIndex: number): void;
 }
 
 interface KakaoMarkerClusterer {
