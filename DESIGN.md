@@ -47,7 +47,22 @@ Use equal-width cells, 8px column gaps and 12px row gaps. Fit car images within 
 Verify with existing tests, lint and typecheck. Browser checks should cover 320px and wider phone widths and all session states.
 
 ## Open questions
-None for this scope.
+Landing publication: public domain, contact channel and business information remain unconfirmed. Owner: product/operations. Store links were supplied by the user. The draft makes no pricing, adoption or partner claims.
+
+## Landing page
+Draft, 2026-12-04. Scope: `apps/landing`, a public Korean service introduction independent of authenticated apps. Evidence: `docs/planning/overview.md`, existing brand SVG and documented service domains; visual reference https://www.sweedr.com/ inspected in desktop/mobile Chrome on 2026-12-04.
+
+Brand naming: use **마끼고** for all Korean service-name copy, including metadata, image alternative text and accessible labels.
+
+App downloads: the hero shows paired App Store/Google Play actions for 마끼고 (Apple ID 6831286845, Android com.makkigo.user), and the agent section shows the pair for 마끼고 파트너 (Apple ID 6831289732, Android com.makkigo.valetagent). The closing CTA links back to the customer download area to avoid duplicate badges. Preserve supplied store URLs and explicit accessible app/store names. Use only original Korean artwork from Apple Marketing Tools and Google Partner Marketing Hub, stored locally without graphical modifications. App Store's preferred black badge comes first. Apple artwork is displayed at 44px height; Google is 45px to keep its visible background at least as tall despite its tiny original transparent bottom edge. Reserve 12px outer clearance and 24px between badges on a solid backdrop. Wrap at narrow widths instead of reducing badge height or changing aspect ratio. Add the required trademark credits once in the footer. Source guidelines and exact asset provenance are documented in the landing README (verified 2026-12-05).
+
+Goal: explain digital valet and route customers to `app.makkigo.com`, agents to `valet.makkigo.com` and existing merchant administrators to `tickets.makkigo.com`. Keep the interactive example ticket, chronological usage steps and FAQ. The example is explicitly labelled and never sends real requests. Do not publish invented metrics, pricing, contacts or store destinations.
+
+Reference observations: Sweedr uses a fixed translucent white 72px header, viewport-height photographic/video scenes, large white copy aligned to one side with light and bold weights, restrained rectangular actions, and a dark footer. Apply that visual structure to Makkigo rather than copying Sweedr media, wording or popup. Use locally stored Unsplash parking photography (sources in the landing README), a dark directional scrim for legibility, generous section spacing, an open white service/demo area and a photographic partner section. No autoplay, forced scroll snapping or blocking promotional popup. Maintain normal page scrolling.
+
+Tokens: brand blue #2170D6, ink #17191B, muted #60656B, pale surface #F5F6F7, white #FFFFFF and footer #17191B. Use Korean system sans-serif, with 300/700 weight contrast in the hero and compact tracking in large headings; desktop hero around 64px, mobile 31–48px according to available width. Header 80px desktop / 68px mobile; content maximum 1200px. Actions use 8px radius, the demo ticket 18px. Full-width photography is the main visual, with no rounded outer hero panel or repetitive feature-card grid. These choices preserve the reference's photographic character while keeping Makkigo's service content and blue actions.
+
+Use semantic sections, one h1, visible focus, skip navigation, native FAQ details and polite demo announcements. Mobile navigation uses an accessible disclosure, closes on link selection or Escape, and returns focus on Escape. Hero and partner copy must remain readable over images on narrow screens. Respect reduced motion. Verify 320px, 390px, 768px and desktop widths without horizontal overflow, menu keyboard behavior, demo transitions, FAQ, lint, typecheck and production build. Deployment infrastructure remains outside this draft's scope.
 
 ## Vehicle entry and brand selection
 Active, 2026-12-04. Evidence: user request, `VehicleManagement`, `AddVehicleSheet`, `usePlateInput`, and the user onboarding brand/model steps. Reuse the existing primary #2170D6, white #FFFFFF, base text #03090F, muted #717171, application typeface and button variants.

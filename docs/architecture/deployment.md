@@ -4,9 +4,10 @@
 
 - AWS **EC2 1대**, 서울 리전(`ap-northeast-2`). **운영 서버만** 둡니다 (개발 서버 없음).
 - 서버 CPU 는 **ARM(aarch64, Graviton)**, OS 는 Ubuntu 26.04. 그래서 이미지는 GitHub 의 **ARM 빌드 서버(`ubuntu-24.04-arm`)** 에서 `linux/arm64` 로 빌드합니다
-- 같은 서버에 Docker 컨테이너로: 고객 앱(`apps/users`), 요원 앱(`apps/valetagents`), 업체 관리자 포털(`apps/tickets`), 슈퍼 어드민(`apps/admin`), PostgreSQL. 직접 운영합니다.
+- 같은 서버에 Docker 컨테이너로: 고객 앱(`apps/users`), 요원 앱(`apps/valetagents`), 업체 관리자 포털(`apps/tickets`), 슈퍼 어드민(`apps/admin`), 서비스 소개 랜딩(`apps/landing`), PostgreSQL. 직접 운영합니다.
 - DB 스키마는 배포 때 `prisma migrate deploy` 로 반영합니다. → [database.md](database.md)
-- 주소: 고객 앱 `app.makkigo.com`, 요원 앱 `valet.makkigo.com`, 업체 관리자 포털 `tickets.makkigo.com`, 슈퍼 어드민 `admin.makkigo.com` (Route 53 A 레코드 → EC2 탄력적 IP. 도메인 등록은 가비아, DNS 는 Route 53). 루트 `makkigo.com` 은 비워 둠
+- 주소: 고객 앱 `app.makkigo.com`, 요원 앱 `valet.makkigo.com`, 업체 관리자 포털 `tickets.makkigo.com`, 슈퍼 어드민 `admin.makkigo.com`, 서비스 소개 랜딩 `www.makkigo.com`(www 없는 `makkigo.com` 은 www 로 영구 이동) (Route 53 A 레코드 → EC2 탄력적 IP. 도메인 등록은 가비아, DNS 는 Route 53). 루트 `makkigo.com` 은 비워 둠
+- 랜딩 컨테이너(`landing`, 포트 3004)는 환경변수 · DB 가 없고, Caddy 의 시작 조건(`depends_on`)에 넣지 않아 랜딩이 실패해도 다른 주소는 그대로 열립니다. 랜딩 이미지가 없는 옛 태그로 되돌리면 `deploy.sh` 가 랜딩만 빼고 띄웁니다.
 - HTTPS: **Caddy** 가 Let's Encrypt 인증서를 자동 발급 · 갱신
 - 보안 헤더: Caddy 가 모든 사이트 응답에 `Strict-Transport-Security`(1년) · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `X-Frame-Options: DENY` 를 붙이고 `X-Powered-By` 를 지움. 화면 응답의 CSP 는 각 앱 `proxy.ts` 가 요청마다 nonce 를 만들어 붙이고(`@makkigo/ui/lib/contentSecurityPolicy`), Caddy 는 CSP 가 없는 응답(API · 정적 파일)에만 `frame-ancestors 'none'` 을 채움 (`deploy/Caddyfile` 의 `security_headers`, decisions 2026-11-20)
 - PostgreSQL 5432 는 호스트에도 열어 둠 (로컬에서 운영 DB 확인용). EC2 보안 그룹이 허용한 IP 만 접속 가능
