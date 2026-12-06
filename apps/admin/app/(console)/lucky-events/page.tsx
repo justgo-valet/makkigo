@@ -19,7 +19,7 @@ export default async function LuckyEventsPage() {
     <>
       <PageHeader
         title="행운 스크래치"
-        description="발렛 티켓 뒷면을 긁어 상품에 당첨되는 기간 한정 이벤트예요. 이벤트는 한 번에 하나만 진행해요."
+        description="발렛 티켓 뒷면을 긁어 상품에 당첨되는 기간 한정 이벤트예요. 고객 · 발렛 기사 이벤트를 따로 만들고, 대상마다 한 번에 하나씩 진행해요."
         action={
           <Button asChild>
             <Link href="/lucky-events/new">
