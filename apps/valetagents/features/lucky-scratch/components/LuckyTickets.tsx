@@ -26,8 +26,8 @@ interface LuckyTicketsProps {
 }
 
 const MARK_CLASS = {
-  scratch: "bg-[#F5C518] text-(--base-color)",
-  win: "bg-(--primary-color) text-white",
+  scratch: "bg-(--primary-color) text-white",
+  win: "bg-(--primary-color)/10 text-(--primary-color)",
   muted: "bg-slate-100 text-(--tertiary-color)",
 } as const;
 
@@ -67,13 +67,15 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
       </p>
 
       {page.event ? (
-        <section className="mt-4 rounded-2xl bg-linear-to-br from-[#1d4c9a] via-[#0e3366] to-[#0a2450] px-4 py-4 text-white">
-          <p className="text-xs font-semibold tracking-widest text-white/70">MAKKIGO</p>
-          <h2 className="text-lg font-bold text-[#F5C518]">행운 스크래치</h2>
-          <p className="mt-1 text-sm break-keep text-white/90">
+        <section className="mt-4 rounded-2xl bg-white px-5 py-5 shadow-[0_6px_18px_rgba(3,9,15,0.06)] ring-1 ring-slate-100">
+          <p className="inline-flex rounded-full bg-(--primary-color)/10 px-2 py-0.5 text-xs font-bold tracking-wider text-(--primary-color)">
+            MAKKIGO
+          </p>
+          <h2 className="mt-2 text-xl font-extrabold tracking-tight text-(--base-color)">행운 스크래치</h2>
+          <p className="mt-1 text-sm break-keep text-(--tertiary-color)">
             {page.event.title} · {formatUntil(page.event.endsAt)}
           </p>
-          <p className="mt-1 text-sm text-white/90">
+          <p className="mt-1 text-sm text-(--tertiary-color)">
             같은 그림 3개가 나오면 당첨!
             {page.event.dailyLimit !== null && (
               <span className="ml-1 tabular-nums">
@@ -81,7 +83,7 @@ export default function LuckyTickets({ menu, imageBaseUrl, ...options }: Readonl
               </span>
             )}
           </p>
-          <LuckyLinks onOpen={page.openSheet} className="mt-3" tone="dark" />
+          <LuckyLinks onOpen={page.openSheet} className="mt-4" tone="light" />
         </section>
       ) : (
         <LuckyLinks onOpen={page.openSheet} className="mt-4" tone="light" onlyWins />

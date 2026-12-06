@@ -15,21 +15,21 @@ export type LuckyScratchPrize = { id: number; name: string; imageUrl: string | n
 export type LuckyClosedReason = "ENDED" | "SOLD_OUT";
 
 // 지금 뒷면에 놓인 칸 한 벌
-// - covered: 금박만(아직 결과 없음) · pending: 처음 긁어 결과를 기다리는 중
+// - covered: 은박만(아직 결과 없음) · pending: 처음 긁어 결과를 기다리는 중
 // - scratching: 결과를 받아 긁는 중 · revealed: 세 칸 모두 열림 · closed: 칸 없음(이벤트 끝 · 소진)
 export type LuckyRound = {
   attempt: number;
   phase: "covered" | "pending" | "scratching" | "revealed" | "closed";
   result: LuckyScratchResult | null;
   revealed: [boolean, boolean, boolean];
-  // "한 번 더" 로 새로 덮인 금박이면 커지며 덮이는 연출
+  // "한 번 더" 로 새로 덮인 은박이면 커지며 덮이는 연출
   recovered: boolean;
 };
 
 const ALL_COVERED: [boolean, boolean, boolean] = [false, false, false];
 const ALL_REVEALED: [boolean, boolean, boolean] = [true, true, true];
 
-// 처음 보일 칸: 긁을 수 있으면 다음 시도의 새 금박, 아니면 마지막 결과(다시 열어도 같은 그림), 둘 다 없으면 닫힘
+// 처음 보일 칸: 긁을 수 있으면 다음 시도의 새 은박, 아니면 마지막 결과(다시 열어도 같은 그림), 둘 다 없으면 닫힘
 export const initialLuckyRound = (results: LuckyScratchResult[], canScratch: boolean): LuckyRound => {
   const last = [...results].sort((left, right) => left.attempt - right.attempt).at(-1);
   const nextAttempt = !last ? 1 : last.outcome === "RETRY" ? last.attempt + 1 : null;
