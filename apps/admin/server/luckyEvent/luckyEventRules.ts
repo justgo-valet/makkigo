@@ -16,7 +16,9 @@ type LuckyRuleError =
   | "PRIZES_LOCKED"
   | "QUANTITY_DECREASE"
   | "QUANTITY_BELOW_WON"
-  | "TOO_MANY_PRIZES";
+  | "TOO_MANY_PRIZES"
+  | "PRIZES_REQUIRED"
+  | "LAST_PRIZE";
 
 type StoredEvent = {
   audience: LuckyEventInput["audience"];
@@ -41,9 +43,18 @@ const sameIds = (left: number[], right: number[]) => {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 };
 
-const checkEventCreate = (input: LuckyEventInput, now: Date): LuckyRuleError | null => {
+// 이벤트는 상품과 함께 만든다: 상품 1~10개, 상품 확률 합 + 한 번 더 확률 ≤ 100%
+const checkEventCreate = (
+  input: LuckyEventInput,
+  prizes: { probabilityPpm: number }[],
+  now: Date,
+): LuckyRuleError | null => {
   if (input.endsAt <= now) return "EVENT_PAST_END";
-  return input.startsAt <= now ? "EVENT_PAST_START" : null;
+  if (input.startsAt <= now) return "EVENT_PAST_START";
+  if (prizes.length === 0) return "PRIZES_REQUIRED";
+  if (prizes.length > MAX_LUCKY_PRIZES) return "TOO_MANY_PRIZES";
+  const sum = prizes.reduce((total, prize) => total + prize.probabilityPpm, 0);
+  return sum + input.retryProbabilityPpm > PPM_TOTAL ? "PROBABILITY_OVER" : null;
 };
 
 const checkEventUpdate = (
@@ -110,10 +121,12 @@ const checkPrizeUpdate = (
   return null;
 };
 
-const checkPrizeDelete = (event: { startsAt: Date; endsAt: Date }, wonCount: number, now: Date) => {
+const checkPrizeDelete = (event: { startsAt: Date; endsAt: Date }, wonCount: number, otherPrizeCount: number, now: Date) => {
   const phase = luckyEventPhase(event, now);
   if (phase === "ENDED") return "EVENT_ENDED" as const;
   if (phase === "LIVE" || wonCount > 0) return "PRIZES_LOCKED" as const;
+  // 마지막 상품을 지우면 모두 꽝이 되므로 남긴다(바꾸려면 수정)
+  if (otherPrizeCount === 0) return "LAST_PRIZE" as const;
   return null;
 };
 
@@ -134,6 +147,8 @@ const LUCKY_RULE_MESSAGES: Record<LuckyRuleError | "EVENT_STARTED" | "EVENT_OVER
   QUANTITY_DECREASE: "시작한 이벤트는 수량을 줄일 수 없어요. 늘리기만 할 수 있어요.",
   QUANTITY_BELOW_WON: "이미 당첨된 수보다 적게 정할 수 없어요.",
   TOO_MANY_PRIZES: `상품은 이벤트마다 ${MAX_LUCKY_PRIZES}개까지예요.`,
+  PRIZES_REQUIRED: "상품을 하나 이상 더해 주세요. 상품이 없으면 긁는 사람 모두 꽝이에요.",
+  LAST_PRIZE: "마지막 상품은 지울 수 없어요. 상품이 없으면 모두 꽝이에요. 바꾸려면 수정해 주세요.",
   EVENT_STARTED: "시작한 이벤트는 지울 수 없어요.",
   EVENT_OVERLAP: "같은 대상(고객 / 발렛 기사)에 기간이 겹치는 이벤트가 있어요. 대상마다 한 번에 하나만 진행할 수 있어요.",
 };

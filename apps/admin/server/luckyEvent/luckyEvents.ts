@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { prisma } from "database";
 
 import { LUCKY_MAX_RETRIES, luckyEventPhase } from "@/libs/luckyEvent/contracts";
@@ -68,10 +70,21 @@ const replaceMerchants = async (tx: Tx, eventId: number, input: LuckyEventInput)
   }
 };
 
-const createLuckyEvent = async (adminId: number, input: LuckyEventInput, now = new Date()) =>
-  prisma.$transaction(async (tx): Promise<Failure | { ok: true; id: number }> => {
-    const ruleError = checkEventCreate(input, now);
-    if (ruleError) return { ok: false, reason: ruleError };
+// 이벤트를 상품과 함께 만든다. 사진을 먼저 최종 위치로 옮기고, 저장에 실패하면 옮긴 사진을 지운다
+const createLuckyEvent = async (adminId: number, input: LuckyEventInput, prizes: LuckyPrizeInput[], now = new Date()) => {
+  const ruleError = checkEventCreate(input, prizes, now);
+  if (ruleError) return { ok: false, reason: ruleError } as const;
+  const folder = `new-${randomUUID()}`;
+  const imageKeys: string[] = [];
+  for (const prize of prizes) {
+    const key = prize.imageStagingKey ? await finalizeLuckyPrizeImage(folder, prize.imageStagingKey) : null;
+    if (!key) {
+      await Promise.all(imageKeys.map(deleteLuckyPrizeImage));
+      return { ok: false, reason: "INVALID_UPLOAD" } as const;
+    }
+    imageKeys.push(key);
+  }
+  const result = await prisma.$transaction(async (tx): Promise<Failure | { ok: true; id: number }> => {
     await lockEventSchedule(tx);
     if (await hasOverlap(tx, input)) return { ok: false, reason: "EVENT_OVERLAP" };
     if (!(await merchantsExist(tx, input))) return { ok: false, reason: "MERCHANT_NOT_FOUND" };
@@ -80,8 +93,14 @@ const createLuckyEvent = async (adminId: number, input: LuckyEventInput, now = n
       select: { id: true },
     });
     await replaceMerchants(tx, event.id, input);
+    await tx.luckyPrize.createMany({
+      data: prizes.map((prize, index) => ({ ...prizeData(prize), eventId: event.id, imageKey: imageKeys[index]! })),
+    });
     return { ok: true, id: event.id };
   });
+  if (!result.ok) await Promise.all(imageKeys.map(deleteLuckyPrizeImage));
+  return result;
+};
 
 const updateLuckyEvent = async (eventId: number, input: LuckyEventInput, now = new Date()) =>
   prisma.$transaction(async (tx): Promise<Failure | { ok: true }> => {
@@ -200,7 +219,8 @@ const deleteLuckyPrize = async (eventId: number, prizeId: number, now = new Date
     const prize = await tx.luckyPrize.findFirst({ where: { id: prizeId, eventId }, select: { imageKey: true } });
     if (!prize) return { ok: false, reason: "NOT_FOUND" };
     const event = await tx.luckyEvent.findUniqueOrThrow({ where: { id: eventId }, select: { startsAt: true, endsAt: true } });
-    const ruleError = checkPrizeDelete(event, await tx.luckyScratch.count({ where: { prizeId } }), now);
+    const others = await tx.luckyPrize.count({ where: { eventId, id: { not: prizeId } } });
+    const ruleError = checkPrizeDelete(event, await tx.luckyScratch.count({ where: { prizeId } }), others, now);
     if (ruleError) return { ok: false, reason: ruleError };
     await tx.luckyPrize.delete({ where: { id: prizeId } });
     return { ok: true, imageKey: prize.imageKey };
