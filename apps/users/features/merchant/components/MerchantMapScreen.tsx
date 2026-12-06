@@ -4,6 +4,7 @@ import { Button } from "@makkigo/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useCloseOnAppBack } from "@/features/auth/hooks/useCloseOnAppBack";
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
 import MerchantMapSheet from "@/features/merchant/components/MerchantMapSheet";
 import MerchantPinCard from "@/features/merchant/components/MerchantPinCard";
@@ -99,6 +100,14 @@ export default function MerchantMapScreen({
     view.searchedArea && origin && mapMerchants.merchants
       ? merchantsInArea(mapMerchants.merchants, view.searchedArea, origin)
       : null;
+
+  // 안드로이드 뒤로 가기: 핀 카드를 닫거나 다 올린 목록을 내린 뒤에 페이지를 떠난다.
+  useCloseOnAppBack(selectedMerchant !== null, () => setSelectedMerchantId(null));
+  useCloseOnAppBack(
+    areaMerchants !== null && selectedMerchant === null && sheet.snap === "expanded",
+    () => sheet.setSnap("middle"),
+  );
+
   const nearest =
     areaMerchants?.length === 0 && origin && mapMerchants.merchants
       ? (mapMerchants.merchants

@@ -61,6 +61,45 @@ const openAppNotificationSettings = () => {
   getAppChannel()?.postMessage(JSON.stringify({ type: "openNotificationSettings" }));
 };
 
+const BACK_EVENT = "makkigo:back";
+
+/**
+ * 안드로이드 뒤로 가기. 처리했으면 `true` 를 돌려준다. 그러면 앱은 페이지를 뒤로 보내거나 종료를 묻지 않는다.
+ * 앞에서 처리했으면 부르지 않는다. `first` 로 단 곳은 다른 곳보다 먼저 받는다(열린 시트 닫기).
+ */
+const onAppBack = (listener: () => boolean, { first = false }: { first?: boolean } = {}) => {
+  const handleEvent = (event: Event) => {
+    if (event.defaultPrevented) return;
+    if (listener()) event.preventDefault();
+  };
+
+  // window 에 바로 보내는 이벤트라 capture 로 단 것이 먼저 불린다.
+  window.addEventListener(BACK_EVENT, handleEvent, { capture: first });
+
+  return () => window.removeEventListener(BACK_EVENT, handleEvent, { capture: first });
+};
+
+const EXIT_CONFIRM_EVENT = "makkigo:exit-confirm";
+
+/**
+ * 앱이 종료를 묻기 직전에 알려준다. 받으면 앱 대신 디자인 시스템 시트로 묻고, 종료하기를 누르면 `exitApp` 을 부른다.
+ * 이 이벤트를 모르는 앱은 그대로 앱의 시트로 묻는다.
+ */
+const onAppExitConfirm = (listener: () => void) => {
+  const handleEvent = (event: Event) => {
+    event.preventDefault();
+    listener();
+  };
+
+  window.addEventListener(EXIT_CONFIRM_EVENT, handleEvent);
+
+  return () => window.removeEventListener(EXIT_CONFIRM_EVENT, handleEvent);
+};
+
+const exitApp = () => {
+  getAppChannel()?.postMessage(JSON.stringify({ type: "exitApp" }));
+};
+
 const LOCATION_EVENT = "makkigo:location";
 const LOCATION_TIMEOUT_MS = 15 * 1000;
 
@@ -206,7 +245,10 @@ const requestAppNativeLogin = (provider: SocialLoginProvider) =>
 
 export {
   askAppForPushToken,
+  exitApp,
   isInApp,
+  onAppBack,
+  onAppExitConfirm,
   onAppPushReceived,
   onAppPushToken,
   openAppNotificationSettings,
