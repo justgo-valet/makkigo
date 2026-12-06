@@ -10,7 +10,7 @@
 - 랜딩 컨테이너(`landing`, 포트 3004)는 환경변수 · DB 가 없고, Caddy 의 시작 조건(`depends_on`)에 넣지 않아 랜딩이 실패해도 다른 주소는 그대로 열립니다. 랜딩 이미지가 없는 옛 태그로 되돌리면 `deploy.sh` 가 랜딩만 빼고 띄웁니다.
 - HTTPS: **Caddy** 가 Let's Encrypt 인증서를 자동 발급 · 갱신
 - 보안 헤더: Caddy 가 모든 사이트 응답에 `Strict-Transport-Security`(1년) · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `X-Frame-Options: DENY` 를 붙이고 `X-Powered-By` 를 지움. 화면 응답의 CSP 는 각 앱 `proxy.ts` 가 요청마다 nonce 를 만들어 붙이고(`@makkigo/ui/lib/contentSecurityPolicy`), Caddy 는 CSP 가 없는 응답(API · 정적 파일)에만 `frame-ancestors 'none'` 을 채움 (`deploy/Caddyfile` 의 `security_headers`, decisions 2026-11-20)
-- PostgreSQL 5432 는 호스트에도 열어 둠 (로컬에서 운영 DB 확인용). EC2 보안 그룹이 허용한 IP 만 접속 가능
+- PostgreSQL 5432 는 호스트의 `127.0.0.1` 에만 열어 둠(2026-12). 인터넷에서는 접속할 수 없고 보안 그룹에도 규칙이 없음. 로컬에서 운영 DB 를 볼 때는 SSM 포트 포워딩 → [runbook.md](../operations/runbook.md#운영-db-접속)
 - 서버에서 쓰는 파일은 `deploy/` 폴더: `docker-compose.prod.yml`, `Caddyfile`, `load-env.sh`, `deploy.sh`
 
 ## 환경변수 — SSM Parameter Store

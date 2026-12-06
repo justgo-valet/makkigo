@@ -159,8 +159,10 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     env_file: ${ENV_DIR:-/opt/makkigo/env}/postgres.env
+    # 서버 자기 자신(localhost)에서만 열린다. 인터넷에서는 닿지 않고(보안 그룹에도 5432 규칙 없음),
+    # SSM 포트 포워딩 · 서버 안 접속은 된다 → docs/operations/runbook.md#운영-db-접속
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
