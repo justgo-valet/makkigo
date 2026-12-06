@@ -6,8 +6,27 @@ interface KakaoLatLng {
   getLng(): number;
 }
 
+interface KakaoLatLngBounds {
+  extend(position: KakaoLatLng): void;
+  getSouthWest(): KakaoLatLng;
+  getNorthEast(): KakaoLatLng;
+}
+
 interface KakaoMap {
   setCenter(position: KakaoLatLng): void;
+  getCenter(): KakaoLatLng;
+  getBounds(): KakaoLatLngBounds;
+  getLevel(): number;
+  setLevel(level: number, options?: { animate?: boolean }): void;
+  setBounds(
+    bounds: KakaoLatLngBounds,
+    paddingTop?: number,
+    paddingRight?: number,
+    paddingBottom?: number,
+    paddingLeft?: number,
+  ): void;
+  panTo(position: KakaoLatLng): void;
+  relayout(): void;
 }
 
 interface KakaoMarker {
@@ -17,6 +36,17 @@ interface KakaoMarker {
 
 interface KakaoCustomOverlay {
   setMap(map: KakaoMap | null): void;
+  setPosition(position: KakaoLatLng): void;
+  setZIndex(zIndex: number): void;
+}
+
+interface KakaoMarkerClusterer {
+  addMarkers(markers: KakaoCustomOverlay[], noDraw?: boolean): void;
+  clear(): void;
+}
+
+interface KakaoClusterStyle {
+  [property: string]: string;
 }
 
 interface KakaoGeocoderResult {
@@ -29,12 +59,29 @@ interface KakaoMapsApi {
   Map: new (container: HTMLElement, options: { center: KakaoLatLng; level: number }) => KakaoMap;
   Marker: new (options: { map: KakaoMap; position: KakaoLatLng }) => KakaoMarker;
   CustomOverlay: new (options: {
-    map: KakaoMap;
+    map?: KakaoMap;
     position: KakaoLatLng;
     content: HTMLElement;
+    xAnchor?: number;
     yAnchor: number;
+    zIndex?: number;
+    clickable?: boolean;
   }) => KakaoCustomOverlay;
   LatLng: new (latitude: number, longitude: number) => KakaoLatLng;
+  LatLngBounds: new (southWest?: KakaoLatLng, northEast?: KakaoLatLng) => KakaoLatLngBounds;
+  MarkerClusterer: new (options: {
+    map: KakaoMap;
+    averageCenter?: boolean;
+    minLevel?: number;
+    gridSize?: number;
+    minClusterSize?: number;
+    disableClickZoom?: boolean;
+    styles?: KakaoClusterStyle[];
+  }) => KakaoMarkerClusterer;
+  event: {
+    addListener(target: KakaoMap, type: string, handler: () => void): void;
+    removeListener(target: KakaoMap, type: string, handler: () => void): void;
+  };
   services: {
     Geocoder: new () => {
       addressSearch(
@@ -130,7 +177,7 @@ const loadKakaoMaps = (appKey: string): Promise<KakaoMapsApi> => {
     script.async = true;
     script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(
       appKey,
-    )}&autoload=false&libraries=services`;
+    )}&autoload=false&libraries=services,clusterer`;
     document.head.append(script);
   }
 
@@ -153,7 +200,9 @@ export type {
   KakaoCustomOverlay,
   KakaoGeocoderResult,
   KakaoLatLng,
+  KakaoLatLngBounds,
   KakaoMap,
   KakaoMapsApi,
   KakaoMarker,
+  KakaoMarkerClusterer,
 };

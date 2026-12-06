@@ -12,9 +12,49 @@ import { useState } from "react";
 import ConsentPanel from "@/features/consent/components/ConsentPanel";
 import locationBasedService from "@/features/consent/documents/locationBasedService";
 
+import type { ReactNode } from "react";
+
 const DOCUMENT_TITLE = "위치기반서비스 이용약관";
 
+/** `arrival`: 도착 알림 보내기 전(예상 도착 시각). `map`: 업체 찾기 지도에서 내 위치 켜기. */
+type LocationConsentVariant = "arrival" | "map";
+
+const COPY: Record<
+  LocationConsentVariant,
+  { title: ReactNode; description: string; agree: string; agreeing: string; decline: string }
+> = {
+  arrival: {
+    title: (
+      <>
+        현재 위치로
+        <br />
+        도착 예정 시간을 알려드릴까요?
+      </>
+    ),
+    description:
+      "지금 위치에서 업체까지 걸리는 시간을 계산해 발렛 요원님께 알려요. 위치는 계산에만 쓰고 저장하지 않아요.",
+    agree: "동의하고 보내기",
+    agreeing: "보내는 중…",
+    decline: "동의 안 하고 보내기",
+  },
+  map: {
+    title: (
+      <>
+        내 위치 주변
+        <br />
+        발렛 업체를 보여드릴까요?
+      </>
+    ),
+    description:
+      "지금 위치를 지도에 띄워 가까운 업체부터 보여드려요. 위치는 이 휴대폰 화면에서만 쓰고 서버로 보내거나 저장하지 않아요.",
+    agree: "동의하고 내 위치 보기",
+    agreeing: "켜는 중…",
+    decline: "위치 없이 볼게요",
+  },
+};
+
 interface LocationConsentSheetProps {
+  variant?: LocationConsentVariant;
   open: boolean;
   isSending: boolean;
   errorMessage: string | null;
@@ -24,6 +64,7 @@ interface LocationConsentSheetProps {
 }
 
 export default function LocationConsentSheet({
+  variant = "arrival",
   open,
   isSending,
   errorMessage,
@@ -32,20 +73,12 @@ export default function LocationConsentSheet({
   onClose,
 }: Readonly<LocationConsentSheetProps>) {
   const [isDocumentOpen, setIsDocumentOpen] = useState(false);
+  const copy = COPY[variant];
 
   return (
     <BottomSheet open={open} onClose={onClose}>
       <BottomSheetContent>
-        <BottomSheetHeader
-          title={
-            <>
-              현재 위치로
-              <br />
-              도착 예정 시간을 알려드릴까요?
-            </>
-          }
-          description="지금 위치에서 업체까지 걸리는 시간을 계산해 발렛 요원님께 알려요. 위치는 계산에만 쓰고 저장하지 않아요."
-        />
+        <BottomSheetHeader title={copy.title} description={copy.description} />
         <div className="px-5 pt-3">
           <Button
             type="button"
@@ -76,7 +109,7 @@ export default function LocationConsentSheet({
             disabled={isSending}
             onClick={onAgreeAndSend}
           >
-            {isSending ? "보내는 중…" : "동의하고 보내기"}
+            {isSending ? copy.agreeing : copy.agree}
           </Button>
           <Button
             type="button"
@@ -86,7 +119,7 @@ export default function LocationConsentSheet({
             disabled={isSending}
             onClick={onSendWithoutLocation}
           >
-            동의 안 하고 보내기
+            {copy.decline}
           </Button>
         </BottomSheetFooter>
       </BottomSheetContent>

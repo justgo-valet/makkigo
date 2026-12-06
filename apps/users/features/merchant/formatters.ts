@@ -13,4 +13,16 @@ const formatAddress = ({
   addressDetail: string | null;
 }) => [address, addressDetail].filter(Boolean).join(" ");
 
-export { formatAddress, formatDuration, formatFee };
+/** 직선거리: 1km 안은 10m 단위 "240m", 그 밖은 "2.4km"(10km 넘으면 "12km"). */
+const formatDistance = (meters: number) => {
+  const roundedMeters = Math.max(10, Math.round(meters / 10) * 10);
+  if (roundedMeters < 1000) return `${roundedMeters}m`;
+  const kilometers = meters / 1000;
+  return kilometers < 10 ? `${kilometers.toFixed(1)}km` : `${Math.round(kilometers)}km`;
+};
+
+/** 목록 칩: "발렛 기본 1시간 3,000원". */
+const formatBaseFee = ({ baseMinutes, baseFee }: { baseMinutes: number; baseFee: number }) =>
+  `발렛 기본 ${formatDuration(baseMinutes)} ${formatFee(baseFee)}원`;
+
+export { formatAddress, formatBaseFee, formatDistance, formatDuration, formatFee };
