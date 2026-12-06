@@ -1,0 +1,192 @@
+"use client";
+
+import { getErrorMessage } from "@makkigo/api-client";
+import { Button, Field, FieldDescription, FieldError, FieldGroup, FieldLabel, Input } from "@makkigo/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@makkigo/ui/components/ui/dialog";
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { apiClient } from "@/libs/common/apiClient";
+import {
+  LUCKY_TAXABLE_VALUE_WON,
+  MAX_LUCKY_PRIZE_NAME_LENGTH,
+  percentToPpm,
+  ppmToPercent,
+} from "@/libs/luckyEvent/contracts";
+import { MAX_MERCHANT_PHOTO_BYTES, merchantPhotoMimeTypes } from "@/libs/merchant/contracts";
+
+import type { LuckyEventPhase, LuckyPrizeBody } from "@/libs/luckyEvent/contracts";
+
+type StoredPrize = {
+  id: number;
+  name: string;
+  imageUrl: string;
+  valueWon: number;
+  totalQuantity: number;
+  dailyQuantity: number | null;
+  probabilityPpm: number;
+  displayOrder: number;
+};
+
+const uploadPrizeImage = async (file: File) => {
+  if (!merchantPhotoMimeTypes.some((type) => type === file.type) || file.size < 1 || file.size > MAX_MERCHANT_PHOTO_BYTES) {
+    throw new Error("JPEG, PNG, WebP 이미지를 5MB 이하로 올려 주세요.");
+  }
+  const reservation = await apiClient
+    .post("lucky-events/prize-images/presign", { json: { contentType: file.type, size: file.size } })
+    .json<{ key: string; upload: { url: string; fields: Record<string, string> } }>();
+  const form = new FormData();
+  Object.entries(reservation.upload.fields).forEach(([name, value]) => form.append(name, value));
+  form.append("file", file);
+  const uploaded = await fetch(reservation.upload.url, { method: "POST", body: form });
+  if (!uploaded.ok) throw new Error("사진을 올리지 못했어요.");
+  return reservation.key;
+};
+
+export default function LuckyPrizeFormButton({
+  eventId,
+  phase,
+  prize,
+  nextOrder = 0,
+}: Readonly<{ eventId: number; phase: LuckyEventPhase; prize?: StoredPrize; nextOrder?: number }>) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [valueWon, setValueWon] = useState("");
+  const [total, setTotal] = useState("");
+  const [daily, setDaily] = useState("");
+  const [percent, setPercent] = useState("");
+  const [order, setOrder] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const live = phase === "LIVE";
+
+  const reset = () => {
+    setName(prize?.name ?? "");
+    setValueWon(prize ? String(prize.valueWon) : "");
+    setTotal(prize ? String(prize.totalQuantity) : "");
+    setDaily(prize?.dailyQuantity ? String(prize.dailyQuantity) : "");
+    setPercent(prize ? String(ppmToPercent(prize.probabilityPpm)) : "");
+    setOrder(String(prize?.displayOrder ?? nextOrder));
+    setFile(null);
+    setError(null);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) reset();
+      }}
+    >
+      <DialogTrigger asChild>
+        {prize ? (
+          <Button type="button" variant="outline" size="sm">
+            수정
+          </Button>
+        ) : (
+          <Button type="button">
+            <Plus aria-hidden />
+            상품 추가
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{prize ? "상품 수정" : "상품 추가"}</DialogTitle>
+        </DialogHeader>
+        <form
+          onSubmit={async (submit) => {
+            submit.preventDefault();
+            const probability = Number(percent);
+            if (!Number.isFinite(probability) || probability < 0 || probability > 100) {
+              return setError("당첨 확률은 0~100% 사이로 입력해 주세요.");
+            }
+            if (!prize && !file) return setError("상품 사진을 골라 주세요.");
+            setPending(true);
+            setError(null);
+            try {
+              const body: LuckyPrizeBody = {
+                name,
+                valueWon: Number(valueWon),
+                totalQuantity: Number(total),
+                dailyQuantity: daily.trim() ? Number(daily) : null,
+                probabilityPpm: percentToPpm(probability),
+                displayOrder: Number(order),
+                imageStagingKey: file ? await uploadPrizeImage(file) : null,
+              };
+              if (prize) await apiClient.patch(`lucky-events/${eventId}/prizes/${prize.id}`, { json: body });
+              else await apiClient.post(`lucky-events/${eventId}/prizes`, { json: body });
+              setOpen(false);
+              router.refresh();
+            } catch (cause) {
+              setError(getErrorMessage(cause, cause instanceof Error ? cause.message : "상품을 저장하지 못했어요."));
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <FieldGroup className="gap-4">
+            <Field>
+              <FieldLabel htmlFor="prizeName">이름</FieldLabel>
+              <Input id="prizeName" value={name} maxLength={MAX_LUCKY_PRIZE_NAME_LENGTH} placeholder="예: 치킨 기프티콘" onChange={(change) => setName(change.target.value)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="prizeImage">사진</FieldLabel>
+              {prize && !file && (
+                // eslint-disable-next-line @next/next/no-img-element -- CloudFront 원본 그대로
+                <img src={prize.imageUrl} alt="" className="size-20 shrink-0 self-start rounded-lg border object-contain" />
+              )}
+              <Input id="prizeImage" type="file" accept={merchantPhotoMimeTypes.join(",")} onChange={(change) => setFile(change.target.files?.[0] ?? null)} />
+              <FieldDescription>긁는 칸 · 경품 안내에 보이는 그림이에요. 정사각형에 가까운 JPEG · PNG · WebP, 5MB 이하.</FieldDescription>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="prizeValue">가액 (원)</FieldLabel>
+                <Input id="prizeValue" type="number" min={0} step={1} value={valueWon} onChange={(change) => setValueWon(change.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="prizePercent">당첨 확률 (%)</FieldLabel>
+                <Input id="prizePercent" type="number" min={0} max={100} step="0.0001" value={percent} disabled={live} onChange={(change) => setPercent(change.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="prizeTotal">총 수량</FieldLabel>
+                <Input id="prizeTotal" type="number" min={1} step={1} value={total} onChange={(change) => setTotal(change.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="prizeDaily">하루 수량 (비우면 제한 없음)</FieldLabel>
+                <Input id="prizeDaily" type="number" min={1} step={1} value={daily} onChange={(change) => setDaily(change.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="prizeOrder">보여 주는 순서</FieldLabel>
+                <Input id="prizeOrder" type="number" min={0} max={99} step={1} value={order} onChange={(change) => setOrder(change.target.value)} />
+              </Field>
+            </div>
+            {Number(valueWon) > LUCKY_TAXABLE_VALUE_WON && (
+              <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+                5만 원이 넘는 상품은 제세공과금(22%) 안내가 고객 화면에 함께 나가요. 원천징수 절차를 운영팀이 준비해 주세요.
+              </p>
+            )}
+            {live && <FieldDescription>진행 중인 이벤트는 확률을 바꿀 수 없고 수량은 늘리기만 할 수 있어요.</FieldDescription>}
+            {error && <FieldError>{error}</FieldError>}
+          </FieldGroup>
+          <DialogFooter className="mt-6">
+            <Button type="submit" disabled={pending}>
+              {pending ? "저장하는 중…" : "저장"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
