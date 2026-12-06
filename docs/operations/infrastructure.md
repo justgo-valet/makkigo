@@ -18,7 +18,7 @@
                                                 ├ merchant-upload-cleanup  내부 hourly runner (포트 없음)
                                                 ├ agent-notification-sync  내부 1분 runner (포트 없음)
                                                 ├ users-jobs   매시간 고객 앱 내부 API 호출 (정리 작업, 포트 없음)
-                                                └ postgres     :5432       DB (허용 IP 만)
+                                                └ postgres     :5432       DB (보안 그룹에서 닫음, 서버 안에서만)
 GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
               └─OIDC + SSM 명령──▶ EC2 (deploy.sh)
 이미지 · 로고 ──▶ S3 ──▶ CloudFront
@@ -45,9 +45,9 @@ GitHub Actions ──빌드──▶ GHCR ──pull──▶ EC2
 |---|---|---|
 | 80 · 443 | 모두 | 서비스 접속, 인증서 발급 (80) |
 | 22 (SSH) | 관리자 IP 만 | 비상용. 평소 접속 · 배포는 SSM 을 씀 |
-| 5432 (PostgreSQL) | 관리자 IP 만 | 로컬에서 운영 DB 를 보기 위해 **의도적으로 열어 둠** |
+| 5432 (PostgreSQL) | **없음** (2026-12 닫음) | 위치기반서비스사업 신고 서류에 "DB 는 외부에 열지 않음"으로 적음. 운영 DB 는 SSM 세션 관리자로 서버에 들어가서 봄 |
 
-관리자 IP 가 바뀌면 22 · 5432 규칙의 소스를 새 IP 로 고쳐야 접속됩니다.
+관리자 IP 가 바뀌면 22 규칙의 소스를 새 IP 로 고쳐야 접속됩니다. 5432 인바운드 규칙은 다시 만들지 않습니다.
 
 ### IAM
 
