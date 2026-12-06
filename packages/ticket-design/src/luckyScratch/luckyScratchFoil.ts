@@ -5,6 +5,9 @@ const FALLBACK_FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-se
 const foilFont = (canvas: HTMLCanvasElement) => getComputedStyle(canvas).fontFamily || FALLBACK_FONT;
 const SILVER_STOPS = ["#f1f4f8", "#d9dfe7", "#c6cdd7", "#e9edf2"] as const;
 const SCRAPE_WIDTH = 22;
+const HINT_TEXT = "긁어 보세요";
+const HINT_SIZE = 11;
+const HINT_MIN_SIZE = 8;
 
 const devicePixelRatio = () => Math.min(3, window.devicePixelRatio || 1);
 
@@ -44,10 +47,15 @@ export const paintFoil = (canvas: HTMLCanvasElement) => {
   ctx.textBaseline = "middle";
   ctx.font = `700 ${Math.round(Math.min(height * 0.42, width * 0.6))}px ${font}`;
   ctx.fillText("?", width / 2, height / 2 - 4);
+  // 안내 글자는 칸 폭의 80% 안에 들게 줄이고, 8px 아래로 내려가면 그리지 않는다
   if (height >= 56) {
-    ctx.font = `500 11px ${font}`;
-    ctx.fillStyle = "#64748b";
-    ctx.fillText("긁어 보세요", width / 2, height - 13);
+    ctx.font = `500 ${HINT_SIZE}px ${font}`;
+    const size = Math.min(HINT_SIZE, Math.floor((HINT_SIZE * width * 0.8) / ctx.measureText(HINT_TEXT).width));
+    if (size >= HINT_MIN_SIZE) {
+      ctx.font = `500 ${size}px ${font}`;
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(HINT_TEXT, width / 2, height - 6 - size / 2);
+    }
   }
   return true;
 };
