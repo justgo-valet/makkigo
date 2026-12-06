@@ -5,16 +5,18 @@ import { Button, FieldError } from "@makkigo/ui";
 import BoothLocationPhotos, {
   PhotoStrip,
 } from "@/features/merchant/components/BoothLocationPhotos";
+import FeePolicyTable from "@/features/merchant/components/FeePolicyTable";
 import MerchantMap from "@/features/merchant/components/MerchantMap";
-import { formatAddress, formatDuration, formatFee } from "@/features/merchant/formatters";
+import { formatAddress } from "@/features/merchant/formatters";
 import { useMerchantDetail } from "@/features/merchant/hooks/useMerchantDetail";
 
-import type { FeePolicy, MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
+import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
 import type { Merchant } from "@/libs/merchant/contracts/merchants";
 
 interface MerchantDetailViewProps {
   merchantId: number;
   kakaoMapAppKey: string;
+  backLabel?: string;
   onBack: () => void;
   onChoose: (merchant: Merchant) => void;
 }
@@ -22,6 +24,7 @@ interface MerchantDetailViewProps {
 export default function MerchantDetailView({
   merchantId,
   kakaoMapAppKey,
+  backLabel = "업체 검색으로 돌아가기",
   onBack,
   onChoose,
 }: Readonly<MerchantDetailViewProps>) {
@@ -33,7 +36,7 @@ export default function MerchantDetailView({
       <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
-          aria-label="업체 검색으로 돌아가기"
+          aria-label={backLabel}
           className="-m-3 flex size-11 shrink-0 items-center justify-center text-(--base-color)"
           onClick={onBack}
         >
@@ -122,33 +125,6 @@ function MerchantInfo({
           <FeePolicyTable feePolicy={booth.feePolicy} />
         </section>
       )}
-    </div>
-  );
-}
-
-function FeePolicyTable({ feePolicy }: Readonly<{ feePolicy: FeePolicy }>) {
-  const baseTime = formatDuration(feePolicy.baseMinutes);
-  const extraUnit = formatDuration(feePolicy.extraUnitMinutes);
-
-  return (
-    <>
-      <dl className="overflow-hidden rounded-lg border border-slate-200">
-        <FeeRow label={`기본요금 · ${baseTime}`} fee={feePolicy.baseFee} />
-        <FeeRow label={`추가요금 · ${extraUnit}마다`} fee={feePolicy.extraUnitFee} />
-      </dl>
-      <p className="text-xs leading-[18px] break-keep text-(--tertiary-color)">
-        맡기신 시각부터 {baseTime}까지는 기본요금, 이후 {extraUnit}마다 추가요금이 붙어요. 출차할 때
-        이 기준으로 계산돼요.
-      </p>
-    </>
-  );
-}
-
-function FeeRow({ label, fee }: Readonly<{ label: string; fee: number }>) {
-  return (
-    <div className="flex h-11 items-center justify-between gap-3 border-b border-slate-200 px-3.5 last:border-b-0">
-      <dt className="text-[13px] text-(--tertiary-color)">{label}</dt>
-      <dd className="text-sm font-bold text-(--base-color) tabular-nums">{formatFee(fee)}원</dd>
     </div>
   );
 }

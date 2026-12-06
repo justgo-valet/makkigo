@@ -3,6 +3,10 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isInApp } from "@/features/auth/appBridge";
 import { useSelectedMerchantValue } from "@/features/merchant/hooks/useSelectedMerchantValue";
+import {
+  clearPendingArrival,
+  peekPendingArrival,
+} from "@/features/merchant/merchantMapNavigation.store";
 import { useMerchantSearchMemory } from "@/features/merchant/merchantSearchMemory.store";
 import { useSelectedMerchant } from "@/features/merchant/selectedMerchant.store";
 import { useMe } from "@/features/user/hooks/useMe";
@@ -22,8 +26,10 @@ const useMerchantSearchFlow = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const hasPushedDetailRef = useRef(false);
-  const [step, setStep] = useState<MerchantSearchStep | null>(null);
-  const [pickedMerchant, setPickedMerchant] = useState<Merchant | null>(null);
+  // 업체 찾기 지도에서 고르고 돌아왔으면 바로 도착 확인 시트.
+  const [mapPick] = useState(peekPendingArrival);
+  const [step, setStep] = useState<MerchantSearchStep | null>(mapPick ? "arrival" : null);
+  const [pickedMerchant, setPickedMerchant] = useState<Merchant | null>(mapPick);
   const selectMerchant = useSelectedMerchant((state) => state.selectMerchant);
   const selectedMerchant = useSelectedMerchantValue();
   const clearSearchMemory = useMerchantSearchMemory((state) => state.clear);
@@ -51,6 +57,10 @@ const useMerchantSearchFlow = () => {
     }
     window.history.replaceState(null, "", buildUrl(null));
   };
+
+  useEffect(() => {
+    if (mapPick) clearPendingArrival();
+  }, [mapPick]);
 
   const handleAppBack = useEffectEvent((event: Event) => {
     event.preventDefault();
