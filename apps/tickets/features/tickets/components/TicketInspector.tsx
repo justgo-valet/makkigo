@@ -181,6 +181,20 @@ export default function TicketInspector({
           </Section>
           <Section title="배경색">
             <ColorField label="배경색" value={backgroundColor} onChange={onBackgroundChange} />
+            {/* 행운 스크래치는 고객 앱 티켓 뒷면에만 들어간다 → docs/planning/lucky-scratch.md */}
+            <div className="mt-1 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-(--base-color)">마끼고 행운 스크래치</h3>
+                <span className="flex gap-0.5 rounded-md bg-[#0E3366] px-1.5 py-1" aria-hidden>
+                  {[0, 1, 2].map((cell) => (
+                    <i key={cell} className="h-4 w-3 rounded-[3px] bg-[linear-gradient(135deg,#FBE58F,#F5C518_45%,#DCA400)]" />
+                  ))}
+                </span>
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed break-keep text-(--tertiary-color)">
+                이벤트 기간에는 고객 앱에서 티켓 <b className="font-semibold text-(--base-color)">뒷면</b>에 마끼고가 만든 긁는 칸이 들어가요. 앞면 디자인은 바뀌거나 가려지지 않아요.
+              </p>
+            </div>
           </Section>
           <Section title="이렇게 해 보세요">
             <ul className="flex flex-col gap-2 text-sm leading-relaxed text-(--tertiary-color)">
