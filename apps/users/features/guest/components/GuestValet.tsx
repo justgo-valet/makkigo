@@ -30,11 +30,18 @@ const STATUS_LABELS = {
 interface GuestValetProps {
   merchant: { id: number; name: string };
   merchantTicket: TicketDesign | null;
+  // 진행 중인 행운 스크래치가 끝나는 시각(ISO). 있으면 앱 배너가 스크래치 안내로 바뀐다
+  luckyEndsAt?: string | null;
 }
 
-const formatPlate = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1");
+const formatPlate = (plateNumber: string) =>
+  plateNumber.replace(/(\d{4})$/, " $1");
 
-export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestValetProps>) {
+export default function GuestValet({
+  merchant,
+  merchantTicket,
+  luckyEndsAt = null,
+}: Readonly<GuestValetProps>) {
   useHiddenHeader();
   const guest = useGuestValet(merchant.id);
   const {
@@ -44,7 +51,8 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
     errorMessage: ticketSaveError,
     save: saveTicket,
   } = useTicketImageSave();
-  const resolveAssetUrl = (path: string) => `/api/v1/guest/ticket-assets/${path}`;
+  const resolveAssetUrl = (path: string) =>
+    `/api/v1/guest/ticket-assets/${path}`;
   const ticket = guest.ticket ?? merchantTicket;
   const { session } = guest;
   const plate = formatPlate(session?.plateNumber ?? guest.plateNumber ?? "");
@@ -53,12 +61,14 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
     <div className="mx-auto h-full w-full max-w-[375px]">
       <div className="flex min-h-full flex-col rounded-lg bg-white px-6 py-6">
         <Image src={makkigoLogo} alt="마끼고" width={95} height={39} priority />
-        <GuestAppBanner />
+        <GuestAppBanner luckyEndsAt={luckyEndsAt} />
 
         {!session && !guest.isCompleted ? (
           <form className="flex flex-1 flex-col" onSubmit={guest.lookup}>
             <div className="mt-5">
-              <h1 className="text-lg font-bold text-(--base-color)">{merchant.name}</h1>
+              <h1 className="text-lg font-bold text-(--base-color)">
+                {merchant.name}
+              </h1>
               <p className="mt-3 text-sm text-(--tertiary-color)">
                 차량번호를 입력하고 주차 현황을 확인하세요
               </p>
@@ -78,7 +88,9 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
                 className="mt-6 h-[42px] w-full rounded-md border border-[#e2e8f0] bg-white px-3 text-base text-(--base-color) shadow-[0_1px_1px_rgba(0,0,0,0.05)] outline-none placeholder:text-(--base-color) focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
               />
               {guest.lookupErrorMessage && (
-                <FieldError className="mt-2">{guest.lookupErrorMessage}</FieldError>
+                <FieldError className="mt-2">
+                  {guest.lookupErrorMessage}
+                </FieldError>
               )}
             </div>
 
@@ -104,9 +116,13 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
             </button>
 
             <output className="mt-4 block text-center text-sm text-(--tertiary-color)">
-              {session?.ticketNumber ? `티켓 ${formatTicketNumber(session.ticketNumber)} · ` : ""}
+              {session?.ticketNumber
+                ? `티켓 ${formatTicketNumber(session.ticketNumber)} · `
+                : ""}
               {plate} ·{" "}
-              {guest.isCompleted || !session ? "출차 완료" : STATUS_LABELS[session.status]}
+              {guest.isCompleted || !session
+                ? "출차 완료"
+                : STATUS_LABELS[session.status]}
             </output>
 
             <div
@@ -128,7 +144,9 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
                   <p className="text-base font-bold text-(--base-color)">
                     {session?.merchantName ?? merchant.name}
                   </p>
-                  <p className="mt-3 text-xl font-bold text-(--base-color)">{plate}</p>
+                  <p className="mt-3 text-xl font-bold text-(--base-color)">
+                    {plate}
+                  </p>
                 </section>
               )}
               {session?.ticketNumber ? (
@@ -157,7 +175,9 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
                       : "티켓 이미지 저장"}
                 </Button>
                 {ticketSaveError && (
-                  <FieldError className="mt-2 text-center">{ticketSaveError}</FieldError>
+                  <FieldError className="mt-2 text-center">
+                    {ticketSaveError}
+                  </FieldError>
                 )}
               </div>
             )}
@@ -165,7 +185,9 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
             <div className="mt-auto">
               {guest.isCompleted || !session ? (
                 <div className="pt-6 text-center">
-                  <p className="text-2xl font-bold text-(--base-color)">출차가 완료되었어요</p>
+                  <p className="text-2xl font-bold text-(--base-color)">
+                    출차가 완료되었어요
+                  </p>
                   <p className="mt-2 text-base text-(--tertiary-color)">
                     이용해 주셔서 감사합니다.
                   </p>
@@ -180,7 +202,9 @@ export default function GuestValet({ merchant, merchantTicket }: Readonly<GuestV
                     />
                   )}
                   {guest.pickupErrorMessage && (
-                    <FieldError className="mt-3 text-center">{guest.pickupErrorMessage}</FieldError>
+                    <FieldError className="mt-3 text-center">
+                      {guest.pickupErrorMessage}
+                    </FieldError>
                   )}
                   {guest.isPickupRequested ? (
                     <Button

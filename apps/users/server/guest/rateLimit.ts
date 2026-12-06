@@ -8,9 +8,14 @@ type GuestRequestKind = keyof typeof LIMITS;
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 
-const takeGuestRequest = (kind: GuestRequestKind, client: string, now = Date.now()) => {
+const takeGuestRequest = (
+  kind: GuestRequestKind,
+  client: string,
+  now = Date.now(),
+) => {
   if (hits.size > MAX_TRACKED) {
-    for (const [tracked, entry] of hits) if (entry.resetAt <= now) hits.delete(tracked);
+    for (const [tracked, entry] of hits)
+      if (entry.resetAt <= now) hits.delete(tracked);
   }
 
   const key = `${kind}:${client}`;

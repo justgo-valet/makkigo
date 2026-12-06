@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { takeGuestRequest } from "./rateLimit";
 
-const take = (kind: "read" | "pickup", client: string, times: number, now: number) =>
-  Array.from({ length: times }, () => takeGuestRequest(kind, client, now));
+const take = (
+  kind: "read" | "pickup",
+  client: string,
+  times: number,
+  now: number,
+) => Array.from({ length: times }, () => takeGuestRequest(kind, client, now));
 
 describe("takeGuestRequest", () => {
   it("allows 120 lookups and 10 pickup requests a minute per client, counted apart", () => {
