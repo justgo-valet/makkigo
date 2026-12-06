@@ -16,7 +16,12 @@ vi.mock("@/server/location/kakaoApi", () => ({
 import { estimateArrivalAt } from "./estimateArrivalAt";
 
 const origin = { latitude: 37.5, longitude: 127.0 };
-const merchantWithCoordinates = { id: 1, address: "서울 중구 다산로 85", latitude: 37.55, longitude: 127.01 };
+const merchantWithCoordinates = {
+  id: 1,
+  address: "서울 중구 다산로 85",
+  latitude: 37.55,
+  longitude: 127.01,
+};
 const merchantWithoutCoordinates = { ...merchantWithCoordinates, latitude: null, longitude: null };
 
 describe("estimateArrivalAt", () => {
@@ -61,6 +66,10 @@ describe("estimateArrivalAt", () => {
 
     const result = await estimateArrivalAt(origin, merchantWithCoordinates);
 
-    expect(result).toEqual({ expectedArrivalAt: null, outcome: "KAKAO_ERROR", kakaoResultCode: null });
+    expect(result).toEqual({
+      expectedArrivalAt: null,
+      outcome: "KAKAO_ERROR",
+      kakaoResultCode: null,
+    });
   });
 });

@@ -11,9 +11,8 @@ import {
 import { hasAgreedToConsent } from "@/server/consent/hasRequiredConsents";
 import { estimateArrivalAt } from "@/server/location/estimateArrivalAt";
 
-import type { ArrivalEstimate } from "@/server/location/estimateArrivalAt";
-
 import type { ArrivalErrorCode, SendArrivalRequest } from "@/libs/valet/contracts/arrival";
+import type { ArrivalEstimate } from "@/server/location/estimateArrivalAt";
 import type { Prisma } from "database";
 
 type CreateArrivalSessionResult =
