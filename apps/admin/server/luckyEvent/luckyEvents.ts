@@ -2,7 +2,7 @@ import "server-only";
 
 import { prisma } from "database";
 
-import { luckyEventPhase } from "@/libs/luckyEvent/contracts";
+import { LUCKY_MAX_RETRIES, luckyEventPhase } from "@/libs/luckyEvent/contracts";
 import { toImageUrl } from "@/server/common/imageUrl";
 
 import {
@@ -55,7 +55,6 @@ const eventData = (input: LuckyEventInput) => ({
   endsAt: input.endsAt,
   merchantScope: input.merchantScope,
   retryProbabilityPpm: input.retryProbabilityPpm,
-  maxRetries: input.maxRetries,
   dailyLimitPerPerson: input.dailyLimitPerPerson,
   rulesText: input.rulesText,
 });
@@ -77,7 +76,7 @@ const createLuckyEvent = async (adminId: number, input: LuckyEventInput, now = n
     if (await hasOverlap(tx, input)) return { ok: false, reason: "EVENT_OVERLAP" };
     if (!(await merchantsExist(tx, input))) return { ok: false, reason: "MERCHANT_NOT_FOUND" };
     const event = await tx.luckyEvent.create({
-      data: { ...eventData(input), createdByAdminId: adminId },
+      data: { ...eventData(input), maxRetries: LUCKY_MAX_RETRIES, createdByAdminId: adminId },
       select: { id: true },
     });
     await replaceMerchants(tx, event.id, input);
@@ -97,7 +96,6 @@ const updateLuckyEvent = async (eventId: number, input: LuckyEventInput, now = n
         endsAt: true,
         merchantScope: true,
         retryProbabilityPpm: true,
-        maxRetries: true,
         merchants: { select: { merchantId: true } },
         prizes: { select: { probabilityPpm: true } },
       },

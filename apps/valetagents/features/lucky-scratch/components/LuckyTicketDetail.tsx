@@ -23,6 +23,9 @@ interface LuckyTicketDetailProps {
 
 // 긁는 칸이 없을 때 티켓 아래 안내
 const noScratchMessage = (ticket: LuckyTicket) => {
+  if (!ticket.scratch && ticket.parkedBeforeEvent) {
+    return "행운 스크래치 시작 전에 주차한 티켓이라 긁는 칸이 없어요. 다음 주차부터 긁을 수 있어요.";
+  }
   if (!ticket.scratch) return "이 티켓은 행운 스크래치 대상이 아니에요.";
   if (ticket.scratch.status === "LIMIT") return "오늘 긁을 수 있는 티켓을 모두 긁었어요. 내일 다시 긁어 주세요.";
   return null;

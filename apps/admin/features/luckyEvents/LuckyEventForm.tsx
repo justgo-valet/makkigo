@@ -13,9 +13,9 @@ import {
   DEFAULT_AGENT_LUCKY_RULES,
   DEFAULT_LUCKY_RULES,
   LUCKY_AUDIENCE_LABELS,
+  LUCKY_MAX_RETRIES,
   MAX_LUCKY_DAILY_LIMIT,
   MAX_LUCKY_EVENT_TITLE_LENGTH,
-  MAX_LUCKY_RETRIES,
   MAX_LUCKY_RULES_LENGTH,
   percentToPpm,
   ppmToPercent,
@@ -35,7 +35,6 @@ type StoredEvent = {
   endsAt: Date;
   merchantScope: "ALL" | "SELECTED";
   retryProbabilityPpm: number;
-  maxRetries: number;
   rulesText: string;
   merchants: MerchantOption[];
 };
@@ -53,7 +52,6 @@ export default function LuckyEventForm({
   const [scope, setScope] = useState<"ALL" | "SELECTED">(event?.merchantScope ?? "ALL");
   const [merchants, setMerchants] = useState<MerchantOption[]>(event?.merchants ?? []);
   const [retryPercent, setRetryPercent] = useState(String(event ? ppmToPercent(event.retryProbabilityPpm) : 10));
-  const [maxRetries, setMaxRetries] = useState(String(event?.maxRetries ?? 3));
   const [rulesText, setRulesText] = useState(event?.rulesText ?? DEFAULT_LUCKY_RULES);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +65,10 @@ export default function LuckyEventForm({
         submit.preventDefault();
         const retry = Number(retryPercent);
         if (!startsAt || !endsAt) return setError("시작 · 끝 시각을 입력해 주세요.");
+        // 시작 전에 상품을 넣어야 하므로 시작 시각은 지금 이후만(서버도 같은 검사)
+        if (!locked && new Date(fromKstInput(startsAt)) <= new Date()) {
+          return setError("시작 시각은 지금 이후로 골라 주세요. 시작 전에 상품을 넣어야 해요.");
+        }
         if (!Number.isFinite(retry) || retry < 0 || retry > 100) return setError("한 번 더 확률은 0~100% 사이로 입력해 주세요.");
         const body: LuckyEventBody = {
           audience,
@@ -76,7 +78,6 @@ export default function LuckyEventForm({
           merchantScope: scope,
           merchantIds: scope === "SELECTED" ? merchants.map(({ id }) => id) : [],
           retryProbabilityPpm: percentToPpm(retry),
-          maxRetries: Number(maxRetries),
           dailyLimitPerPerson: dailyLimit.trim() ? Number(dailyLimit) : null,
           rulesText,
         };
@@ -142,6 +143,7 @@ export default function LuckyEventForm({
         <div className="grid grid-cols-2 gap-4">
           <Field>
             <FieldLabel htmlFor="luckyStartsAt">시작 (한국 시간)</FieldLabel>
+            {!locked && <FieldDescription>지금 이후로 골라 주세요. 시작 전에 상품을 넣어요.</FieldDescription>}
             <Input id="luckyStartsAt" type="datetime-local" value={startsAt} disabled={locked} onChange={(change) => setStartsAt(change.target.value)} />
           </Field>
           <Field>
@@ -194,11 +196,9 @@ export default function LuckyEventForm({
           <Field>
             <FieldLabel htmlFor="luckyRetry">한 번 더 확률 (%)</FieldLabel>
             <Input id="luckyRetry" type="number" min={0} max={100} step="0.0001" value={retryPercent} disabled={locked} onChange={(change) => setRetryPercent(change.target.value)} />
-            <FieldDescription>상품 확률과 합해 100%를 넘을 수 없어요. 나머지는 꽝.</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="luckyMaxRetries">한 번 더 최대 횟수 (티켓당)</FieldLabel>
-            <Input id="luckyMaxRetries" type="number" min={0} max={MAX_LUCKY_RETRIES} step={1} value={maxRetries} disabled={locked} onChange={(change) => setMaxRetries(change.target.value)} />
+            <FieldDescription>
+              긁은 결과가 &quot;한 번 더&quot;일 확률이에요. 나오면 같은 티켓을 한 번 더 긁어요(티켓당 최대 {LUCKY_MAX_RETRIES}번). 다시 긁을 때도 확률은 같아요. 상품 확률과 합해 100%를 넘을 수 없고, 나머지는 꽝이에요.
+            </FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="luckyDailyLimit">한 사람당 하루 최대 장수 (비우면 제한 없음)</FieldLabel>

@@ -9,7 +9,7 @@ export default async function NewLuckyEventPage() {
 
   return (
     <>
-      <PageHeader title="행운 스크래치 이벤트 만들기" description="만든 뒤 상세 화면에서 상품(사진 · 수량 · 확률)을 더해요." />
+      <PageHeader title="행운 스크래치 이벤트 만들기" description="이벤트를 만들면 상세 화면으로 넘어가요. 거기서 시작 전에 상품(사진 · 수량 · 확률)을 더해 주세요." />
       <Card className="max-w-3xl">
         <CardContent>
           <LuckyEventForm />
