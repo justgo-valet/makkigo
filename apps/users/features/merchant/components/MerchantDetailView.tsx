@@ -16,7 +16,6 @@ import type { Merchant } from "@/libs/merchant/contracts/merchants";
 interface MerchantDetailViewProps {
   merchantId: number;
   kakaoMapAppKey: string;
-  backLabel?: string;
   onBack: () => void;
   onChoose: (merchant: Merchant) => void;
 }
@@ -24,7 +23,6 @@ interface MerchantDetailViewProps {
 export default function MerchantDetailView({
   merchantId,
   kakaoMapAppKey,
-  backLabel = "업체 검색으로 돌아가기",
   onBack,
   onChoose,
 }: Readonly<MerchantDetailViewProps>) {
@@ -36,7 +34,7 @@ export default function MerchantDetailView({
       <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
-          aria-label={backLabel}
+          aria-label="지도로 돌아가기"
           className="-m-3 flex size-11 shrink-0 items-center justify-center text-(--base-color)"
           onClick={onBack}
         >

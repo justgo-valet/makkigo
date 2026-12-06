@@ -32,7 +32,8 @@ interface SearchOrigin {
  * - `detailFromMap`: 지도(또는 지도에서 연 검색)에서 업체 정보 페이지로 들어왔는지(지도가 바로 뒤에 있음)
  * - `searchFromMap`: 지도에서 검색 화면으로 들어왔는지(지도가 바로 뒤에 있음)
  * - `pendingArrival`: 홈에 돌아가면 도착 확인 시트를 띄울 업체
- * - `savedView` · `pendingFocus` · `searchOrigin`: 지도 화면 되살리기 · 검색에서 고른 것 · 검색 기준점
+ * - `savedView` · `pendingFocus` · `searchOrigin` · `searchKeyword`: 지도 화면 되살리기 · 검색에서 고른 것 ·
+ *   검색 기준점 · 검색어(검색 화면을 다시 열어도 남음)
  */
 interface MerchantMapNavigationState {
   fromHome: boolean;
@@ -42,6 +43,7 @@ interface MerchantMapNavigationState {
   savedView: SavedMapView | null;
   pendingFocus: MapFocus | null;
   searchOrigin: SearchOrigin | null;
+  searchKeyword: string;
 }
 
 const ENTRY_RESET = {
@@ -51,6 +53,7 @@ const ENTRY_RESET = {
   savedView: null,
   pendingFocus: null,
   searchOrigin: null,
+  searchKeyword: "",
 } satisfies Partial<MerchantMapNavigationState>;
 
 const useMerchantMapNavigation = create<MerchantMapNavigationState>()(() => ({
@@ -92,6 +95,9 @@ const clearPendingArrival = () => useMerchantMapNavigation.setState({ pendingArr
 
 const saveMapView = (savedView: SavedMapView) => useMerchantMapNavigation.setState({ savedView });
 
+const setSearchKeyword = (searchKeyword: string) =>
+  useMerchantMapNavigation.setState({ searchKeyword });
+
 /** 검색 화면에서: 지도에 돌아가면 이것을 보여줌 */
 const focusOnMap = (pendingFocus: MapFocus) => useMerchantMapNavigation.setState({ pendingFocus });
 
@@ -113,6 +119,7 @@ export {
   requestArrivalConfirm,
   resetMerchantMapEntry,
   saveMapView,
+  setSearchKeyword,
   stepsBackToHome,
   takeMapEntry,
   useMerchantMapNavigation,
