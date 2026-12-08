@@ -75,7 +75,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>등록 요원</CardTitle>
+            <CardTitle>등록 기사</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -90,7 +90,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
                 {merchant.agents.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={3} className="py-8 text-center text-(--tertiary-color)">
-                      등록된 요원이 없어요. 요원이 앱에서 이 스토어를 고르면 바로 등록돼요.
+                      등록된 기사가 없어요. 기사가 앱에서 이 스토어를 고르면 바로 등록돼요.
                     </TableCell>
                   </TableRow>
                 )}

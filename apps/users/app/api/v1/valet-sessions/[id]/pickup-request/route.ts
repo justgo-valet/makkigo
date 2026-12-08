@@ -17,7 +17,7 @@ const ERROR_MESSAGES = {
   SESSION_NOT_FOUND: "진행 중인 발렛을 찾을 수 없습니다.",
   NOT_PARKED: "아직 주차 완료되지 않은 차량입니다.",
   ALREADY_REQUESTED: "이미 출차 요청을 보냈습니다.",
-  NO_BOOTH: "출차 요청을 받을 부스를 찾을 수 없습니다. 요원님께 직접 말씀해주세요.",
+  NO_BOOTH: "출차 요청을 받을 부스를 찾을 수 없습니다. 기사님께 직접 말씀해주세요.",
   INTERNAL_SERVER_ERROR: "출차 요청을 보내지 못했습니다.",
 } as const;
 

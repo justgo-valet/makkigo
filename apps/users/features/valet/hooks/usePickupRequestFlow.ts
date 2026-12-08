@@ -93,7 +93,7 @@ const usePickupRequestFlow = () => {
     errorMessage: error && getErrorMessage(error, FALLBACK_ERROR_MESSAGE),
     pickupTimeLabel:
       expectedPickupAt === null
-        ? "요원님이 차량을 준비하고 있어요"
+        ? "기사님이 차량을 준비하고 있어요"
         : `${formatClockTime(Date.parse(expectedPickupAt))} 출차 예정`,
     accountLabel: bankTransfer.accountLabel,
     isAccountUnavailable: acceptedSession?.bankAccountUnavailable ?? false,

@@ -19,7 +19,7 @@ export default function PickupRequestSheets({ flow }: Readonly<PickupRequestShee
         title="아직 맡기신 차량 정보가 없어요"
         description={
           <>
-            요원님께 바로 맡기셨다면 주차 후 차량이 등록돼요.
+            기사님께 바로 맡기셨다면 주차 후 차량이 등록돼요.
             <br />
             등록되면 출차 요청을 할 수 있어요.
           </>
@@ -30,7 +30,7 @@ export default function PickupRequestSheets({ flow }: Readonly<PickupRequestShee
       <ValetSheet
         open={flow.isNotParkedOpen}
         title="아직 주차 완료되지 않은 차량입니다"
-        description="요원님이 주차를 마치면 출차 요청을 할 수 있어요."
+        description="기사님이 주차를 마치면 출차 요청을 할 수 있어요."
         onConfirm={flow.close}
         onClose={flow.close}
       />
@@ -48,7 +48,7 @@ export default function PickupRequestSheets({ flow }: Readonly<PickupRequestShee
           <ValetFeeBreakdown fee={flow.fee} />
         ) : (
           <p className="rounded-xl bg-(--surface-color) px-4 py-4 text-sm break-keep text-(--tertiary-color)">
-            이 스토어는 요금 기준표가 없어 요원님이 요금을 안내해요.
+            이 스토어는 요금 기준표가 없어 기사님이 요금을 안내해요.
           </p>
         )}
       </ValetSheet>

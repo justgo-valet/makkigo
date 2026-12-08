@@ -1,6 +1,6 @@
 # 약관 · 개인정보 문서 (초안)
 
-출시 전 **변호사 검토**를 거쳐 확정합니다. 동의 문서는 **앱 코드가 원본**입니다(마크다운 문자열). 고객 문서는 `apps/users/features/consent/documents/`, 파트너 문서는 `apps/valetagents/features/consent/documents/`, 두 앱이 함께 보여 주는 개인정보 처리방침은 `packages/legal/src/` 에 있습니다. 고객 동의 화면에서 `>` 를 누르면 펼쳐지고, 고객 마이페이지 · 요원 앱 설정의 "약관 및 정책"에서도 봅니다. 아직 화면에 붙지 않은 문서만 이 폴더에 둡니다.
+출시 전 **변호사 검토**를 거쳐 확정합니다. 동의 문서는 **앱 코드가 원본**입니다(마크다운 문자열). 고객 문서는 `apps/users/features/consent/documents/`, 파트너 문서는 `apps/valetagents/features/consent/documents/`, 두 앱이 함께 보여 주는 개인정보 처리방침은 `packages/legal/src/` 에 있습니다. 고객 동의 화면에서 `>` 를 누르면 펼쳐지고, 고객 마이페이지 · 파트너 앱 설정의 "약관 및 정책"에서도 봅니다. 아직 화면에 붙지 않은 문서만 이 폴더에 둡니다.
 
 ## 문서
 
@@ -11,9 +11,9 @@
 | [privacyCollection.ts](../../apps/users/features/consent/documents/privacyCollection.ts) 개인정보 수집 · 이용 (공개 주소 `https://app.makkigo.com/privacy-collection`) | 고객 | `PRIVACY_COLLECTION` | 필수 |
 | [privacyThirdParty.ts](../../apps/users/features/consent/documents/privacyThirdParty.ts) 개인정보 제3자 제공 (공개 주소 `https://app.makkigo.com/privacy-third-party`) | 고객 | `PRIVACY_THIRD_PARTY` | 필수 |
 | [locationBasedService.ts](../../apps/users/features/consent/documents/locationBasedService.ts) 위치기반서비스 이용약관 (개인위치정보 수집 · 이용 포함, 공개 주소 `https://app.makkigo.com/location-terms`) | 고객 | `LOCATION_BASED_SERVICE` | 선택 |
-| [privacyPolicy.ts](../../packages/legal/src/privacyPolicy.ts) 개인정보 처리방침 (공개 주소 `https://app.makkigo.com/privacy`, 고객 마이페이지 · 요원 앱 설정 "약관 및 정책") | 전체 (공개) | 동의 대상 아님 | 공개 의무 |
-| [partnerTerms.ts](../../apps/valetagents/features/consent/documents/partnerTerms.ts) 파트너 이용약관 (시행 2026-10-31, 요원 앱 설정 "약관 및 정책") | 요원 · 업체 관리자 | `PARTNER_TERMS` (요원 앱 역할 선택 전 동의 시트, `staff_consents`) | 필수 |
-| [partnerPrivacyCollection.ts](../../apps/valetagents/features/consent/documents/partnerPrivacyCollection.ts) 파트너 개인정보 수집 · 이용 (시행 2026-10-31, 요원 앱 설정 "약관 및 정책") | 요원 · 업체 관리자 | `PARTNER_PRIVACY_COLLECTION` (같은 시트) | 필수 |
+| [privacyPolicy.ts](../../packages/legal/src/privacyPolicy.ts) 개인정보 처리방침 (공개 주소 `https://app.makkigo.com/privacy`, 고객 마이페이지 · 파트너 앱 설정 "약관 및 정책") | 전체 (공개) | 동의 대상 아님 | 공개 의무 |
+| [partnerTerms.ts](../../apps/valetagents/features/consent/documents/partnerTerms.ts) 파트너 이용약관 (시행 2026-10-31, 파트너 앱 설정 "약관 및 정책") | 기사 · 업체 관리자 | `PARTNER_TERMS` (파트너 앱 역할 선택 전 동의 시트, `staff_consents`) | 필수 |
+| [partnerPrivacyCollection.ts](../../apps/valetagents/features/consent/documents/partnerPrivacyCollection.ts) 파트너 개인정보 수집 · 이용 (시행 2026-10-31, 파트너 앱 설정 "약관 및 정책") | 기사 · 업체 관리자 | `PARTNER_PRIVACY_COLLECTION` (같은 시트) | 필수 |
 
 결제(PG) · 광고성 알림이 없어 결제 약관, 마케팅 동의는 없습니다.
 
@@ -48,7 +48,7 @@
 | 회사의 지위 (2026-10-16) | 이용약관 제6조의 **"통신판매중개자" 표현 삭제**, "거래 당사자 아님" 고지만 유지 | 발렛 용역 계약은 현장에서 체결되고 앱은 요청 · 알림을 전달할 뿐이라 통신판매로 보지 않는 입장. 라벨을 쓰면 전자상거래법 제20조(초기 화면 고지, 발렛 사업자 신원정보 확인 · 제공 — 당근마켓이 같은 조항으로 과태료), 제10조 사이버몰 표시, 제12조 통신판매업 신고 의무가 따라옴. 고의 · 중과실 면책 무효(약관규제법 제7조) 부분은 그대로 |
 | 보관 기간 (2026-10-16 변경) | 이용 기록 5년(문의 · 분쟁 대응), 탈퇴 후 개인정보 30일, **가입 미완료 회원의 소셜 계정 정보 30일**, 접속 기록 항목 삭제 | 전자상거래법 근거는 통신판매업자 전제라 뺌. 접속 기록(IP)은 실제로 수집하지 않음(Caddy 접속 로그 꺼짐, 앱 서버도 IP 를 남기지 않음). 소셜 로그인만 하고 필수 동의를 안 한 회원을 영구 보관하지 않기 위해 |
 | 소셜 계정 식별자의 근거 (2026-10-16) | 동의가 아니라 **계약 체결 · 이행(제15조 제1항 제4호)** | 소셜 로그인 콜백에서 식별자 · 이메일을 저장한 뒤에야 동의 시트가 뜨므로, 동의를 근거로 하면 수집 시점이 동의보다 앞섬 |
-| 제3자 제공 받는 자 (2026-10-16) | "이용자가 선택한 업체와 계약한 발렛 사업자", 구체적 이름은 업체 정보 · 발렛 진행 화면에 표시. 예상 도착 시각 포함 · 위치 제외 명시 | 도착 알림은 그 업체와 계약한 모든 부스의 요원에게 차량 번호가 감 |
+| 제3자 제공 받는 자 (2026-10-16) | "이용자가 선택한 업체와 계약한 발렛 사업자", 구체적 이름은 업체 정보 · 발렛 진행 화면에 표시. 예상 도착 시각 포함 · 위치 제외 명시 | 도착 알림은 그 업체와 계약한 모든 부스의 기사에게 차량 번호가 감 |
 | 서비스 알림 동의 | 앱 푸시 · 알림톡 선택 동의 유지 | 정보통신망법 제50조는 광고성 정보에만 수신 동의를 요구하므로 법적으로는 동의 없이도 보낼 수 있음. 둘 다 미동의한 회원 문제([open-questions.md](../planning/open-questions.md))를 풀 때 쓸 수 있음 |
 | 알림톡 수탁자 | 카카오 + 대행사 | 카카오가 휴대폰 번호를 처리 |
 | 앱 푸시 · 알림톡 수신 동의 | **받지 않음** (2026-10-16) | 서비스 이용에 필요한 정보성 알림이라 수신 동의 대상이 아님(광고성 정보는 보내지 않음). 번호는 개인정보 수집 · 이용(필수)의 "서비스 알림" 목적, 카카오 · 대행사는 처리위탁 고지. 앱 푸시는 휴대폰 알림 권한으로 끄고 켬. 광고성 알림은 2차에서 보낼 때 별도 수신 동의(2년마다 재확인, 야간 별도 동의). 변호사 확인 필요 |
@@ -78,7 +78,7 @@
 
 **변호사 검토 때 물을 것**
 - 위치정보사업 허가 · 등록이 따로 필요한지. 기기 OS 가 준 좌표를 받아 우리 서비스에만 쓰는 경우라 위치기반서비스사업 신고만으로 되는지
-- 요원(발렛 사업자)에게 **좌표가 아닌 예상 도착 시각**만 보여주는 것이 개인위치정보 제3자 제공(제19조 제2항 · 제3항, 제공 때마다 이용자에게 통보)에 해당하는지. 가공값이라 아니라고 보지만, 보수적으로 도착 알림 완료 문구에 "요원에게 예상 도착 시각을 알렸어요" 를 넣는 방안
+- 기사(발렛 사업자)에게 **좌표가 아닌 예상 도착 시각**만 보여주는 것이 개인위치정보 제3자 제공(제19조 제2항 · 제3항, 제공 때마다 이용자에게 통보)에 해당하는지. 가공값이라 아니라고 보지만, 보수적으로 도착 알림 완료 문구에 "기사에게 예상 도착 시각을 알렸어요" 를 넣는 방안
 - 길찾기 API 제공사(카카오모빌리티)에 출발 · 도착 좌표를 보내는 것을 처리 위탁으로 볼 수 있는지
 - 확인자료 보관 기간(초안 6개월)
 - 업체 찾기 지도처럼 좌표를 **기기 밖으로 보내지 않고** 화면에서만 쓰는 경우도 개인위치정보 수집 · 이용으로 보고 동의 · 확인자료를 받아야 하는지(지금은 받는 쪽으로 만듦), 이용 목적을 더할 때 기존 동의 회원에게 다시 동의를 받아야 하는지
@@ -92,23 +92,23 @@
 |---|---|---|
 | 비회원 동의 기록 저장 | 고객 | **저장함**: 비회원 출차 요청 API 가 `guest_consents` 에 세션 · 이용약관 · 제3자 제공 · 문서 버전 · 시각을 기록(동의 화면은 [#198](https://github.com/justgo-valet/makkigo/pull/198)) |
 | 앱 첫 실행 접근 권한 안내 (위치 · 알림 = 선택) | Flutter | **미구현.** 정보통신망법 제22조의2 |
-| 애플 리프레시 토큰 암호화 저장 | 고객 · 요원 | 평문 저장 중 (`user_social_accounts` · `staff_social_accounts` 의 `provider_refresh_token`) |
+| 애플 리프레시 토큰 암호화 저장 | 고객 · 기사 | 평문 저장 중 (`user_social_accounts` · `staff_social_accounts` 의 `provider_refresh_token`) |
 | 개인정보처리시스템(운영 DB) 접속 기록 1년 보관 · 점검 | 운영 | **미설정.** 안전성 확보조치 기준 제8조. 5432 는 인터넷에 닫았고(2026-12) 접속은 SSM(포트 포워딩 · 서버 안)뿐이라 접속 기록은 CloudTrail 에 남음. 그래도 DB 자체 접속 로그 보관 · 점검은 아직 안 함 |
 | 알림톡 발송 연동 | 고객 | **미구현.** 정책은 푸시를 못 받으면 알림톡으로 보낸다고 함. 연동 전에는 휴대폰 번호 인증이 없어 남의 번호로 차량 번호 · 요금이 갈 위험을 먼저 봐야 함 |
-| 요원 앱 완료 세션 표시 기간 제한 | 요원 | 제3자 제공 보유 기간 "이용이 끝날 때까지". 출차 완료 목록을 만들 때 표시 기간을 짧게 |
-| 이용 기록 · 동의 기록 5년 뒤 삭제 작업 | 고객 · 요원 | 없음. 2031년 전에 정기 작업에 추가. 요원 쪽은 탈퇴 · 닫힌 부스 · 업체의 사업장 정보 · 요금 · 계좌와 활동 기록 |
+| 파트너 앱 완료 세션 표시 기간 제한 | 기사 | 제3자 제공 보유 기간 "이용이 끝날 때까지". 출차 완료 목록을 만들 때 표시 기간을 짧게 |
+| 이용 기록 · 동의 기록 5년 뒤 삭제 작업 | 고객 · 기사 | 없음. 2031년 전에 정기 작업에 추가. 기사 쪽은 탈퇴 · 닫힌 부스 · 업체의 사업장 정보 · 요금 · 계좌와 활동 기록 |
 | 액세스 토큰 만료 뒤 재진입 확인 | 고객 | [auth.md](../architecture/auth.md#프론트-주의점) 참고 |
 
 ## 개발 · 운영에서 지킬 것 (정보보안)
 
-- **고객 휴대폰 번호는 요원 앱 API 응답에 넣지 않습니다.** 제3자 제공 동의서가 "제공하지 않음" 으로 약속합니다.
+- **고객 휴대폰 번호는 파트너 앱 API 응답에 넣지 않습니다.** 제3자 제공 동의서가 "제공하지 않음" 으로 약속합니다.
 - 푸시 내용에 휴대폰 번호 등을 넣지 않습니다 (잠금 화면 · 국외 이전 최소화).
 - **고객 좌표는 DB · 로그 · 오류 추적에 남기지 않습니다.** 위치기반서비스 동의가 없으면 앱에 위치를 요청하지도, 서버가 좌표를 쓰지도 않습니다.
 - 탈퇴 회원의 휴대폰 번호 · 차량 정보 · 고객 알림 내역은 탈퇴 30일 뒤 정기 작업이 지웁니다 → [runbook.md](../operations/runbook.md#정기-정리-작업). 운영 SSM 에 `USERS_INTERNAL_JOB_TOKEN` 이 있어야 돕니다.
 - 접속 기록(IP)은 수집하지 않습니다. Caddy 접속 로그를 켜게 되면 처리방침 1 · 2 절에 항목과 보관 기간을 다시 넣습니다.
 - 운영 DB 직접 접속 기록을 1년 이상 남기고 점검합니다 (위 할 일 표, 미설정). DB 백업에도 같은 보관 기간을 적용합니다.
-- 로그인 화면에는 약관 · 처리방침 안내를 두지 않습니다 (2026-10-29, 고객 · 요원 앱 같음). 처리방침 공개(개인정보 보호법 제30조)는 공개 주소와 앱 안 마이페이지로, 필수 동의는 가입 동의 시트로 합니다. 로그인 직후 동의 전에 저장하는 소셜 식별자는 계약 체결 · 이행 근거라 그 자리에서 고지할 의무는 없다고 보았습니다. 변호사 확인 필요.
-- 처리방침 공개 주소 `https://app.makkigo.com/privacy` (로그인 없이 열림)를 두 스토어에 등록합니다 (고객 · 요원 앱 같음). 앱 안에서는 고객 앱 마이페이지 "약관 및 정책", 요원 앱 설정 "약관 및 정책" 에서 엽니다. 스토어 지원 URL 은 `https://app.makkigo.com/support` (문의 이메일 · 사업자 정보, 본문 [support.ts](../../apps/users/features/consent/documents/support.ts), 두 앱 같음) 입니다. 이용약관 주소는 `https://app.makkigo.com/terms` 입니다. Play 데이터 보안 양식의 계정 삭제 주소는 `https://app.makkigo.com/account-deletion` (고객 앱, 본문 [accountDeletion.ts](../../apps/users/features/consent/documents/accountDeletion.ts)), 요원 앱은 `https://valet.makkigo.com/account-deletion` ([page.tsx](../../apps/valetagents/app/account-deletion/page.tsx)) 입니다. App Store 개인정보 라벨 · Play 데이터 보안 양식을 처리방침과 맞춥니다.
+- 로그인 화면에는 약관 · 처리방침 안내를 두지 않습니다 (2026-10-29, 고객 · 파트너 앱 같음). 처리방침 공개(개인정보 보호법 제30조)는 공개 주소와 앱 안 마이페이지로, 필수 동의는 가입 동의 시트로 합니다. 로그인 직후 동의 전에 저장하는 소셜 식별자는 계약 체결 · 이행 근거라 그 자리에서 고지할 의무는 없다고 보았습니다. 변호사 확인 필요.
+- 처리방침 공개 주소 `https://app.makkigo.com/privacy` (로그인 없이 열림)를 두 스토어에 등록합니다 (고객 · 파트너 앱 같음). 앱 안에서는 고객 앱 마이페이지 "약관 및 정책", 파트너 앱 설정 "약관 및 정책" 에서 엽니다. 스토어 지원 URL 은 `https://app.makkigo.com/support` (문의 이메일 · 사업자 정보, 본문 [support.ts](../../apps/users/features/consent/documents/support.ts), 두 앱 같음) 입니다. 이용약관 주소는 `https://app.makkigo.com/terms` 입니다. Play 데이터 보안 양식의 계정 삭제 주소는 `https://app.makkigo.com/account-deletion` (고객 앱, 본문 [accountDeletion.ts](../../apps/users/features/consent/documents/accountDeletion.ts)), 파트너 앱은 `https://valet.makkigo.com/account-deletion` ([page.tsx](../../apps/valetagents/app/account-deletion/page.tsx)) 입니다. App Store 개인정보 라벨 · Play 데이터 보안 양식을 처리방침과 맞춥니다.
 - 비회원 QR 화면에 차량 번호 제공 동의와 "개인정보 처리방침" 링크를 둡니다 (위 할 일 표).
 
 ## 버전

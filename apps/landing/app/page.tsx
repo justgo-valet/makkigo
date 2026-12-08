@@ -36,9 +36,9 @@ const faqs = [
       "이용하는 스토어의 요금 기준표와 발렛 티켓에서 확인할 수 있어요. 요금과 운영 방식은 스토어마다 다를 수 있어요.",
   },
   {
-    question: "발렛 요원은 어떻게 시작하나요?",
+    question: "발렛 기사는 어떻게 시작하나요?",
     answer:
-      "요원용 서비스에 로그인하고 파트너 약관에 동의한 뒤, 근무할 스토어를 검색해 등록하면 차량을 관리할 수 있어요.",
+      "파트너용 서비스에 로그인하고 파트너 약관에 동의한 뒤, 근무할 스토어를 검색해 등록하면 차량을 관리할 수 있어요.",
   },
   {
     question: "스토어 관리자 계정은 어떻게 사용하나요?",
@@ -164,7 +164,7 @@ export default function Home() {
             </div>
             <div className="partner-grid">
               <article>
-                <p className="audience">발렛 요원 · 마끼고 파트너</p>
+                <p className="audience">발렛 기사 · 마끼고 파트너</p>
                 <h3>현장의 흐름에 집중하세요.</h3>
                 <p>
                   차량 등록과 출차 요청 확인을 한곳에서.
@@ -173,7 +173,7 @@ export default function Home() {
                 </p>
                 <StoreButtons app="partner" />
                 <a className="partner-web-link" href={links.agent}>
-                  웹에서 요원 서비스 열기 <span aria-hidden="true">↗</span>
+                  웹에서 기사 서비스 열기 <span aria-hidden="true">↗</span>
                 </a>
               </article>
               <article>
@@ -236,7 +236,7 @@ export default function Home() {
               고객 서비스 <span aria-hidden="true">↗</span>
             </a>
             <a href={links.agent}>
-              요원 서비스 <span aria-hidden="true">↗</span>
+              기사 서비스 <span aria-hidden="true">↗</span>
             </a>
             <a href={links.merchant}>
               스토어 관리자 <span aria-hidden="true">↗</span>

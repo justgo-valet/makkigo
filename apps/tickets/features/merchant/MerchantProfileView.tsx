@@ -63,9 +63,9 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
           </section>
 
           <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
-            <h2 className="font-bold">등록 요원</h2>
+            <h2 className="font-bold">등록 기사</h2>
             {profile.agents.length === 0 ? (
-              <p className="mt-3 text-sm text-(--tertiary-color)">등록된 요원이 없어요.</p>
+              <p className="mt-3 text-sm text-(--tertiary-color)">등록된 기사가 없어요.</p>
             ) : (
               <ul className="mt-2 divide-y divide-black/5">
                 {profile.agents.map((agent) => (
@@ -120,7 +120,7 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
               )}
             </>
           ) : (
-            <p className="mt-3 text-sm text-(--tertiary-color)">등록된 요원이 생기면 QR 을 쓸 수 있어요.</p>
+            <p className="mt-3 text-sm text-(--tertiary-color)">등록된 기사가 생기면 QR 을 쓸 수 있어요.</p>
           )}
         </section>
       </div>

@@ -12,7 +12,7 @@
                                               └ Docker
                                                 ├ caddy        :80 · :443  HTTPS, 주소별 연결
                                                 ├ users        :3001       고객 앱  app.makkigo.com
-                                                ├ valetagents  :3000       요원 앱  valet.makkigo.com
+                                                ├ valetagents  :3000       파트너 앱  valet.makkigo.com
                                                 ├ tickets      :3002       업체 관리자 포털  tickets.makkigo.com
                                                 ├ admin        :3003       슈퍼 어드민  admin.makkigo.com
                                                 ├ merchant-upload-cleanup  내부 hourly runner (포트 없음)
@@ -128,7 +128,7 @@ EC2 실행 역할에 정적 access key를 넣지 않고 default credential chain
 ```
 
 - 브라우저 presigned POST는 `merchants/staging/{uuid}.{확장자}`(슈퍼 어드민, 2026-11-19) 또는
-  `booths/staging/merchants/{merchantId}/{uuid}.{확장자}`(부스 위치 사진, 슈퍼 어드민 · 업체 관리자 포털, 2026-11-30) 또는 `tickets/staging/{staffId}/{merchantId}/...` 에만 발급합니다. 부스 위치 사진은 완료 요청 때 검사 뒤 `booths/final/merchants/{merchantId}/` 로 복사합니다. 요원 앱은 2026-11-30 부터 부스 사진을 올리지 않습니다(옛 `booths/staging/{staffId}/…` 발급은 없앰). 검증된 티켓 이미지는 `tickets/final/...`로 복사합니다.
+  `booths/staging/merchants/{merchantId}/{uuid}.{확장자}`(부스 위치 사진, 슈퍼 어드민 · 업체 관리자 포털, 2026-11-30) 또는 `tickets/staging/{staffId}/{merchantId}/...` 에만 발급합니다. 부스 위치 사진은 완료 요청 때 검사 뒤 `booths/final/merchants/{merchantId}/` 로 복사합니다. 파트너 앱은 2026-11-30 부터 부스 사진을 올리지 않습니다(옛 `booths/staging/{staffId}/…` 발급은 없앰). 검증된 티켓 이미지는 `tickets/final/...`로 복사합니다.
 - final write는 서버 conditional CopyObject만 허용합니다. 브라우저/IAM에 final PutObject를
   허용하지 않는 별도 bucket policy 검증이 release gate입니다.
 - 앱은 Head/Get range 검증과 조건부 copy, 삭제에 같은 `s3:GetObject`/`DeleteObject` 권한을
@@ -140,7 +140,7 @@ CORS 는 기존 GET · HEAD 규칙에 POST 규칙을 하나 더한 형태입니�
 {"AllowedOrigins":["https://tickets.makkigo.com","https://valet.makkigo.com","https://app.makkigo.com","http://localhost:3000","http://localhost:3002","https://admin.makkigo.com","http://localhost:3003"],"AllowedMethods":["POST"],"AllowedHeaders":["*"],"MaxAgeSeconds":300}
 ```
 
-CORS 는 인증 · 쓰기 권한을 주지 않습니다. 2026-10-13 에 로컬 요원 앱에서 이 버킷으로 presigned POST,
+CORS 는 인증 · 쓰기 권한을 주지 않습니다. 2026-10-13 에 로컬 파트너 앱에서 이 버킷으로 presigned POST,
 조건부 copy, 삭제, 업체 등록까지 실제로 돌려 확인했습니다(로컬 전용 IAM 사용자의 키 사용).
 
 #### staging 비공개
@@ -220,6 +220,6 @@ Caddy 가 Let's Encrypt 인증서를 자동 발급 · 갱신합니다 (90일, �
 
 | 서비스 | 내용 |
 |---|---|
-| 애플 | 팀 `8Z9ZNRXURC`, App ID `com.makkigo.user`, Services ID `com.makkigo.user.web` (고객 · 요원 콜백 등록) |
+| 애플 | 팀 `8Z9ZNRXURC`, App ID `com.makkigo.user`, Services ID `com.makkigo.user.web` (고객 · 기사 콜백 등록) |
 | 고객 앱 ID | `com.makkigo.user` (iOS 번들 ID = Android 패키지명) → [mobile.md](../architecture/mobile.md) |
 | 카카오 · 구글 | 각 개발자 콘솔에 OAuth 앱 (콜백: `https://app.makkigo.com/...`, `https://valet.makkigo.com/...`) |

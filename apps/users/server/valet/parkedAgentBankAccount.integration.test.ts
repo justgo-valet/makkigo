@@ -42,9 +42,9 @@ beforeAll(async () => {
         role: "VALET_AGENT",
         bankAccounts: {
           create: [
-            account("주차 요원 예전", "2026-11-01T00:00:00.000Z"),
-            account("주차 요원", "2026-11-20T00:00:00.000Z"),
-            account("주차 요원 예정", "2026-12-10T00:00:00.000Z"),
+            account("주차 기사 예전", "2026-11-01T00:00:00.000Z"),
+            account("주차 기사", "2026-11-20T00:00:00.000Z"),
+            account("주차 기사 예정", "2026-12-10T00:00:00.000Z"),
           ],
         },
       },
@@ -53,7 +53,7 @@ beforeAll(async () => {
     prisma.staff.create({
       data: {
         role: "VALET_AGENT",
-        bankAccounts: { create: account("다른 요원", "2026-11-25T00:00:00.000Z") },
+        bankAccounts: { create: account("다른 기사", "2026-11-25T00:00:00.000Z") },
       },
       select: { id: true },
     }),
@@ -97,7 +97,7 @@ afterAll(async () => {
 describe.skipIf(!process.env.TEST_DATABASE_URL)("pickup bank account", () => {
   it("shows the parking agent's current account", async () => {
     await expect(getCurrentSession(userId, NOW)).resolves.toMatchObject({
-      bankAccount: { bankName: "테스트은행", accountNumber: "123-456", accountHolder: "주차 요원" },
+      bankAccount: { bankName: "테스트은행", accountNumber: "123-456", accountHolder: "주차 기사" },
     });
   });
 

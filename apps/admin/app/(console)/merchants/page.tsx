@@ -45,7 +45,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
       <SearchForm query={query} placeholder="스토어 이름으로 검색">
         <label className="flex shrink-0 items-center gap-2 text-sm">
           <input type="checkbox" name="linked" value="1" defaultChecked={linkedOnly} className="size-4 accent-primary" />
-          요원이 있는 스토어만
+          기사가 있는 스토어만
         </label>
       </SearchForm>
       <div className="rounded-xl border bg-white px-2">
@@ -57,7 +57,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
               <TableHead>출처</TableHead>
               <TableHead>주소</TableHead>
               <TableHead>전화번호</TableHead>
-              <TableHead className="text-right">등록 요원</TableHead>
+              <TableHead className="text-right">등록 기사</TableHead>
               <TableHead className="text-right">관리자</TableHead>
               <TableHead>등록한 날</TableHead>
             </TableRow>
