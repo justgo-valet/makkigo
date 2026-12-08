@@ -93,7 +93,7 @@ export default function MerchantMapSheet({
     <>
       <section
         ref={sheetRef}
-        aria-label="이 지역 발렛 업체 목록"
+        aria-label="이 지역 발렛 스토어 목록"
         style={style ?? { visibility: "hidden" }}
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[20px] bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.12)] transition-transform duration-250 ease-out"
       >
@@ -113,17 +113,17 @@ export default function MerchantMapSheet({
           {isEmpty ? (
             <div className="flex flex-col items-center gap-1.5 pt-1 pb-3 text-center">
               <h1 className="text-[17px] font-bold text-(--base-color)" aria-live="polite">
-                이 지역엔 아직 발렛 업체가 없어요
+                이 지역엔 아직 발렛 스토어가 없어요
               </h1>
               <p className="text-[13px] break-keep text-slate-500">
-                지도를 넓히거나 업체명으로 검색해 보세요
+                지도를 넓히거나 스토어명으로 검색해 보세요
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-1 pt-1 pb-2">
               <div className="flex items-baseline justify-between gap-3">
                 <h1 className="text-lg font-bold text-(--base-color)" aria-live="polite">
-                  이 지역 발렛 업체{" "}
+                  이 지역 발렛 스토어{" "}
                   <span className="text-(--primary-color)">{merchants.length}곳</span>
                 </h1>
                 {!isCollapsed && (
@@ -149,10 +149,10 @@ export default function MerchantMapSheet({
             <div className="flex flex-col gap-4 pt-3">
               {nearest && (
                 <div className="flex flex-col gap-2">
-                  <p className="text-[13px] font-bold text-slate-500">가장 가까운 발렛 업체</p>
+                  <p className="text-[13px] font-bold text-slate-500">가장 가까운 발렛 스토어</p>
                   <button
                     type="button"
-                    aria-label={`${nearest.merchant.name}, ${formatDistance(nearest.distanceMeters)}, 지도를 이 업체 주변으로 옮기기`}
+                    aria-label={`${nearest.merchant.name}, ${formatDistance(nearest.distanceMeters)}, 지도를 이 스토어 주변으로 옮기기`}
                     className="flex items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3 text-left"
                     onClick={() => onFocusMerchant(nearest.merchant)}
                   >

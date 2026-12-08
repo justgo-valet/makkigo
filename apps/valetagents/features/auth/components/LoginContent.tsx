@@ -38,7 +38,7 @@ export default function LoginContent({ error, merchantAdminLoginUrl }: Readonly<
           aria-disabled={pending}
           className="mt-1 self-center px-3 py-2 text-sm aria-disabled:pointer-events-none aria-disabled:opacity-50 text-(--tertiary-color) underline-offset-4 hover:underline"
         >
-          업체 관리자이신가요? <span className="font-semibold text-(--base-color)">업체 관리자 로그인</span>
+          스토어 관리자이신가요? <span className="font-semibold text-(--base-color)">스토어 관리자 로그인</span>
         </a>
       }
     />

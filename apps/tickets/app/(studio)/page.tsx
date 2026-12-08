@@ -41,7 +41,7 @@ export default async function TicketsPage() {
               <Plus className="size-6" aria-hidden />
             </span>
             <span className="font-semibold">첫 티켓 만들기</span>
-            <span className="text-sm text-(--tertiary-color)">글자와 이미지를 올려 업체만의 티켓을 꾸며 보세요.</span>
+            <span className="text-sm text-(--tertiary-color)">글자와 이미지를 올려 스토어만의 티켓을 꾸며 보세요.</span>
           </Link>
         ) : (
           <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 sm:gap-6">

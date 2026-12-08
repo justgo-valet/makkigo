@@ -8,7 +8,7 @@ import type { NextRequest } from "next/server";
 
 const ERROR_MESSAGES = {
   UNAUTHORIZED: "로그인이 필요합니다.",
-  INTERNAL_SERVER_ERROR: "지도에 보여줄 업체를 불러오지 못했습니다.",
+  INTERNAL_SERVER_ERROR: "지도에 보여줄 스토어를 불러오지 못했습니다.",
 } as const;
 
 /**

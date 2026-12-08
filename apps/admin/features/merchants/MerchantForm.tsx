@@ -63,7 +63,7 @@ const FIELDS: {
   inputMode?: "decimal" | "numeric" | "tel";
   pattern?: string;
 }[] = [
-  { name: "name", label: "업체 이름", required: true },
+  { name: "name", label: "스토어 이름", required: true },
   { name: "address", label: "주소", required: true },
   { name: "addressDetail", label: "상세 주소" },
   { name: "postalCode", label: "우편번호", inputMode: "numeric", pattern: "\\d{5}" },
@@ -125,7 +125,7 @@ export default function MerchantForm({
               router.push(`/merchants/${id}`);
             }
           } catch (cause) {
-            setError(getErrorMessage(cause, "업체를 저장하지 못했어요."));
+            setError(getErrorMessage(cause, "스토어를 저장하지 못했어요."));
           } finally {
             setPending(false);
           }
@@ -164,7 +164,7 @@ export default function MerchantForm({
                 id="kakaoPlaceId"
                 value={values.kakaoPlaceId}
                 readOnly
-                placeholder="직접 입력한 업체는 비어 있어요"
+                placeholder="직접 입력한 스토어는 비어 있어요"
               />
               {values.kakaoPlaceId && (
                 <Button type="button" variant="ghost" onClick={() => set({ kakaoPlaceId: "" })}>
@@ -176,7 +176,7 @@ export default function MerchantForm({
           {error && <FieldError className="col-span-2">{error}</FieldError>}
           <div className="col-span-2 flex items-center gap-3">
             <Button type="submit" disabled={pending}>
-              {merchantId ? "저장" : "업체 추가"}
+              {merchantId ? "저장" : "스토어 추가"}
             </Button>
             {saved && <span className="text-sm text-emerald-700">저장했어요.</span>}
           </div>

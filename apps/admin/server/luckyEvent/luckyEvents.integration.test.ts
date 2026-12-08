@@ -56,7 +56,7 @@ beforeAll(async () => {
   service = await import("./luckyEvents");
   const suffix = uniqueSuffix();
   adminId = (await prisma.admin.create({ data: { loginId: `lucky-${suffix}`, passwordHash: "x", name: "테스트" } })).id;
-  merchantId = (await prisma.merchant.create({ data: { name: `행운 업체 ${suffix}`, address: "서울" } })).id;
+  merchantId = (await prisma.merchant.create({ data: { name: `행운 스토어 ${suffix}`, address: "서울" } })).id;
 });
 
 beforeEach(async () => {
@@ -72,7 +72,7 @@ afterAll(async () => {
 });
 
 describe("행운 스크래치 이벤트 저장", () => {
-  it("고른 업체와 함께 만들고 상세로 읽는다", async () => {
+  it("고른 스토어와 함께 만들고 상세로 읽는다", async () => {
     const created = await createEvent({ merchantScope: "SELECTED", merchantIds: [merchantId] });
     expect(created.ok).toBe(true);
     if (!created.ok) return;
@@ -81,7 +81,7 @@ describe("행운 스크래치 이벤트 저장", () => {
     expect(event?.merchants.map(({ id }) => id)).toEqual([merchantId]);
   });
 
-  it("없는 업체를 고르면 거절", async () => {
+  it("없는 스토어를 고르면 거절", async () => {
     const created = await createEvent({ merchantScope: "SELECTED", merchantIds: [2_000_000_000] });
     expect(created).toEqual({ ok: false, reason: "MERCHANT_NOT_FOUND" });
   });

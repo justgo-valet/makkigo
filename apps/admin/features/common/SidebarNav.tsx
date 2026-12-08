@@ -16,9 +16,9 @@ const isLuckyWinnersPath = (pathname: string) =>
 
 const ITEMS: readonly NavItem[] = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
-  { href: "/merchants", label: "업체", icon: Store },
-  { href: "/merchant-import", label: "업체 수집", icon: CloudDownload },
-  { href: "/merchant-admins", label: "업체 관리자", icon: UserCog },
+  { href: "/merchants", label: "스토어", icon: Store },
+  { href: "/merchant-import", label: "스토어 수집", icon: CloudDownload },
+  { href: "/merchant-admins", label: "스토어 관리자", icon: UserCog },
   { href: "/merchant-account-requests", label: "계정 요청", icon: Inbox },
   { href: "/valet-sessions", label: "발렛 세션", icon: Car },
   { href: "/car-praises", label: "차종 칭찬 문구", icon: Sparkles },

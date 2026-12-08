@@ -134,7 +134,7 @@ describe("buildTicketScratch", () => {
 
 describe("renderLuckyRules", () => {
   const base = {
-    rulesText: "기간: {기간}\n\n{대상 업체}에서 하루 {하루 장수}장까지 긁어요.",
+    rulesText: "기간: {기간}\n\n{대상 스토어}에서 하루 {하루 장수}장까지 긁어요.",
     startsAt: new Date("2026-11-30T15:00:00.000Z"),
     endsAt: new Date("2026-12-31T15:00:00.000Z"),
     merchantNames: null,
@@ -144,7 +144,7 @@ describe("renderLuckyRules", () => {
   it("fills the period in Korean time, the merchants and the daily limit", () => {
     expect(renderLuckyRules(base)).toEqual([
       "기간: 2026.12.1 00:00 ~ 2027.1.1 00:00",
-      "마끼고 제휴 업체에서 하루 10장까지 긁어요.",
+      "마끼고 제휴 스토어에서 하루 10장까지 긁어요.",
     ]);
   });
 

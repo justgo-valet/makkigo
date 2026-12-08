@@ -20,8 +20,8 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
   return (
     <main className="mx-auto max-w-6xl px-4 pt-8 pb-[calc(2.5rem+var(--safe-area-inset-bottom))] sm:px-6 sm:pt-10">
       <div className="print:hidden">
-        <h1 className="text-2xl font-bold tracking-tight">업체 정보</h1>
-        <p className="mt-1 text-sm text-(--tertiary-color)">업체 정보를 바꾸려면 마끼고 운영팀에 문의해 주세요.</p>
+        <h1 className="text-2xl font-bold tracking-tight">스토어 정보</h1>
+        <p className="mt-1 text-sm text-(--tertiary-color)">스토어 정보를 바꾸려면 마끼고 운영팀에 문의해 주세요.</p>
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -87,7 +87,7 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
         <section className="flex flex-col items-center self-start rounded-2xl bg-white px-6 py-8 text-center ring-1 ring-black/5 print:ring-0">
           <h2 className="font-bold print:hidden">고객용 QR 코드</h2>
           <p className="mt-1 text-xs break-keep text-(--tertiary-color) print:hidden">
-            업체에 붙여 두면 고객이 QR 을 찍고 차량 번호를 넣어 티켓을 보고 출차를 요청할 수 있어요.
+            스토어에 붙여 두면 고객이 QR 을 찍고 차량 번호를 넣어 티켓을 보고 출차를 요청할 수 있어요.
           </p>
           <p className="mt-5 text-lg font-bold">{profile.name}</p>
           {profile.qr.usable ? (

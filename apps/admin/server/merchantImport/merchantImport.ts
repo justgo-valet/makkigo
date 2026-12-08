@@ -109,7 +109,7 @@ const importTarget = async (target: { id: number; signguCode: string; industryCo
   const live = existing.filter(({ importTargetId, deleted }) => importTargetId === target.id && !deleted).length;
   if (plan.deleteIds.length > Math.max(MASS_DELETE_MIN, live * MASS_DELETE_RATIO)) {
     throw new PublicDataError(
-      `이번 결과대로면 이 대상 업체 ${live}곳 중 ${plan.deleteIds.length}곳을 지워야 해서 아무것도 바꾸지 않고 멈췄습니다. API 응답을 확인해 주세요.`,
+      `이번 결과대로면 이 대상 스토어 ${live}곳 중 ${plan.deleteIds.length}곳을 지워야 해서 아무것도 바꾸지 않고 멈췄습니다. API 응답을 확인해 주세요.`,
     );
   }
   let inserted = 0;

@@ -52,7 +52,7 @@ export default function MerchantDetailView({
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
-        <h2 className="flex-1 text-lg font-bold text-(--base-color)">업체 정보</h2>
+        <h2 className="flex-1 text-lg font-bold text-(--base-color)">스토어 정보</h2>
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
@@ -87,7 +87,7 @@ export default function MerchantDetailView({
         disabled={!merchant}
         onClick={() => detail.choose(onChoose)}
       >
-        이 업체 선택하기
+        이 스토어 선택하기
       </Button>
     </div>
   );
@@ -108,7 +108,7 @@ function MerchantInfo({
         <p className="text-xs break-keep text-(--tertiary-color)">{formatAddress(merchant)}</p>
       </div>
 
-      <PhotoStrip label="업체 사진" altPrefix={`${merchant.name} 사진`} urls={merchant.photoUrls} />
+      <PhotoStrip label="스토어 사진" altPrefix={`${merchant.name} 사진`} urls={merchant.photoUrls} />
 
       {booth && booth.photoUrls.length > 0 && (
         <section className="flex flex-col gap-2">
@@ -129,7 +129,7 @@ function MerchantInfo({
 
 function DetailSkeleton() {
   return (
-    <div aria-busy className="flex flex-col gap-3.5" aria-label="업체 정보를 불러오고 있어요">
+    <div aria-busy className="flex flex-col gap-3.5" aria-label="스토어 정보를 불러오고 있어요">
       <div className="h-[120px] animate-pulse rounded-[10px] bg-slate-100" />
       <div className="flex flex-col gap-1">
         <div className="h-5 w-2/3 animate-pulse rounded-md bg-slate-100" />

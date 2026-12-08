@@ -42,7 +42,7 @@ describe("listMapMerchants", () => {
     vi.restoreAllMocks();
   });
 
-  it("고를 수 있고 좌표가 있는 업체만 묻고, 대표 사진 · 요원 요금 범위를 붙인다", async () => {
+  it("고를 수 있고 좌표가 있는 스토어만 묻고, 대표 사진 · 요원 요금 범위를 붙인다", async () => {
     const now = new Date("2026-12-06T00:00:00Z");
     mocks.prisma.merchant.findMany.mockResolvedValue([row()]);
 

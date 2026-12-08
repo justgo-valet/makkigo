@@ -6,7 +6,7 @@ import type { MerchantSearchItem, RegisterMerchantBody } from "@/libs/merchant/c
 const searchMerchants = async (query: string, signal?: AbortSignal): Promise<MerchantSearchItem[]> => {
   const response = await apiClient.get("merchants", { searchParams: { q: query }, signal }).json<unknown>();
   const result = merchantSearchResponseSchema.safeParse(response);
-  if (!result.success) throw new Error("유효하지 않은 업체 검색 응답입니다.");
+  if (!result.success) throw new Error("유효하지 않은 스토어 검색 응답입니다.");
   return result.data.items;
 };
 

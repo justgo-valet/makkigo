@@ -20,7 +20,7 @@ import type { MerchantSearchResult } from "@/features/merchant/merchantSearchRes
 const MAP_PATH = "/merchants";
 
 const MESSAGES = {
-  idle: "업체명이나 초성을 입력해 주세요",
+  idle: "스토어명이나 초성을 입력해 주세요",
   loading: "검색하고 있어요",
   empty: "검색 결과가 없어요",
 } as const;
@@ -146,8 +146,8 @@ export default function MerchantSearchScreen() {
             type="search"
             inputMode="search"
             enterKeyHint="search"
-            aria-label="업체 검색어"
-            placeholder="업체명 또는 초성으로 검색"
+            aria-label="스토어 검색어"
+            placeholder="스토어명 또는 초성으로 검색"
             ref={inputRef}
             className="min-w-0 flex-1 bg-transparent text-base text-(--base-color) outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
             value={search.keyword}

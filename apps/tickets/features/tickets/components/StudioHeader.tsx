@@ -10,7 +10,7 @@ import LogoutButton from "@/features/auth/LogoutButton";
 
 const NAV_ITEMS = [
   { href: "/", label: "티켓", match: (path: string) => path === "/" || path.startsWith("/tickets") },
-  { href: "/merchant", label: "업체 정보", match: (path: string) => path === "/merchant" },
+  { href: "/merchant", label: "스토어 정보", match: (path: string) => path === "/merchant" },
   { href: "/valet", label: "발렛 현황", match: (path: string) => path === "/valet" },
   { href: "/account/password", label: "비밀번호 변경", match: (path: string) => path === "/account/password" },
 ];
@@ -24,7 +24,7 @@ export default function StudioHeader({ nav = true }: Readonly<{ nav?: boolean }>
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <Image src={makkigoLogo} alt="마끼고" width={84} height={34} priority />
           <span className="h-4 w-px bg-black/10" aria-hidden />
-          <span className="text-sm font-semibold">업체 관리</span>
+          <span className="text-sm font-semibold">스토어 관리</span>
         </Link>
         {nav && (
           <nav

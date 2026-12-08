@@ -19,7 +19,7 @@ const formatLuckyPeriod = (startsAt: Date, endsAt: Date) =>
   `${formatKstDate(startsAt)} ~ ${formatKstDate(new Date(endsAt.getTime() - 1))}`;
 
 const describeMerchants = (scope: "ALL" | "SELECTED", names: string[]) => {
-  if (scope === "ALL" || names.length === 0) return "마끼고 발렛 모든 업체";
+  if (scope === "ALL" || names.length === 0) return "마끼고 발렛 모든 스토어";
   if (names.length <= 3) return names.join(", ");
   return `${names.slice(0, 3).join(", ")} 등 ${names.length}곳`;
 };
@@ -31,7 +31,7 @@ const fillLuckyRules = (
 ) =>
   rulesText
     .replaceAll("{기간}", values.period)
-    .replaceAll("{대상 업체}", values.merchants)
+    .replaceAll("{대상 스토어}", values.merchants)
     .replaceAll(
       "{하루 장수}",
       values.dailyLimit === null ? "제한 없이" : String(values.dailyLimit),

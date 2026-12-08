@@ -19,7 +19,7 @@ const store = (publicDataId: string, overrides: Partial<ImportStore> = {}): Impo
 
 const merchant = (id: number, overrides: Partial<ExistingMerchant> = {}): ExistingMerchant => ({
   id,
-  name: `업체 ${id}`,
+  name: `스토어 ${id}`,
   latitude: null,
   longitude: null,
   publicDataId: null,

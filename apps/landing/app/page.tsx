@@ -12,11 +12,11 @@ const links = {
 const steps = [
   {
     title: "도착해서, 차량을 맡겨요",
-    description: "방문한 업체에서 차량을 맡겨 주세요. 업체 QR로도 이용을 시작할 수 있어요.",
+    description: "방문한 스토어에서 차량을 맡겨 주세요. 스토어 QR로도 이용을 시작할 수 있어요.",
   },
   {
     title: "내 차의 상태를 확인하고",
-    description: "발렛 티켓에서 차량의 주차 상태와 업체의 이용 안내를 확인하세요.",
+    description: "발렛 티켓에서 차량의 주차 상태와 스토어의 이용 안내를 확인하세요.",
   },
   {
     title: "떠날 때, 출차를 요청해요",
@@ -28,22 +28,22 @@ const faqs = [
   {
     question: "앱을 설치해야만 이용할 수 있나요?",
     answer:
-      "업체에 비치된 QR을 스캔하면 비회원도 브라우저에서 이용할 수 있어요. 이용 가능한 업체의 현장 안내를 확인해 주세요.",
+      "스토어에 비치된 QR을 스캔하면 비회원도 브라우저에서 이용할 수 있어요. 이용 가능한 스토어의 현장 안내를 확인해 주세요.",
   },
   {
     question: "주차 요금은 어디에서 확인하나요?",
     answer:
-      "이용하는 업체의 요금 기준표와 발렛 티켓에서 확인할 수 있어요. 요금과 운영 방식은 업체마다 다를 수 있어요.",
+      "이용하는 스토어의 요금 기준표와 발렛 티켓에서 확인할 수 있어요. 요금과 운영 방식은 스토어마다 다를 수 있어요.",
   },
   {
     question: "발렛 요원은 어떻게 시작하나요?",
     answer:
-      "요원용 서비스에 로그인하고 파트너 약관에 동의한 뒤, 근무할 업체를 검색해 등록하면 차량을 관리할 수 있어요.",
+      "요원용 서비스에 로그인하고 파트너 약관에 동의한 뒤, 근무할 스토어를 검색해 등록하면 차량을 관리할 수 있어요.",
   },
   {
-    question: "업체 관리자 계정은 어떻게 사용하나요?",
+    question: "스토어 관리자 계정은 어떻게 사용하나요?",
     answer:
-      "운영사에서 발급받은 계정으로 업체 관리자 포털에 로그인해 주세요. 발렛 현황, 티켓 디자인, 요금 기준표와 업체 QR을 관리할 수 있어요.",
+      "운영사에서 발급받은 계정으로 스토어 관리자 포털에 로그인해 주세요. 발렛 현황, 티켓 디자인, 요금 기준표와 스토어 QR을 관리할 수 있어요.",
   },
 ];
 
@@ -177,15 +177,15 @@ export default function Home() {
                 </a>
               </article>
               <article>
-                <p className="audience">업체 관리자</p>
-                <h3>우리 업체의 발렛을 한눈에.</h3>
+                <p className="audience">스토어 관리자</p>
+                <h3>우리 스토어의 발렛을 한눈에.</h3>
                 <p>
                   발렛 현황부터 티켓 디자인과 요금 안내까지.
                   <br />
-                  업체 운영에 필요한 정보를 관리하세요.
+                  스토어 운영에 필요한 정보를 관리하세요.
                 </p>
                 <a className="button ghost" href={links.merchant}>
-                  업체 관리자 로그인 <span aria-hidden="true">↗</span>
+                  스토어 관리자 로그인 <span aria-hidden="true">↗</span>
                 </a>
               </article>
             </div>
@@ -239,7 +239,7 @@ export default function Home() {
               요원 서비스 <span aria-hidden="true">↗</span>
             </a>
             <a href={links.merchant}>
-              업체 관리자 <span aria-hidden="true">↗</span>
+              스토어 관리자 <span aria-hidden="true">↗</span>
             </a>
           </nav>
           <p className="store-credits">

@@ -11,8 +11,8 @@ import { notifyParked } from "@/server/valet/notifyParked";
 import type { NextRequest } from "next/server";
 
 const ERROR_RESPONSES = {
-  MERCHANT_REQUIRED: { status: 400, message: "업체를 골라 주세요." },
-  MERCHANT_NOT_REGISTERED: { status: 403, message: "등록한 업체가 아닙니다." },
+  MERCHANT_REQUIRED: { status: 400, message: "스토어를 골라 주세요." },
+  MERCHANT_NOT_REGISTERED: { status: 403, message: "등록한 스토어가 아닙니다." },
   ACTIVE_SESSION_EXISTS: { status: 409, message: "이미 맡아 둔 차량 번호입니다." },
 } as const;
 

@@ -134,7 +134,7 @@ export default function LuckyWinnersTable({
                     </span>{" "}
                     <StatusBadge {...VALET_SESSION_STATUS[session.status]} />
                     <span className="block text-xs text-(--tertiary-color)">
-                      {session.merchant?.name ?? "업체 없음"} · 주차 {session.parkedBy?.name ?? "-"}
+                      {session.merchant?.name ?? "스토어 없음"} · 주차 {session.parkedBy?.name ?? "-"}
                       {session.parkedAt && ` · ${formatDateTime(session.parkedAt)}`}
                       {session.completedAt && ` → 출차 ${formatDateTime(session.completedAt)}`}
                     </span>

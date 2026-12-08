@@ -17,7 +17,7 @@ import { recordLocationUse } from "./recordLocationUse";
 describe("recordLocationUse", () => {
   afterEach(() => vi.clearAllMocks());
 
-  it("주변 업체 찾기가 들어간 위치기반서비스 약관 동의가 없으면 기록하지 않고 거절", async () => {
+  it("주변 스토어 찾기가 들어간 위치기반서비스 약관 동의가 없으면 기록하지 않고 거절", async () => {
     mocks.hasAgreedToConsent.mockResolvedValue(false);
 
     await expect(recordLocationUse(7, { purpose: "NEARBY_MERCHANTS" })).resolves.toEqual({

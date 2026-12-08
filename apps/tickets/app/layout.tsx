@@ -7,8 +7,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "마끼고 업체 관리",
-  description: "업체 관리자가 발렛 티켓을 꾸미고 업체 정보와 발렛 현황을 봅니다.",
+  title: "마끼고 스토어 관리",
+  description: "스토어 관리자가 발렛 티켓을 꾸미고 스토어 정보와 발렛 현황을 봅니다.",
 };
 
 export const viewport: Viewport = {

@@ -18,7 +18,7 @@ export const requireMerchantAdminRequest = async (request: NextRequest) => {
     return { error: apiError("PASSWORD_CHANGE_REQUIRED", "비밀번호를 먼저 바꿔 주세요.", 403) };
   }
   if (!merchantAdmin.merchant) {
-    return { error: apiError("MERCHANT_REQUIRED", "연결된 업체가 없습니다. 운영팀에 문의해 주세요.", 403) };
+    return { error: apiError("MERCHANT_REQUIRED", "연결된 스토어가 없습니다. 운영팀에 문의해 주세요.", 403) };
   }
   return { merchantAdminId: merchantAdmin.id, merchantId: merchantAdmin.merchant.id };
 };

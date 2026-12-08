@@ -46,7 +46,7 @@ describe("이벤트 입력", () => {
   it("끝이 시작보다 앞이면 거절", () => {
     expect(luckyEventBodySchema.safeParse({ ...eventInput(), startsAt: day(5).toISOString(), endsAt: day(2).toISOString() }).success).toBe(false);
   });
-  it("고른 업체만인데 업체가 없으면 거절", () => {
+  it("고른 스토어만인데 스토어가 없으면 거절", () => {
     expect(() => eventInput({ merchantScope: "SELECTED", merchantIds: [] })).toThrow();
   });
   it("% → ppm 은 넷째 자리까지", () => {
@@ -94,7 +94,7 @@ describe("이벤트 만들기 · 고치기", () => {
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-2).toISOString() }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), merchantScope: "SELECTED", merchantIds: [1] }), 0, NOW)).toBe("EVENT_LOCKED_FIELD");
   });
-  it("진행 중 고른 업체는 순서만 달라도 같은 목록이면 통과", () => {
+  it("진행 중 고른 스토어는 순서만 달라도 같은 목록이면 통과", () => {
     const live = stored({ merchantScope: "SELECTED", merchantIds: [2, 1] });
     expect(checkEventUpdate(live, eventInput({ startsAt: day(-1).toISOString(), merchantScope: "SELECTED", merchantIds: [1, 2] }), 0, NOW)).toBeNull();
   });

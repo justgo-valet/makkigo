@@ -40,7 +40,7 @@ describe("estimateArrivalAt", () => {
     expect(result.expectedArrivalAt).toBeInstanceOf(Date);
   });
 
-  it("업체 주소로 좌표를 못 찾으면 MERCHANT_COORDINATES_NOT_FOUND", async () => {
+  it("스토어 주소로 좌표를 못 찾으면 MERCHANT_COORDINATES_NOT_FOUND", async () => {
     mocks.findAddressCoordinates.mockResolvedValue(null);
 
     const result = await estimateArrivalAt(origin, merchantWithoutCoordinates);

@@ -14,7 +14,7 @@ export default function MerchantMap({ target, appKey }: Readonly<MerchantMapProp
 
   return (
     <section
-      aria-label="업체 위치"
+      aria-label="스토어 위치"
       className="relative h-[120px] shrink-0 overflow-hidden rounded-[10px] border border-slate-200 bg-slate-100"
     >
       <div ref={containerRef} className="h-full w-full" aria-hidden={map.state !== "ready"} />
@@ -25,7 +25,7 @@ export default function MerchantMap({ target, appKey }: Readonly<MerchantMapProp
           ) : (
             <>
               <p className="text-xs break-keep text-(--tertiary-color)">
-                지도는 못 불러왔지만 업체는 선택할 수 있어요
+                지도는 못 불러왔지만 스토어는 선택할 수 있어요
               </p>
               <button
                 type="button"

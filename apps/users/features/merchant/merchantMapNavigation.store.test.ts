@@ -38,7 +38,7 @@ describe("merchantMapNavigation", () => {
     expect(stepsBackToHome("detail")).toBeNull();
   });
 
-  it("홈 → 지도면 1칸, 홈 → 지도 → 업체 정보면 2칸", () => {
+  it("홈 → 지도면 1칸, 홈 → 지도 → 스토어 정보면 2칸", () => {
     markMerchantMapFromHome();
     expect(stepsBackToHome("map")).toBe(1);
     expect(stepsBackToHome("detail")).toBeNull();
@@ -46,7 +46,7 @@ describe("merchantMapNavigation", () => {
     expect(stepsBackToHome("detail")).toBe(2);
   });
 
-  it("지도에 돌아오면 업체 정보 · 검색은 뒤에 없음", () => {
+  it("지도에 돌아오면 스토어 정보 · 검색은 뒤에 없음", () => {
     markMerchantMapFromHome();
     markDetailFromMap();
     markSearchFromMap(null);
@@ -79,7 +79,7 @@ describe("merchantMapNavigation", () => {
     expect(takeMapEntry()).toEqual({ focus: null, savedView: SAVED_VIEW });
   });
 
-  it("도착 확인을 띄울 업체를 남겼다가 지움", () => {
+  it("도착 확인을 띄울 스토어를 남겼다가 지움", () => {
     const merchant = { id: 1, name: "청담 한우 다이닝", address: "서울 강남구 도산대로 412" };
     requestArrivalConfirm(merchant);
     expect(peekPendingArrival()).toEqual(merchant);

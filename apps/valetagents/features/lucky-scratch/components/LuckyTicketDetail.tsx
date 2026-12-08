@@ -96,7 +96,7 @@ export default function LuckyTicketDetail({
       )}
       <dl className="mt-2 w-full max-w-sm overflow-hidden rounded-2xl bg-white text-sm text-(--base-color)">
         <Row label="차량 번호" value={formatPlateNumber(ticket.plateNumber)} />
-        <Row label="업체" value={ticket.merchantName ?? "업체 없음"} />
+        <Row label="스토어" value={ticket.merchantName ?? "스토어 없음"} />
         <Row label="주차" value={formatDateTime(ticket.parkedAt)} />
         <Row label="상태" value={ticket.status === "COMPLETED" ? "출차 완료" : "출차 전"} />
       </dl>

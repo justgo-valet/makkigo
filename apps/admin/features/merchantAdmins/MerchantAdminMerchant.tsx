@@ -41,8 +41,8 @@ export default function MerchantAdminMerchant({
           </div>
           <ConfirmButton
             label="연결 해제"
-            title="업체 연결을 해제할까요?"
-            description="이 계정은 티켓 관리 웹에서 업체 정보와 티켓을 볼 수 없게 됩니다."
+            title="스토어 연결을 해제할까요?"
+            description="이 계정은 티켓 관리 웹에서 스토어 정보와 티켓을 볼 수 없게 됩니다."
             confirmLabel="연결 해제"
             onConfirm={async () => {
               await link(null);
@@ -51,7 +51,7 @@ export default function MerchantAdminMerchant({
           />
         </div>
       ) : (
-        <p className="text-sm text-(--tertiary-color)">연결된 업체가 없어요.</p>
+        <p className="text-sm text-(--tertiary-color)">연결된 스토어가 없어요.</p>
       )}
       {editing ? (
         <>
@@ -65,7 +65,7 @@ export default function MerchantAdminMerchant({
                 setEditing(false);
                 router.refresh();
               } catch (cause) {
-                setError(getErrorMessage(cause, "업체를 연결하지 못했어요."));
+                setError(getErrorMessage(cause, "스토어를 연결하지 못했어요."));
               } finally {
                 setPending(false);
               }
@@ -78,7 +78,7 @@ export default function MerchantAdminMerchant({
         </>
       ) : (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setEditing(true)}>
-          {merchant ? "다른 업체로 바꾸기" : "업체 연결"}
+          {merchant ? "다른 스토어로 바꾸기" : "스토어 연결"}
         </Button>
       )}
     </div>
