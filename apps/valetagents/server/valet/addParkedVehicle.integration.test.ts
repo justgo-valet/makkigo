@@ -14,7 +14,7 @@ const merchantIds: number[] = [];
 
 const createMerchant = async () => {
   const { id } = await prisma.merchant.create({
-    data: { name: `integration-add-${uniqueSuffix()}`, address: "서울시 테스트구" },
+    data: { name: `integration-add-${uniqueSuffix()}`, address: "서울시 테스트구", tickets: { create: { versions: { create: { design: {} } } } } },
     select: { id: true },
   });
   merchantIds.push(id);
