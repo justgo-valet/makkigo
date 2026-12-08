@@ -22,7 +22,7 @@ const TERMS_ITEMS = [
 
 type TermsItem = (typeof TERMS_ITEMS)[number];
 
-const getRoleLabel = ({ role }: MenuAccess) => (role === "VALET_AGENT" ? "발렛 요원" : "-");
+const getRoleLabel = ({ role }: MenuAccess) => (role === "VALET_AGENT" ? "발렛 기사" : "-");
 
 const formatWorkTime = (start: string | null, end: string | null) => {
   if (!start || !end) return "설정 안 됨";

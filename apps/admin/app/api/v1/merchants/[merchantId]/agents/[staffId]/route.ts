@@ -18,7 +18,7 @@ export async function DELETE(
     const { merchantId, staffId } = await params;
     const ids = [parseId(merchantId), parseId(staffId)] as const;
     const result = ids[0] && ids[1] ? await removeMerchantAgent(ids[0], ids[1]) : "NOT_FOUND";
-    if (result === "NOT_FOUND") return apiError("AGENT_NOT_FOUND", "등록된 요원을 찾을 수 없습니다.", 404);
+    if (result === "NOT_FOUND") return apiError("AGENT_NOT_FOUND", "등록된 기사를 찾을 수 없습니다.", 404);
     return NextResponse.json({ ok: true, warning: result.warning });
   } catch (error) {
     logError("Failed to remove merchant agent", error);

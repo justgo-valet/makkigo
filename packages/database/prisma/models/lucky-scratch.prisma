@@ -1,6 +1,6 @@
 // 행운 스크래치: 발렛 티켓 뒷면을 긁어 상품에 당첨되는 기간 한정 이벤트 → docs/planning/lucky-scratch.md
 
-// 누가 긁는 이벤트인가: 고객(회원) / 발렛 기사(요원). 상품 · 확률 · 기간을 따로 둔다
+// 누가 긁는 이벤트인가: 고객(회원) / 발렛 기사(발렛 기사). 상품 · 확률 · 기간을 따로 둔다
 enum LuckyAudience {
     CUSTOMER
     AGENT
@@ -90,7 +90,7 @@ model LuckyScratch {
     id                       Int                  @id @default(autoincrement())
     eventId                  Int                  @map("event_id")
     valetSessionId           Int                  @map("valet_session_id")
-    // 고객 이벤트면 회원, 기사 이벤트면 요원. 행이 지워져도 당첨 기록은 남김
+    // 고객 이벤트면 회원, 기사 이벤트면 기사. 행이 지워져도 당첨 기록은 남김
     userId                   Int?                 @map("user_id")
     staffId                  Int?                 @map("staff_id")
     attempt                  Int

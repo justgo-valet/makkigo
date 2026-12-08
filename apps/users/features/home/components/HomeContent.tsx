@@ -121,7 +121,7 @@ export default function HomeContent() {
                 부스 위치 보기
               </Button>
               <InfoBubble label="발렛부스 설명">
-                발렛부스는 요원이 차를 받아 대신 주차하고, 출차할 때 다시 가져다주는 곳이에요.
+                발렛부스는 기사가 차를 받아 대신 주차하고, 출차할 때 다시 가져다주는 곳이에요.
               </InfoBubble>
             </div>
           )}
@@ -170,7 +170,7 @@ export default function HomeContent() {
         <ValetNoticeSheet
           open={cancelArrival.isOpen}
           title="도착 알림을 취소할까요?"
-          description="도착 알림을 받은 발렛 요원님께 취소했다고 알려요"
+          description="도착 알림을 받은 발렛 기사님께 취소했다고 알려요"
           confirmLabel="도착 알림 취소하기"
           pendingLabel="취소하는 중…"
           closeLabel="닫기"
@@ -206,7 +206,7 @@ export default function HomeContent() {
         <ValetNoticeSheet
           open={arrivalDelay.isSentOpen}
           title="지연 알림을 보냈어요"
-          description={`요원님께 ${arrivalDelay.sentDelayText ?? ""} 늦어진다고 알렸어요`}
+          description={`기사님께 ${arrivalDelay.sentDelayText ?? ""} 늦어진다고 알렸어요`}
           confirmLabel="확인"
           onConfirm={arrivalDelay.close}
           onClose={arrivalDelay.close}

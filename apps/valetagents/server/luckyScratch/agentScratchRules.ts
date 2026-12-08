@@ -19,7 +19,7 @@ type AgentScratchCheck =
   | { ok: true; parkedAt: Date }
   | { ok: false; reason: "NOT_MY_PARKING" | "NOT_PARKED" | "NO_TICKET" };
 
-// 그 세션을 주차한 요원이고, 주차가 끝났고(취소 아님), 티켓이 발급됐는가. 고객이 비회원이어도 된다.
+// 그 세션을 주차한 기사이고, 주차가 끝났고(취소 아님), 티켓이 발급됐는가. 고객이 비회원이어도 된다.
 const checkAgentScratchSession = (session: AgentScratchSession, staffId: number): AgentScratchCheck => {
   if (session.parkedById !== staffId) return { ok: false, reason: "NOT_MY_PARKING" };
   if (!session.parkedAt || session.status === "ARRIVING" || session.status === "CANCELLED") {

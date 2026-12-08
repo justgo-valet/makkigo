@@ -8,7 +8,7 @@ import type { LuckyWinsResponse } from "@/libs/luckyScratch/contracts";
 
 const LUCKY_WIN_LIMIT = 50;
 
-// 내 당첨 내역(최신순) + 당첨 연락을 받을 번호. 요원이 없으면 null
+// 내 당첨 내역(최신순) + 당첨 연락을 받을 번호. 기사가 없으면 null
 const listLuckyWins = async (staffId: number, imageBaseUrl: string): Promise<LuckyWinsResponse | null> => {
   const [staff, wins] = await Promise.all([
     prisma.staff.findFirst({ where: { id: staffId, deletedAt: null }, select: { phone: true } }),

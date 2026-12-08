@@ -4,9 +4,9 @@
 
 - AWS **EC2 1대**, 서울 리전(`ap-northeast-2`). **운영 서버만** 둡니다 (개발 서버 없음).
 - 서버 CPU 는 **ARM(aarch64, Graviton)**, OS 는 Ubuntu 26.04. 그래서 이미지는 GitHub 의 **ARM 빌드 서버(`ubuntu-24.04-arm`)** 에서 `linux/arm64` 로 빌드합니다
-- 같은 서버에 Docker 컨테이너로: 고객 앱(`apps/users`), 요원 앱(`apps/valetagents`), 업체 관리자 포털(`apps/tickets`), 슈퍼 어드민(`apps/admin`), 서비스 소개 랜딩(`apps/landing`), PostgreSQL. 직접 운영합니다.
+- 같은 서버에 Docker 컨테이너로: 고객 앱(`apps/users`), 파트너 앱(`apps/valetagents`), 업체 관리자 포털(`apps/tickets`), 슈퍼 어드민(`apps/admin`), 서비스 소개 랜딩(`apps/landing`), PostgreSQL. 직접 운영합니다.
 - DB 스키마는 배포 때 `prisma migrate deploy` 로 반영합니다. → [database.md](database.md)
-- 주소: 고객 앱 `app.makkigo.com`, 요원 앱 `valet.makkigo.com`, 업체 관리자 포털 `tickets.makkigo.com`, 슈퍼 어드민 `admin.makkigo.com`, 서비스 소개 랜딩 `www.makkigo.com`(www 없는 `makkigo.com` 은 www 로 영구 이동) (Route 53 A 레코드 → EC2 탄력적 IP. 도메인 등록은 가비아, DNS 는 Route 53). 루트 `makkigo.com` 은 비워 둠
+- 주소: 고객 앱 `app.makkigo.com`, 파트너 앱 `valet.makkigo.com`, 업체 관리자 포털 `tickets.makkigo.com`, 슈퍼 어드민 `admin.makkigo.com`, 서비스 소개 랜딩 `www.makkigo.com`(www 없는 `makkigo.com` 은 www 로 영구 이동) (Route 53 A 레코드 → EC2 탄력적 IP. 도메인 등록은 가비아, DNS 는 Route 53). 루트 `makkigo.com` 은 비워 둠
 - 랜딩 컨테이너(`landing`, 포트 3004)는 환경변수 · DB 가 없고, Caddy 의 시작 조건(`depends_on`)에 넣지 않아 랜딩이 실패해도 다른 주소는 그대로 열립니다. 랜딩 이미지가 없는 옛 태그로 되돌리면 `deploy.sh` 가 랜딩만 빼고 띄웁니다.
 - HTTPS: **Caddy** 가 Let's Encrypt 인증서를 자동 발급 · 갱신
 - 보안 헤더: Caddy 가 모든 사이트 응답에 `Strict-Transport-Security`(1년) · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `X-Frame-Options: DENY` 를 붙이고 `X-Powered-By` 를 지움. 화면 응답의 CSP 는 각 앱 `proxy.ts` 가 요청마다 nonce 를 만들어 붙이고(`@makkigo/ui/lib/contentSecurityPolicy`), Caddy 는 CSP 가 없는 응답(API · 정적 파일)에만 `frame-ancestors 'none'` 을 채움 (`deploy/Caddyfile` 의 `security_headers`, decisions 2026-11-20)
@@ -66,9 +66,9 @@
 | `/makkigo/prod/users/APPLE_BUNDLE_ID` | `com.makkigo.user`. 앱 SDK 애플 로그인 확인용. 없으면 앱 애플 로그인이 실패함 |
 | `/makkigo/prod/users/APPLE_TEAM_ID` · `APPLE_KEY_ID` | 애플 탈퇴 토큰 철회용 → [auth.md](auth.md#환경변수). 없으면 철회를 건너뜀 |
 | `/makkigo/prod/users/APPLE_PRIVATE_KEY` | .p8 내용을 한 줄로(`awk 'NF {printf "%s\\n", $0}' AuthKey_XXXX.p8`), SecureString |
-| `/makkigo/prod/valetagents/DATABASE_URL` · `AUTH_JWT_SECRET` · `PUBLIC_URL` | 요원 앱. `PUBLIC_URL` = `https://valet.makkigo.com` |
+| `/makkigo/prod/valetagents/DATABASE_URL` · `AUTH_JWT_SECRET` · `PUBLIC_URL` | 파트너 앱. `PUBLIC_URL` = `https://valet.makkigo.com` |
 | `/makkigo/prod/valetagents/OAUTH_CALLBACK_ORIGIN` | 소셜 제공자 콜백 주소의 기준 URL |
-| `/makkigo/prod/valetagents/APP_CALLBACK_URL` | Flutter 요원 앱 복귀 주소 (`com.makkigo.valetagent://auth`) |
+| `/makkigo/prod/valetagents/APP_CALLBACK_URL` | Flutter 파트너 앱 복귀 주소 (`com.makkigo.valetagent://auth`) |
 | `/makkigo/prod/valetagents/AUTH_COOKIE_DOMAIN` | `.makkigo.com` (콜백 CSRF 쿠키를 두 서브도메인에 공유) |
 | `/makkigo/prod/valetagents/` 소셜 5개 | 고객 앱과 같은 이름 (`KAKAO_REST_API_KEY` … `APPLE_SERVICES_ID`) |
 | `/makkigo/prod/valetagents/KAKAO_MAP_APP_KEY` | **더 이상 읽지 않음** (2026-11-30, 부스 지도 화면을 지움 — [#347](https://github.com/justgo-valet/makkigo/pull/347)). SSM 에 남아 있으면 지우는 것은 운영 작업 |
@@ -76,22 +76,22 @@
 | `/makkigo/prod/valetagents/S3_IMAGE_BUCKET` | 비공개 이미지 버킷 이름 |
 | `/makkigo/prod/valetagents/IMAGE_BASE_URL` | CloudFront 공개 기준 URL. 브라우저 빌드 변수가 아니라 서버 런타임 값 |
 | `/makkigo/prod/valetagents/TICKETS_PUBLIC_URL` | `https://tickets.makkigo.com`. 로그인 화면 "업체 관리자 로그인"이 여는 포털 주소. 없으면 로그인 화면이 오류 |
-| `/makkigo/prod/valetagents/USERS_PUBLIC_URL` | `https://app.makkigo.com`. 요원 앱 "업체 QR" 화면의 고객용 QR 주소(`/guest?merchant=<id>`). 없으면 그 화면이 오류 |
+| `/makkigo/prod/valetagents/USERS_PUBLIC_URL` | `https://app.makkigo.com`. 파트너 앱 "업체 QR" 화면의 고객용 QR 주소(`/guest?merchant=<id>`). 없으면 그 화면이 오류 |
 | `/makkigo/prod/tickets/PUBLIC_URL` | `https://tickets.makkigo.com` |
-| `/makkigo/prod/tickets/DATABASE_URL` · `AUTH_JWT_SECRET` | 요원 앱과 같은 DB. 2026-11-19 부터 소셜 로그인을 쓰지 않으므로 `AUTH_JWT_SECRET` 은 요원 앱과 달라도 됨(토큰 `aud` 로도 나뉨) |
+| `/makkigo/prod/tickets/DATABASE_URL` · `AUTH_JWT_SECRET` | 파트너 앱과 같은 DB. 2026-11-19 부터 소셜 로그인을 쓰지 않으므로 `AUTH_JWT_SECRET` 은 파트너 앱과 달라도 됨(토큰 `aud` 로도 나뉨) |
 | `/makkigo/prod/tickets/VALET_PUBLIC_URL` | `https://valet.makkigo.com`. 파트너 앱 안 로그인 화면의 "파트너 로그인으로 돌아가기" 주소. 없으면 그 링크를 숨김 |
 | `/makkigo/prod/tickets/USERS_PUBLIC_URL` | `https://app.makkigo.com`. 업체 정보 화면의 고객용 QR 주소(`/guest?merchant=<id>`). 없으면 그 화면이 오류 |
-| `/makkigo/prod/tickets/AWS_REGION` · `S3_IMAGE_BUCKET` · `IMAGE_BASE_URL` | 요원 앱과 같은 값. 티켓 이미지 업로드 |
-| `/makkigo/prod/admin/PUBLIC_URL` · `DATABASE_URL` · `AUTH_JWT_SECRET` | 슈퍼 어드민. `PUBLIC_URL` = `https://admin.makkigo.com`. `DATABASE_URL` 은 요원 앱과 같은 값, `AUTH_JWT_SECRET` 은 **다른 앱과 따로 만든 값**(2026-11-19) |
-| `/makkigo/prod/admin/KAKAO_REST_API_KEY` | 요원 앱과 같은 REST API 키. 카카오 로컬 장소 검색을 서버에서만 부름 |
+| `/makkigo/prod/tickets/AWS_REGION` · `S3_IMAGE_BUCKET` · `IMAGE_BASE_URL` | 파트너 앱과 같은 값. 티켓 이미지 업로드 |
+| `/makkigo/prod/admin/PUBLIC_URL` · `DATABASE_URL` · `AUTH_JWT_SECRET` | 슈퍼 어드민. `PUBLIC_URL` = `https://admin.makkigo.com`. `DATABASE_URL` 은 파트너 앱과 같은 값, `AUTH_JWT_SECRET` 은 **다른 앱과 따로 만든 값**(2026-11-19) |
+| `/makkigo/prod/admin/KAKAO_REST_API_KEY` | 파트너 앱과 같은 REST API 키. 카카오 로컬 장소 검색을 서버에서만 부름 |
 | `/makkigo/prod/admin/USERS_PUBLIC_URL` | `https://app.makkigo.com`. 업체 QR 주소 |
-| `/makkigo/prod/admin/AWS_REGION` · `S3_IMAGE_BUCKET` · `IMAGE_BASE_URL` | 요원 앱과 같은 값. 업체 사진 업로드(`merchants/staging/` → `merchants/final/`) |
+| `/makkigo/prod/admin/AWS_REGION` · `S3_IMAGE_BUCKET` · `IMAGE_BASE_URL` | 파트너 앱과 같은 값. 업체 사진 업로드(`merchants/staging/` → `merchants/final/`) |
 | `/makkigo/prod/admin/PUBLIC_DATA_SERVICE_KEY` | 공공데이터포털 "소상공인시장진흥공단_상가(상권)정보" 서비스키(SecureString, Decoding 키 권장). 업체 수집 · 업종 목록에 씀. 없으면 업체 수집 화면에 안내가 뜨고 수집 · 업종 조회가 503 |
-| `/makkigo/prod/valetagents/FIREBASE_SERVICE_ACCOUNT_JSON` | 고객 앱과 같은 값(한 줄 JSON, SecureString). 요원이 주차 처리 · 차량 추가를 하면 요원 앱 서버가 고객에게 주차 완료 푸시를 보냄. 없으면 알림 내역만 남고 푸시는 나가지 않음(요청은 성공) |
+| `/makkigo/prod/valetagents/FIREBASE_SERVICE_ACCOUNT_JSON` | 고객 앱과 같은 값(한 줄 JSON, SecureString). 기사가 주차 처리 · 차량 추가를 하면 파트너 앱 서버가 고객에게 주차 완료 푸시를 보냄. 없으면 알림 내역만 남고 푸시는 나가지 않음(요청은 성공) |
 | `/makkigo/prod/valetagents/MERCHANT_UPLOAD_CLEANUP_TOKEN` | 내부 cleanup route 전용 256-bit 임의 값. SecureString |
 | `/makkigo/prod/valetagents/MERCHANT_UPLOAD_CLEANUP_ENABLED` | 최초 및 rollback 시 `false`; 검증된 rollout에서만 `true` |
 | `/makkigo/prod/valetagents/MERCHANT_UPLOAD_CLEANUP_ALERT_WEBHOOK_URL` | 승인된 운영 채널 webhook. 준비 전에는 cleanup enable 금지 |
-| `/makkigo/prod/valetagents/AGENT_NOTIFICATION_SYNC_TOKEN` | 요원 알림 자동 전환 runner 가 내부 route 를 부를 때 쓰는 256-bit 임의 값(`openssl rand -base64 32`). SecureString. **없으면 runner 가 매번 실패해 배포의 heartbeat 확인이 실패합니다** |
+| `/makkigo/prod/valetagents/AGENT_NOTIFICATION_SYNC_TOKEN` | 기사 알림 자동 전환 runner 가 내부 route 를 부를 때 쓰는 256-bit 임의 값(`openssl rand -base64 32`). SecureString. **없으면 runner 가 매번 실패해 배포의 heartbeat 확인이 실패합니다** |
 | `/makkigo/prod/deploy/GHCR_USERNAME` | 서버가 GHCR 비공개 이미지를 받을 GitHub 계정 |
 | `/makkigo/prod/deploy/GHCR_TOKEN` | GitHub Personal Access Token (classic), 권한 `read:packages` 만 |
 
@@ -109,7 +109,7 @@ Actions 는 AWS 접속 키 없이 **OIDC** 로 IAM 역할을 맡고, **SSM 명�
 | `AWS_DEPLOY_ROLE_ARN` | Actions 가 맡을 IAM 역할 ARN |
 | `EC2_INSTANCE_ID` | 배포 명령을 보낼 EC2 인스턴스 ID |
 
-요원 앱은 요원 인증을 만들 때 `/makkigo/prod/valetagents/` 에 추가합니다.
+파트너 앱은 기사 인증을 만들 때 `/makkigo/prod/valetagents/` 에 추가합니다.
 
 ### 서버가 읽을 수 있게 하기
 
@@ -126,12 +126,12 @@ Actions 는 AWS 접속 키 없이 **OIDC** 로 IAM 역할을 맡고, **SSM 명�
 | 브랜치 | 기능 PR → `dev` (Squash and merge) → `main` (**merge commit 만**) |
 | `main` | **서버에 올라간 코드.** `dev` 는 작업을 모으는 곳이고 버전이 없습니다 |
 | 버전 형식 | SemVer `MAJOR.MINOR.PATCH`, 태그 `v1.0.0` |
-| 버전 단위 | **서버 버전 하나** — 고객 앱 · 요원 앱을 같은 버전으로 함께 배포 |
+| 버전 단위 | **서버 버전 하나** — 고객 앱 · 파트너 앱을 같은 버전으로 함께 배포 |
 | 이미지 | GHCR `ghcr.io/justgo-valet/makkigo-users:<버전>`, `.../makkigo-valetagents:<버전>`, `.../makkigo-tickets:<버전>` (같은 버전) |
 | 버전 올리기 | **release-please** 가 커밋 제목으로 자동 결정 |
 | 되돌리기 | **수동** — Actions 에서 이전 버전을 골라 배포 |
 
-**스토어 버전과는 별개입니다.** App Store · Play Store 버전은 Flutter 앱(고객 앱 · 요원 앱 각각)의 버전이고, 웹 화면 · API 는 서버 배포만으로 바뀌므로 서로 맞추지 않습니다.
+**스토어 버전과는 별개입니다.** App Store · Play Store 버전은 Flutter 앱(고객 앱 · 파트너 앱 각각)의 버전이고, 웹 화면 · API 는 서버 배포만으로 바뀌므로 서로 맞추지 않습니다.
 
 ### 출시 전 · 출시 · 출시 후
 
@@ -201,7 +201,7 @@ PR 제목이 스쿼시 커밋 제목이 되고, release-please 가 그것으로 
 2. OIDC 로 AWS 배포용 역할을 맡음 (AWS 접속 키 없음, **main 브랜치에서만** 맡을 수 있음)
 3. SSM 명령으로 EC2 에 `deploy/` 파일을 보내고 `deploy.sh` 실행 → 결과 로그를 Actions 에 출력
 
-업체 이미지 cleanup runner는 요원 앱과 **같은 이미지**를 사용합니다. 같은 sweep에서 만료된 RESERVED 티켓 업로드의 staging 객체와 행을 만료 후 24시간 유예해 정리하고, COMPLETE 행은 presigned POST 재사용 기간 종료 후 staging 객체를 정리합니다. COMPLETE 행과 `tickets/final/*` 자산은 티켓 버전이 참조할 수 있어 보존합니다. 외부 포트는 없고 내부
+업체 이미지 cleanup runner는 파트너 앱과 **같은 이미지**를 사용합니다. 같은 sweep에서 만료된 RESERVED 티켓 업로드의 staging 객체와 행을 만료 후 24시간 유예해 정리하고, COMPLETE 행은 presigned POST 재사용 기간 종료 후 staging 객체를 정리합니다. COMPLETE 행과 `tickets/final/*` 자산은 티켓 버전이 참조할 수 있어 보존합니다. 외부 포트는 없고 내부
 `/api/internal/merchant-uploads/cleanup`만 bearer token으로 호출합니다. Caddy는 이 경로를
 공개 요청에서 403으로 차단합니다. 배포는 Caddy validate/reload와 runner heartbeat 확인이
 성공하지 않으면 완료되지 않습니다. one-off dry-run도 배포 때 돌리지만 cleanup이 켜져 있을 때만
@@ -209,9 +209,9 @@ PR 제목이 스쿼시 커밋 제목이 되고, release-please 가 그것으로 
 끝냅니다. runner가 없는 이전 이미지로 되돌리면 cleanup 컨테이너를 띄우지 않고 heartbeat ·
 dry-run 확인도 건너뜁니다.
 
-요원 알림 자동 전환 runner(`agent-notification-sync`)도 같은 이미지로 1분마다 내부
+기사 알림 자동 전환 runner(`agent-notification-sync`)도 같은 이미지로 1분마다 내부
 `/api/internal/agent-notifications/sync` 를 bearer token 으로 부릅니다. 근무 시작 · 끝 시각이 지난 지 10분 안이면
-그 요원의 알림을 켜거나 끄고, 경계 뒤에 소속 행이 바뀌었으면(요원이 직접 켜고 끈 경우 등) 건드리지 않습니다. Caddy 는 `/api/internal/*` 전체를 공개
+그 기사의 알림을 켜거나 끄고, 경계 뒤에 소속 행이 바뀌었으면(기사가 직접 켜고 끈 경우 등) 건드리지 않습니다. Caddy 는 `/api/internal/*` 전체를 공개
 요청에서 403 으로 막습니다. 배포는 이 runner 의 heartbeat(5분 안에 성공한 호출)를 확인하고, runner 가 없는 이전
 이미지로 되돌리면 이 컨테이너를 띄우지 않습니다.
 
@@ -237,4 +237,4 @@ dry-run 확인도 건너뜁니다.
 
 `apps/admin` 은 tickets 와 같은 방식으로 배포합니다: `Dockerfile` 의 `admin` 단계(포트 3003), compose 의 `admin` 서비스(`admin.env`), Caddy 의 `{$ADMIN_DOMAIN}`(기본 `admin.makkigo.com`), `load-env.sh` 의 `admin` 대상, 배포 빌드 matrix 의 `admin`(이미지 `makkigo-admin`).
 
-Route 53 `admin` A 레코드와 SSM `/makkigo/prod/admin/*` · `/makkigo/prod/tickets/USERS_PUBLIC_URL` 은 2026-11-19 에 만들었습니다. S3 CORS(admin POST) · `merchants/staging/` 수명 주기 규칙도 같은 날 적용. 남은 것: 새 코드를 배포한 **뒤** 더는 쓰지 않는 SSM 값 삭제(`tickets/` 의 `OAUTH_CALLBACK_ORIGIN` · `AUTH_COOKIE_DOMAIN` · `KAKAO_REST_API_KEY` · `GOOGLE_CLIENT_ID` · `APPLE_SERVICES_ID`. `valetagents/TICKETS_PUBLIC_URL` 은 지우지 않고 2026-11-26 부터 로그인 화면에 다시 씀(같은 날 `tickets/VALET_PUBLIC_URL` 도 만듦). `valetagents/USERS_PUBLIC_URL` 은 2026-11-21 부터 요원 앱 업체 QR 에 다시 씀) → [infrastructure.md](../operations/infrastructure.md). SSM 값이 없어도 컨테이너는 뜨지만(헬스 체크는 DB 를 보지 않음) 로그인 등 모든 화면이 오류입니다.
+Route 53 `admin` A 레코드와 SSM `/makkigo/prod/admin/*` · `/makkigo/prod/tickets/USERS_PUBLIC_URL` 은 2026-11-19 에 만들었습니다. S3 CORS(admin POST) · `merchants/staging/` 수명 주기 규칙도 같은 날 적용. 남은 것: 새 코드를 배포한 **뒤** 더는 쓰지 않는 SSM 값 삭제(`tickets/` 의 `OAUTH_CALLBACK_ORIGIN` · `AUTH_COOKIE_DOMAIN` · `KAKAO_REST_API_KEY` · `GOOGLE_CLIENT_ID` · `APPLE_SERVICES_ID`. `valetagents/TICKETS_PUBLIC_URL` 은 지우지 않고 2026-11-26 부터 로그인 화면에 다시 씀(같은 날 `tickets/VALET_PUBLIC_URL` 도 만듦). `valetagents/USERS_PUBLIC_URL` 은 2026-11-21 부터 파트너 앱 업체 QR 에 다시 씀) → [infrastructure.md](../operations/infrastructure.md). SSM 값이 없어도 컨테이너는 뜨지만(헬스 체크는 DB 를 보지 않음) 로그인 등 모든 화면이 오류입니다.

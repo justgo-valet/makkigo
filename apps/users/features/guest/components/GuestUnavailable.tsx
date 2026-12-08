@@ -14,7 +14,7 @@ export default function GuestUnavailable() {
         <Image src={makkigoLogo} alt="마끼고" width={95} height={39} priority />
         <h1 className="mt-5 text-lg font-bold text-(--base-color)">사용할 수 없는 QR 이에요</h1>
         <p className="mt-3 text-sm break-keep text-(--tertiary-color)">
-          스토어에 붙은 QR 을 다시 찍거나, 요원님께 차량 번호를 말씀해 주세요.
+          스토어에 붙은 QR 을 다시 찍거나, 기사님께 차량 번호를 말씀해 주세요.
         </p>
       </div>
     </div>

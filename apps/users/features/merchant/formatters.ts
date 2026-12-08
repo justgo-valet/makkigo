@@ -26,7 +26,7 @@ const formatDistance = (meters: number) => {
 const formatRange = ({ min, max }: ValueRange, format: (value: number) => string) =>
   min === max ? format(min) : `${format(min)}~${format(max)}`;
 
-/** 목록 칩: "발렛 기본 1시간 3,000원", 요원마다 다르면 "발렛 기본 1시간 3,000~5,000원". */
+/** 목록 칩: "발렛 기본 1시간 3,000원", 기사마다 다르면 "발렛 기본 1시간 3,000~5,000원". */
 const formatBaseFee = ({ baseMinutes, baseFee }: Pick<FeeRange, "baseMinutes" | "baseFee">) =>
   `발렛 기본 ${formatRange(baseMinutes, formatDuration)} ${formatRange(baseFee, formatFee)}원`;
 

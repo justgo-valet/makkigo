@@ -17,7 +17,7 @@ const PICKUP_ERRORS: Record<PickupRequestErrorCode, { message: string; status: n
   NOT_PARKED: { message: "아직 주차 완료되지 않은 차량이에요.", status: 409 },
   ALREADY_REQUESTED: { message: "이미 출차 요청을 보냈어요.", status: 409 },
   NO_BOOTH: {
-    message: "출차 요청을 받을 부스를 찾을 수 없어요. 요원님께 직접 말씀해 주세요.",
+    message: "출차 요청을 받을 부스를 찾을 수 없어요. 기사님께 직접 말씀해 주세요.",
     status: 422,
   },
 };

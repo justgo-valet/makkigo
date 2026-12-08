@@ -109,7 +109,7 @@ const getExitSummary = (snapshot: HomeSnapshot): ExitSummary | null => {
       return {
         headline: "출차 요청을 보냈어요",
         emphasis: null,
-        note: "요원님이 차량을 준비하고 있어요",
+        note: "기사님이 차량을 준비하고 있어요",
         feeLabel: "발렛 요금",
         fee: formatWon(snapshot.currentFee ?? 0),
         canSeeFeeDetail: true,
@@ -123,7 +123,7 @@ const getExitSummary = (snapshot: HomeSnapshot): ExitSummary | null => {
         headline: "출차 예정",
         emphasis:
           snapshot.expectedExitAt === null ? null : formatClockTime(snapshot.expectedExitAt),
-        note: "요원님이 차량을 준비하고 있어요",
+        note: "기사님이 차량을 준비하고 있어요",
         feeLabel: "발렛 요금",
         fee: formatWon(snapshot.actualFee ?? snapshot.currentFee ?? 0),
         canSeeFeeDetail: false,

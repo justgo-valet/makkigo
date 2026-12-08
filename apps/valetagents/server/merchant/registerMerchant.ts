@@ -65,7 +65,7 @@ const registerMerchant = async (
         select: { latitude: true, longitude: true },
       });
       if (merchants.length !== merchantIds.length) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
-      // 티켓 디자인이 없는 업체에 등록하면 주차 완료를 해도 고객 · 요원 화면에 티켓이 나오지 않는다.
+      // 티켓 디자인이 없는 업체에 등록하면 주차 완료를 해도 고객 · 기사 화면에 티켓이 나오지 않는다.
       for (const merchantId of merchantIds) {
         if ((await findLatestTicketVersionId(tx, merchantId)) === null) {
           throw new RegisterMerchantError("TICKET_DESIGN_REQUIRED");
