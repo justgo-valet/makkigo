@@ -34,7 +34,7 @@ describe("fillMerchantCoordinates", () => {
     mocks.prisma.merchant.count.mockResolvedValue(0);
   });
 
-  it("찾은 좌표만 채우고 못 찾은 업체는 세어 둔다", async () => {
+  it("찾은 좌표만 채우고 못 찾은 스토어는 세어 둔다", async () => {
     mocks.prisma.merchant.findMany.mockResolvedValue([
       { id: 1, address: "서울 강남구 도산대로 1" },
       { id: 2, address: "찾을 수 없는 주소" },
@@ -59,7 +59,7 @@ describe("fillMerchantCoordinates", () => {
     });
   });
 
-  it("그사이 다른 곳에서 좌표를 채운 업체는 덮지 않는다", async () => {
+  it("그사이 다른 곳에서 좌표를 채운 스토어는 덮지 않는다", async () => {
     mocks.prisma.merchant.findMany.mockResolvedValue([{ id: 3, address: "서울 중구 세종대로 1" }]);
     mocks.findAddressCoordinates.mockResolvedValue({ latitude: 37.56, longitude: 126.97 });
     mocks.prisma.merchant.updateMany.mockResolvedValue({ count: 0 });

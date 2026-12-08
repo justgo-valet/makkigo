@@ -33,19 +33,19 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
   return (
     <>
       <PageHeader
-        title="업체"
+        title="스토어"
         description={`${total.toLocaleString("ko-KR")}곳`}
         action={
           <Link href="/merchants/new" className={buttonVariants()}>
             <Plus aria-hidden />
-            업체 추가
+            스토어 추가
           </Link>
         }
       />
-      <SearchForm query={query} placeholder="업체 이름으로 검색">
+      <SearchForm query={query} placeholder="스토어 이름으로 검색">
         <label className="flex shrink-0 items-center gap-2 text-sm">
           <input type="checkbox" name="linked" value="1" defaultChecked={linkedOnly} className="size-4 accent-primary" />
-          요원이 있는 업체만
+          요원이 있는 스토어만
         </label>
       </SearchForm>
       <div className="rounded-xl border bg-white px-2">
@@ -66,7 +66,7 @@ export default async function MerchantsPage({ searchParams }: Readonly<{
             {merchants.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="py-10 text-center text-(--tertiary-color)">
-                  업체가 없어요.
+                  스토어가 없어요.
                 </TableCell>
               </TableRow>
             )}

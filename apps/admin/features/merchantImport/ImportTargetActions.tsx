@@ -44,7 +44,7 @@ export default function ImportTargetActions({ targetId, targetName }: Readonly<{
         <ConfirmButton
           label="삭제"
           title="수집 대상을 삭제할까요?"
-          description={`${targetName} 을(를) 더 이상 수집하지 않아요. 이미 가져온 업체는 업체 목록에 그대로 남아요.`}
+          description={`${targetName} 을(를) 더 이상 수집하지 않아요. 이미 가져온 스토어는 스토어 목록에 그대로 남아요.`}
           confirmLabel="삭제"
           onConfirm={async () => {
             await apiClient.delete(`merchant-import-targets/${targetId}`);

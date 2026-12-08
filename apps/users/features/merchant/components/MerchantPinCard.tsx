@@ -32,7 +32,7 @@ export default function MerchantPinCard({
   return (
     <section
       ref={cardRef}
-      aria-label={`${merchant.name} 업체 카드`}
+      aria-label={`${merchant.name} 스토어 카드`}
       className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[20px] bg-white px-5 pt-3 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.12)] animate-in slide-in-from-bottom-4 fade-in duration-200 ease-out"
     >
       <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 shrink-0 rounded-full bg-slate-200" />
@@ -42,7 +42,7 @@ export default function MerchantPinCard({
         </h2>
         <button
           type="button"
-          aria-label="업체 카드 닫기"
+          aria-label="스토어 카드 닫기"
           className="-my-2.5 -mr-3 flex size-11 shrink-0 items-center justify-center text-slate-500"
           onClick={onClose}
         >
@@ -96,10 +96,10 @@ export default function MerchantPinCard({
           className="h-[52px] flex-1 text-[15px] font-bold"
           onClick={onOpenDetail}
         >
-          업체 정보
+          스토어 정보
         </Button>
         <Button type="button" className="h-[52px] flex-2 text-base font-bold" onClick={onChoose}>
-          이 업체 선택하기
+          이 스토어 선택하기
         </Button>
       </div>
     </section>

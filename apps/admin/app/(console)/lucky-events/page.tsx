@@ -37,7 +37,7 @@ export default async function LuckyEventsPage() {
               <TableHead>누가 긁나요</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>기간</TableHead>
-              <TableHead>대상 업체</TableHead>
+              <TableHead>대상 스토어</TableHead>
               <TableHead className="text-right">상품</TableHead>
               <TableHead className="text-right">긁은 수</TableHead>
             </TableRow>
@@ -64,7 +64,7 @@ export default async function LuckyEventsPage() {
                 <TableCell className="whitespace-nowrap">
                   {formatDateTime(event.startsAt)} ~ {formatDateTime(event.endsAt)}
                 </TableCell>
-                <TableCell>{event.merchantScope === "ALL" ? "모든 업체" : `고른 업체 ${event.merchantCount}곳`}</TableCell>
+                <TableCell>{event.merchantScope === "ALL" ? "모든 스토어" : `고른 스토어 ${event.merchantCount}곳`}</TableCell>
                 <TableCell className="text-right tabular-nums">{event.prizeCount}</TableCell>
                 <TableCell className="text-right tabular-nums">{event.scratchCount.toLocaleString("ko-KR")}</TableCell>
               </TableRow>

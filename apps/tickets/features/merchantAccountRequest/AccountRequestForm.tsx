@@ -82,11 +82,11 @@ export default function AccountRequestForm({ merchant }: Readonly<{ merchant: Re
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="merchantName">업체 이름</Label>
+            <Label htmlFor="merchantName">스토어 이름</Label>
             <Input id="merchantName" name="merchantName" required maxLength={100} autoComplete="organization" />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="merchantAddress">업체 주소</Label>
+            <Label htmlFor="merchantAddress">스토어 주소</Label>
             <Input id="merchantAddress" name="merchantAddress" required maxLength={200} autoComplete="street-address" />
           </div>
         </>
@@ -118,7 +118,7 @@ export default function AccountRequestForm({ merchant }: Readonly<{ merchant: Re
         <Label htmlFor="privacyConsent" className="flex-col items-start gap-1 text-sm font-normal leading-relaxed">
           <span className="font-medium">개인정보 수집 · 이용에 동의합니다. (필수)</span>
           <span className="break-keep text-(--tertiary-color)">
-            수집 항목: 이름, 연락처 · 목적: 업체 관리자 계정 발급 안내 · 보관: 요청을 처리한 뒤 30일이 지나면 지웁니다.
+            수집 항목: 이름, 연락처 · 목적: 스토어 관리자 계정 발급 안내 · 보관: 요청을 처리한 뒤 30일이 지나면 지웁니다.
           </span>
         </Label>
       </div>

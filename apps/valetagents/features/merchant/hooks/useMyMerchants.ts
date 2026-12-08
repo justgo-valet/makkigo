@@ -9,7 +9,7 @@ import { leaveMerchant, registerMerchant } from "../apis/merchants";
 
 import type { MerchantSearchItem, MyMerchant } from "@/libs/merchant/contracts/merchants";
 
-const ADD_ERROR_MESSAGE = "업체를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const ADD_ERROR_MESSAGE = "스토어를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.";
 const LEAVE_ERROR_MESSAGE = "등록을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 const useMyMerchants = (staffId: number) => {

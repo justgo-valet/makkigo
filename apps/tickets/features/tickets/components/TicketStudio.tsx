@@ -555,11 +555,11 @@ export default function TicketStudio({
             <h1 className="text-base font-bold">{ticketId ? "티켓 편집" : "새 티켓"}</h1>
             {!ticketId && merchants.length > 1 ? (
               <select
-                aria-label="업체"
+                aria-label="스토어"
                 className="-ml-1 w-full min-w-0 max-w-56 truncate rounded bg-transparent text-xs text-(--tertiary-color) outline-none hover:text-(--base-color) focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
                 value={merchantId}
                 disabled={hasImages || busy !== null}
-                title={hasImages ? "이미지는 올린 업체에만 쓸 수 있어 업체를 바꿀 수 없어요." : undefined}
+                title={hasImages ? "이미지는 올린 스토어에만 쓸 수 있어 스토어를 바꿀 수 없어요." : undefined}
                 onChange={(event) => setMerchantId(Number(event.target.value))}
               >
                 {merchants.map((merchant) => (

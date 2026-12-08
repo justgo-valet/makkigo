@@ -10,7 +10,7 @@ import {
 import { MERCHANT_SEARCH_QUERY_MAX_LENGTH } from "@/libs/merchant/contracts/merchants";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const FALLBACK_ERROR_MESSAGE = "업체를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const FALLBACK_ERROR_MESSAGE = "스토어를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 type MerchantSearchView = "idle" | "loading" | "error" | "empty" | "results";
 

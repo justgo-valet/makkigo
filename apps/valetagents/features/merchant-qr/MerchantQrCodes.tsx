@@ -31,13 +31,13 @@ export default function MerchantQrCodes({
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col pb-6">
       <AppHeader menu={menu} backHref="/" />
 
-      <h1 className="mt-4 text-xl font-bold text-(--base-color)">업체 QR</h1>
+      <h1 className="mt-4 text-xl font-bold text-(--base-color)">스토어 QR</h1>
       <p className="mt-1 text-sm break-keep text-(--tertiary-color)">도착 알림 없이 맡긴 차라면 고객에게 보여 주세요.</p>
 
       {selected ? (
         <>
           <label htmlFor="merchant-qr-merchant" className={`${LABEL_CLASS} mt-6`}>
-            업체
+            스토어
           </label>
           <Select value={merchantId} onValueChange={setMerchantId}>
             <SelectTrigger id="merchant-qr-merchant" className="mt-2">
@@ -80,7 +80,7 @@ export default function MerchantQrCodes({
           </section>
         </>
       ) : (
-        <p className="mt-10 text-center text-sm text-(--tertiary-color)">등록한 업체가 없어요.</p>
+        <p className="mt-10 text-center text-sm text-(--tertiary-color)">등록한 스토어가 없어요.</p>
       )}
     </div>
   );

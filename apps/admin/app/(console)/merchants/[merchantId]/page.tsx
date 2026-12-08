@@ -36,7 +36,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
       <div className="grid max-w-5xl gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>업체 정보</CardTitle>
+            <CardTitle>스토어 정보</CardTitle>
           </CardHeader>
           <CardContent>
             <MerchantForm
@@ -90,7 +90,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
                 {merchant.agents.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={3} className="py-8 text-center text-(--tertiary-color)">
-                      등록된 요원이 없어요. 요원이 앱에서 이 업체를 고르면 바로 등록돼요.
+                      등록된 요원이 없어요. 요원이 앱에서 이 스토어를 고르면 바로 등록돼요.
                     </TableCell>
                   </TableRow>
                 )}
@@ -126,12 +126,12 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>업체 관리자</CardTitle>
+            <CardTitle>스토어 관리자</CardTitle>
           </CardHeader>
           <CardContent>
             {merchant.admins.length === 0 ? (
               <p className="py-4 text-sm text-(--tertiary-color)">
-                연결된 업체 관리자가 없어요. 업체 관리자 화면에서 계정을 만들거나 연결하세요.
+                연결된 스토어 관리자가 없어요. 스토어 관리자 화면에서 계정을 만들거나 연결하세요.
               </p>
             ) : (
               <ul className="flex flex-col divide-y">

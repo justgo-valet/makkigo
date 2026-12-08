@@ -116,7 +116,7 @@ function TicketList({
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-bold tabular-nums">{formatPlateNumber(ticket.plateNumber)}</span>
                   <span className="block truncate text-sm text-(--tertiary-color)">
-                    {ticket.merchantName ?? "업체 없음"}
+                    {ticket.merchantName ?? "스토어 없음"}
                   </span>
                   <span className="block text-xs tabular-nums text-(--tertiary-color)">
                     {formatDateTime(ticket.parkedAt)} 주차{ticket.status === "COMPLETED" && " · 출차 완료"}

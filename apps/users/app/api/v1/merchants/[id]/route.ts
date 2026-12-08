@@ -9,8 +9,8 @@ import type { NextRequest } from "next/server";
 
 const ERROR_MESSAGES = {
   UNAUTHORIZED: "로그인이 필요합니다.",
-  MERCHANT_NOT_FOUND: "업체를 찾을 수 없습니다.",
-  INTERNAL_SERVER_ERROR: "업체 정보를 불러오지 못했습니다.",
+  MERCHANT_NOT_FOUND: "스토어를 찾을 수 없습니다.",
+  INTERNAL_SERVER_ERROR: "스토어 정보를 불러오지 못했습니다.",
 } as const;
 
 const notFound = () =>

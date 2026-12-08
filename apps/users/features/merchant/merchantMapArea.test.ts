@@ -21,7 +21,7 @@ describe("pickStartView", () => {
     ).toEqual({ kind: "myLocation", center: myLocation });
   });
 
-  it("내 위치가 없으면 마지막에 고른 업체", () => {
+  it("내 위치가 없으면 마지막에 고른 스토어", () => {
     expect(
       pickStartView({ myLocation: null, selectedMerchantId: 2, merchants: [gangnam, jamsil] }),
     ).toEqual({
@@ -30,7 +30,7 @@ describe("pickStartView", () => {
     });
   });
 
-  it("고른 업체가 지도에 없으면(좌표 없음 · 고를 수 없음) 업체 전부", () => {
+  it("고른 스토어가 지도에 없으면(좌표 없음 · 고를 수 없음) 스토어 전부", () => {
     expect(
       pickStartView({ myLocation: null, selectedMerchantId: 9, merchants: [gangnam, jamsil] }),
     ).toEqual({
@@ -42,7 +42,7 @@ describe("pickStartView", () => {
     });
   });
 
-  it("업체도 없으면 서울 시청", () => {
+  it("스토어도 없으면 서울 시청", () => {
     expect(pickStartView({ myLocation: null, selectedMerchantId: null, merchants: [] })).toEqual({
       kind: "cityHall",
       center: SEOUL_CITY_HALL,
@@ -79,7 +79,7 @@ describe("지도 범위", () => {
     expect(isSameArea(area, { ...area, north: area.north + 0.001 })).toBe(false);
   });
 
-  it("범위 안 업체만 가까운 순, 거리가 같으면 id 순", () => {
+  it("범위 안 스토어만 가까운 순, 거리가 같으면 id 순", () => {
     const twin = { ...gangnam, id: 3 };
     const result = merchantsInArea([twin, jamsil, gangnam], area, myLocation);
 

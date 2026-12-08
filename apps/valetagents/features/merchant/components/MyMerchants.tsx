@@ -25,7 +25,7 @@ interface MyMerchantsProps {
   merchants: MyMerchant[];
 }
 
-const ADD_LABELS = { REGISTERED: "이미 등록한 업체예요", BLOCKED: "등록할 수 없는 업체예요" } as const;
+const ADD_LABELS = { REGISTERED: "이미 등록한 스토어예요", BLOCKED: "등록할 수 없는 스토어예요" } as const;
 
 export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMerchantsProps>) {
   const page = useMyMerchants(staffId);
@@ -36,7 +36,7 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
       {page.adding ? (
         <>
           <AppHeader menu={menu} onBack={page.goBack} />
-          <h1 className="mt-4 mb-4 text-xl font-bold text-(--base-color)">업체 추가</h1>
+          <h1 className="mt-4 mb-4 text-xl font-bold text-(--base-color)">스토어 추가</h1>
           <MerchantSearch staffId={staffId} onKeywordChange={page.clearSelection} onSelect={page.select}>
             {selection && (
               <div className="flex flex-1 flex-col pt-4">
@@ -66,9 +66,9 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
       ) : (
         <>
           <AppHeader menu={menu} backHref="/" />
-          <h1 className="mt-4 text-xl font-bold text-(--base-color)">내 업체</h1>
+          <h1 className="mt-4 text-xl font-bold text-(--base-color)">내 스토어</h1>
           <p className="mt-1 text-sm break-keep text-(--tertiary-color)">
-            등록한 업체로 오는 차의 알림을 받고, 주차 · 출차를 처리해요.
+            등록한 스토어로 오는 차의 알림을 받고, 주차 · 출차를 처리해요.
           </p>
           <ul className="mt-6 flex flex-col gap-2.5">
             {merchants.map((merchant) => (
@@ -94,7 +94,7 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
           </ul>
           <div className="mt-auto pt-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
             <Button type="button" size="xl" className="w-full" onClick={page.startAdding}>
-              + 업체 추가
+              + 스토어 추가
             </Button>
           </div>
         </>
@@ -106,8 +106,8 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
             title={`${page.leaveTarget?.name ?? ""} 등록을 해제할까요?`}
             description={
               merchants.length === 1
-                ? "마지막 업체예요. 해제하면 업체를 다시 등록해야 앱을 쓸 수 있어요."
-                : "해제하면 이 업체로 오는 차의 알림을 받지 않아요."
+                ? "마지막 스토어예요. 해제하면 스토어를 다시 등록해야 앱을 쓸 수 있어요."
+                : "해제하면 이 스토어로 오는 차의 알림을 받지 않아요."
             }
           />
           {page.leaveErrorMessage && <FieldError className="px-5 pt-3">{page.leaveErrorMessage}</FieldError>}

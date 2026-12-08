@@ -51,7 +51,7 @@ describe("vehicle entry shortcuts", () => {
   });
 
   const render = () => act(() => root.render(
-    <AddVehicleActions staffId={1} merchants={[{ id: 7, name: "테스트 업체" }]} />,
+    <AddVehicleActions staffId={1} merchants={[{ id: 7, name: "테스트 스토어" }]} />,
   ));
 
   const click = async (label: string) => {

@@ -24,7 +24,7 @@ export default async function MerchantAdminsPage({ searchParams }: Readonly<{
   return (
     <>
       <PageHeader
-        title="업체 관리자"
+        title="스토어 관리자"
         description={`${total.toLocaleString("ko-KR")}명 · 티켓 관리 웹에 아이디 · 비밀번호로 로그인합니다.`}
         action={<CreateMerchantAdminButton />}
       />
@@ -34,7 +34,7 @@ export default async function MerchantAdminsPage({ searchParams }: Readonly<{
             <TableRow>
               <TableHead>아이디</TableHead>
               <TableHead>이름</TableHead>
-              <TableHead>업체</TableHead>
+              <TableHead>스토어</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>만든 날</TableHead>
             </TableRow>
@@ -43,7 +43,7 @@ export default async function MerchantAdminsPage({ searchParams }: Readonly<{
             {merchantAdmins.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="py-10 text-center text-(--tertiary-color)">
-                  업체 관리자가 없어요.
+                  스토어 관리자가 없어요.
                 </TableCell>
               </TableRow>
             )}

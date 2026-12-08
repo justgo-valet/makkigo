@@ -81,11 +81,11 @@ export default function CompletedHistory({
       </button>
 
       <Select value={merchant} onValueChange={(next) => router.replace(historyHref(history.date, next))}>
-        <SelectTrigger aria-label="업체" className="mt-2">
+        <SelectTrigger aria-label="스토어" className="mt-2">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_MERCHANTS}>업체 전체</SelectItem>
+          <SelectItem value={ALL_MERCHANTS}>스토어 전체</SelectItem>
           {history.merchants.map(({ id, name }) => (
             <SelectItem key={id} value={String(id)}>
               {name}
@@ -134,7 +134,7 @@ export default function CompletedHistory({
                     {formatPlateNumber(item.plateNumber)}
                   </span>
                   <span className="block truncate text-sm text-(--tertiary-color)">
-                    {item.merchant?.name ?? "업체 없음"} · {item.parkedAt ? `${formatClock(item.parkedAt)} 주차` : "주차 시각 없음"} ·{" "}
+                    {item.merchant?.name ?? "스토어 없음"} · {item.parkedAt ? `${formatClock(item.parkedAt)} 주차` : "주차 시각 없음"} ·{" "}
                     {formatClock(item.completedAt)} 출차
                   </span>
                 </span>

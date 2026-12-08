@@ -45,7 +45,7 @@ export default function LoginForm() {
       className="w-full max-w-sm rounded-2xl bg-white p-6 sm:p-8 shadow-[0_8px_32px_rgba(3,9,15,0.08)]"
     >
       <Image src={makkigoLogo} alt="마끼고" width={132} height={54} priority />
-      <h1 className="mt-6 text-2xl font-bold tracking-tight">업체 관리</h1>
+      <h1 className="mt-6 text-2xl font-bold tracking-tight">스토어 관리</h1>
       <p className="mt-2 text-sm leading-relaxed break-keep text-(--tertiary-color)">
         마끼고 운영팀이 발급해 드린 아이디와 비밀번호로 로그인해 주세요. 비밀번호를 잊어버렸다면 운영팀에 문의해 주세요.
       </p>
@@ -82,7 +82,7 @@ export default function LoginForm() {
         <p className="text-center text-sm text-(--tertiary-color)">
           계정이 없나요?{" "}
           <Link href="/find-merchant" className="font-medium text-primary hover:underline">
-            내 업체 찾기
+            내 스토어 찾기
           </Link>
         </p>
       </div>

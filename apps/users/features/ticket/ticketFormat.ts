@@ -2,7 +2,7 @@ import { formatTicketNumber } from "@makkigo/ticket-design";
 
 import type { UserTicket } from "@/libs/valet/ticketHistory";
 
-const NO_MERCHANT_NAME = "업체 정보 없음";
+const NO_MERCHANT_NAME = "스토어 정보 없음";
 
 const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",

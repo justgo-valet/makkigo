@@ -36,8 +36,8 @@ const HOME_ACTIONS: Record<HomeActionKey, HomeAction> = {
   },
   MERCHANT_SEARCH: {
     key: "MERCHANT_SEARCH",
-    title: "업체 검색",
-    description: "발렛 가능한 업체를 찾아봐요",
+    title: "스토어 검색",
+    description: "발렛 가능한 스토어를 찾아봐요",
     iconSrc: "/icons/search.svg",
   },
 };

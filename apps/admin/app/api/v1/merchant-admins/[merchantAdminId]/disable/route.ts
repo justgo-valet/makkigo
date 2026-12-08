@@ -15,7 +15,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if ("error" in access) return access.error;
     const merchantAdminId = parseId((await params).merchantAdminId);
     if (!merchantAdminId || !(await merchantAdminExists(merchantAdminId))) {
-      return apiError("MERCHANT_ADMIN_NOT_FOUND", "업체 관리자를 찾을 수 없습니다.", 404);
+      return apiError("MERCHANT_ADMIN_NOT_FOUND", "스토어 관리자를 찾을 수 없습니다.", 404);
     }
     await disableMerchantAdmin(merchantAdminId);
     return new NextResponse(null, { status: 204 });

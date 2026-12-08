@@ -17,6 +17,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (error) {
     console.error("Failed to get guest merchant", error);
-    return guestError("INTERNAL_SERVER_ERROR", "업체 정보를 불러오지 못했어요.", 500);
+    return guestError("INTERNAL_SERVER_ERROR", "스토어 정보를 불러오지 못했어요.", 500);
   }
 }

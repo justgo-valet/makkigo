@@ -90,7 +90,7 @@ const formatKst = (at: Date) => {
 const MERCHANT_NAMES_SHOWN = 3;
 
 const formatMerchantScope = (merchantNames: string[] | null) => {
-  if (merchantNames === null) return "마끼고 제휴 업체";
+  if (merchantNames === null) return "마끼고 제휴 스토어";
   if (merchantNames.length <= MERCHANT_NAMES_SHOWN) return merchantNames.join(", ");
   return `${merchantNames.slice(0, MERCHANT_NAMES_SHOWN).join(", ")} 외 ${merchantNames.length - MERCHANT_NAMES_SHOWN}곳`;
 };
@@ -107,7 +107,7 @@ interface RulesInput {
 const renderLuckyRules = ({ rulesText, startsAt, endsAt, merchantNames, dailyLimit }: RulesInput) =>
   rulesText
     .replaceAll("{기간}", `${formatKst(startsAt)} ~ ${formatKst(endsAt)}`)
-    .replaceAll("{대상 업체}", formatMerchantScope(merchantNames))
+    .replaceAll("{대상 스토어}", formatMerchantScope(merchantNames))
     .replaceAll("{하루 장수}", dailyLimit === null ? "제한 없이 여러 " : String(dailyLimit))
     .split("\n")
     .map((line) => line.trim())

@@ -16,7 +16,7 @@ const { pushStaffNotifications } = await import("./staff-notification");
 const target = (id: number, tokens: string[]) => ({
   id,
   title: "도착 알림",
-  body: "업체 · 12가3456 차량이 곧 도착해요",
+  body: "스토어 · 12가3456 차량이 곧 도착해요",
   staff: { pushDevices: tokens.map((token) => ({ token })) },
 });
 
@@ -48,7 +48,7 @@ describe("pushStaffNotifications", () => {
     });
     expect(sendPushToTokens).toHaveBeenCalledWith(["a", "b", "c"], {
       title: "도착 알림",
-      body: "업체 · 12가3456 차량이 곧 도착해요",
+      body: "스토어 · 12가3456 차량이 곧 도착해요",
       link: "/",
     });
     expect(prisma.pushDevice.deleteMany).toHaveBeenCalledWith({

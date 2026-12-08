@@ -35,8 +35,8 @@ export default async function MerchantImportPage() {
   return (
     <ImportRunProvider>
       <PageHeader
-        title="업체 수집"
-        description="지정한 시군구 · 업종의 업체를 공공데이터(소상공인 상가정보)에서 가져와 업체 목록에 추가해요."
+        title="스토어 수집"
+        description="지정한 시군구 · 업종의 스토어를 공공데이터(소상공인 상가정보)에서 가져와 스토어 목록에 추가해요."
         action={
           <div className="flex items-start gap-2">
             <RunAllImportsButton targetIds={targets.map(({ id }) => id)} />
@@ -55,7 +55,7 @@ export default async function MerchantImportPage() {
             <TableRow>
               <TableHead>지역</TableHead>
               <TableHead>업종</TableHead>
-              <TableHead className="text-right">가져온 업체</TableHead>
+              <TableHead className="text-right">가져온 스토어</TableHead>
               <TableHead>마지막 수집</TableHead>
               <TableHead>마지막 결과</TableHead>
               <TableHead />

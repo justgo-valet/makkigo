@@ -59,7 +59,7 @@ const createEvent = async (
       retryProbabilityPpm: overrides.retryProbabilityPpm ?? 0,
       maxRetries: 3,
       dailyLimitPerPerson: overrides.dailyLimitPerPerson === undefined ? null : overrides.dailyLimitPerPerson,
-      rulesText: "기간: {기간}\n{대상 업체}에서 하루 {하루 장수}장",
+      rulesText: "기간: {기간}\n{대상 스토어}에서 하루 {하루 장수}장",
       createdByAdminId: ids.admin,
       merchants: { create: [{ merchantId: ids.merchant }] },
       prizes: {
