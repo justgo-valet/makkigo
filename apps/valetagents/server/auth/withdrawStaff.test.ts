@@ -9,6 +9,7 @@ const db = vi.hoisted(() => {
     staffLoginCode: { deleteMany: vi.fn() },
     pushDevice: { deleteMany: vi.fn() },
     notification: { deleteMany: vi.fn() },
+    locationUseLog: { deleteMany: vi.fn() },
     staffRefreshToken: { updateMany: vi.fn() },
     staff: { update: vi.fn() },
   };

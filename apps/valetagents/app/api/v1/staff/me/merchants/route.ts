@@ -14,7 +14,7 @@ const ERROR_RESPONSES = {
   MERCHANT_NOT_FOUND: { status: 404, message: "스토어를 찾을 수 없습니다." },
   MERCHANT_LOCATION_MISSING: {
     status: 409,
-    message: "스토어 위치를 아직 확인하지 못해 등록할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    message: "스토어 위치가 아직 확인되지 않아 등록할 수 없습니다. 잠시 후 다시 시도하고, 계속되면 고객센터에 문의해 주세요.",
   },
   TOO_FAR: { status: 403, message: `스토어에서 ${REGISTER_RADIUS_METERS}m 안에서만 등록할 수 있습니다.` },
   TICKET_DESIGN_REQUIRED: {

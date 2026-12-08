@@ -2,7 +2,8 @@
 
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { isInApp, openAppSettings } from "@/features/auth/appBridge";
 import { recordLocationConsent } from "@/features/consent/apis/recordLocationConsent";
@@ -17,16 +18,28 @@ type OnLocated = (location: RegisterLocation) => void;
 const CONSENT_ERROR_MESSAGE = "위치기반서비스 동의를 저장하지 못했어요. 다시 시도해 주세요.";
 
 const useRegisterLocation = (initialConsented: boolean) => {
-  const [consented, setConsented] = useState(initialConsented);
+  const router = useRouter();
+  const [agreed, setAgreed] = useState(false);
+  const consented = initialConsented || agreed;
+  const attempt = useRef(0);
   const [waiting, setWaiting] = useState<{ onLocated: OnLocated } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [failure, setFailure] = useState<LocationFailure | null>(null);
   const consent = useMutation({ mutationFn: recordLocationConsent, retry: false });
 
+  useEffect(
+    () => () => {
+      attempt.current += 1;
+    },
+    [],
+  );
+
   const locate = async (onLocated: OnLocated) => {
+    const current = ++attempt.current;
     setFailure(null);
     setIsLocating(true);
     const result = await findRegisterLocation();
+    if (current !== attempt.current) return;
     setIsLocating(false);
     if (result.ok) onLocated(result.location);
     else setFailure(result.reason);
@@ -34,14 +47,19 @@ const useRegisterLocation = (initialConsented: boolean) => {
 
   return {
     run: (onLocated: OnLocated) => {
+      if (isLocating) return;
       if (consented) void locate(onLocated);
       else setWaiting({ onLocated });
     },
     isLocating,
     errorMessage: failure ? LOCATION_ERROR_MESSAGES[failure] : null,
-    canOpenSettings: failure === "denied" && isInApp(),
+    canOpenSettings: (failure === "denied" || failure === "imprecise") && isInApp(),
     openSettings: openAppSettings,
-    reset: () => setFailure(null),
+    reset: () => {
+      attempt.current += 1;
+      setIsLocating(false);
+      setFailure(null);
+    },
     consentOpen: waiting !== null,
     isAgreeing: consent.isPending,
     consentErrorMessage: consent.error ? getErrorMessage(consent.error, CONSENT_ERROR_MESSAGE) : null,
@@ -49,8 +67,9 @@ const useRegisterLocation = (initialConsented: boolean) => {
       if (!waiting) return;
       consent.mutate(undefined, {
         onSuccess: () => {
-          setConsented(true);
+          setAgreed(true);
           setWaiting(null);
+          router.refresh();
           void locate(waiting.onLocated);
         },
       });

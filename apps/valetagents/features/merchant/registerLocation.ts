@@ -9,6 +9,7 @@ type LocationFailure = Exclude<AppLocation["status"], "located">;
 
 const LOCATION_ERROR_MESSAGES: Record<LocationFailure, string> = {
   denied: "위치 권한을 허용해야 스토어에 등록할 수 있어요. 설정에서 위치 권한을 켜 주세요.",
+  imprecise: "정확한 위치를 켜야 스토어에 등록할 수 있어요. 설정의 위치 권한에서 정확한 위치를 켜 주세요.",
   unavailable: "현재 위치를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
   timeout: "현재 위치를 확인하지 못했어요. 앱을 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.",
 };

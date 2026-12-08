@@ -6,7 +6,9 @@ const INPUT_SUPPORT_EVENT = "makkigo:input-support";
 const TEXT_SCAN_EVENT = "makkigo:text-scan";
 const SPEECH_EVENT = "makkigo:speech";
 const LOCATION_EVENT = "makkigo:location";
-const LOCATION_TIMEOUT_MS = 15 * 1000;
+const LOCATION_START_EVENT = "makkigo:location-start";
+const LOCATION_START_TIMEOUT_MS = 5 * 1000;
+const LOCATION_TIMEOUT_MS = 60 * 1000;
 const channel = () => (window as Window & { MakkigoApp?: MakkigoAppChannel }).MakkigoApp ?? null;
 export const isInApp = () => channel() !== null;
 
@@ -124,7 +126,7 @@ export const openAppSettings = () => postToApp({ type: "openAppSettings" });
 
 type AppLocation =
   | { status: "located"; latitude: number; longitude: number; accuracy: number }
-  | { status: "denied" | "unavailable" | "timeout" };
+  | { status: "denied" | "imprecise" | "unavailable" | "timeout" };
 
 type LocationEventDetail = {
   latitude?: unknown;
@@ -138,7 +140,8 @@ const toAppLocation = (event: Event): AppLocation => {
   if (typeof latitude === "number" && typeof longitude === "number") {
     return { status: "located", latitude, longitude, accuracy: typeof accuracy === "number" ? accuracy : 0 };
   }
-  return { status: permission === "denied" ? "denied" : "unavailable" };
+  if (permission === "denied") return { status: "denied" };
+  return { status: permission === "reduced" ? "imprecise" : "unavailable" };
 };
 
 export const requestAppLocation = () =>
@@ -146,11 +149,17 @@ export const requestAppLocation = () =>
     const finish = (location: AppLocation) => {
       window.clearTimeout(timeoutId);
       window.removeEventListener(LOCATION_EVENT, handleEvent);
+      window.removeEventListener(LOCATION_START_EVENT, handleStart);
       resolve(location);
     };
     const handleEvent = (event: Event) => finish(toAppLocation(event));
-    const timeoutId = window.setTimeout(() => finish({ status: "timeout" }), LOCATION_TIMEOUT_MS);
+    const handleStart = () => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => finish({ status: "unavailable" }), LOCATION_TIMEOUT_MS);
+    };
+    let timeoutId = window.setTimeout(() => finish({ status: "timeout" }), LOCATION_START_TIMEOUT_MS);
     window.addEventListener(LOCATION_EVENT, handleEvent);
+    window.addEventListener(LOCATION_START_EVENT, handleStart);
     postToApp({ type: "requestLocation" });
   });
 

@@ -65,7 +65,7 @@ export default function MerchantRegisterForm({
                   variant="outline"
                   size="sm"
                   aria-label={`${merchant.name} 빼기`}
-                  disabled={form.isSaving}
+                  disabled={isBusy}
                   onClick={() => onRemove(merchant.id)}
                 >
                   빼기
