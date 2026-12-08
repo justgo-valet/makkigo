@@ -27,10 +27,10 @@
 | 고객 인증 | `users`, `user_social_accounts`(`provider_refresh_token` 은 애플 탈퇴 철회용), `user_refresh_tokens`, `user_login_codes`(앱 로그인 1회용 코드) | #11, [#38](https://github.com/justgo-valet/makkigo/pull/38), [#170](https://github.com/justgo-valet/makkigo/pull/170) |
 | 약관 | `user_consents` (enum `PRIVACY_OVERSEAS_TRANSFER` · `APP_PUSH` · `ALIMTALK` 는 기존 기록용, 새로 받지 않음) | #14 |
 | 차량 | `vehicles` | #16 |
-| 요원 | `staff`(근무 시간 · 알림 켜기 포함), `staff_social_accounts`, `staff_refresh_tokens`, `staff_login_codes`, `staff_consents`, `staff_bank_accounts`(요원별 입금 계좌) | #9, [#56](https://github.com/justgo-valet/makkigo/pull/56), `20261130090000_merchant_booth_expand` |
+| 요원 | `staff`(근무 시간 · 알림 켜기 포함), `staff_social_accounts`, `staff_refresh_tokens`, `staff_login_codes`, `staff_consents`, `staff_bank_accounts`(요원별 입금 계좌), `staff_fee_policies`(요원별 발렛 요금, 2026-12-09) | #9, [#56](https://github.com/justgo-valet/makkigo/pull/56), `20261130090000_merchant_booth_expand` |
 | 슈퍼 어드민 | `admins`(아이디 · 비밀번호 해시 · 실패 횟수 · 잠금 · 비활성), `admin_refresh_tokens` | `20261119090000_super_admin_console` |
 | 업체 관리자 | `merchant_admins`(위 칸 + `merchant_id?` · `password_change_required`), `merchant_admin_refresh_tokens` | `20261119090000_super_admin_console` |
-| 부스(내부용, 업체마다 1개) | `booths`, `booth_photos`(부스 위치 사진), `booth_agents`(요원의 업체 등록), `booth_fee_policies`(업체 요금표) | #9, `20261130090000_merchant_booth_expand`, `20261201090000_merchant_booth_contract` |
+| 부스(내부용, 업체마다 1개) | `booths`, `booth_photos`(부스 위치 사진), `booth_agents`(요원의 업체 등록) | #9, `20261130090000_merchant_booth_expand`, `20261201090000_merchant_booth_contract` |
 | 업체 · 티켓 | `merchants`(우편번호 · 좌표 · 카카오 장소 ID · 전화번호 · 공공데이터 상가업소번호 · 업종 · 수집 대상 포함), `merchant_photos`, `tickets`, `ticket_versions` | #9, [#96](https://github.com/justgo-valet/makkigo/pull/96), [#132](https://github.com/justgo-valet/makkigo/pull/132), `20261119120000_merchant_import` |
 | 업체 수집 | `merchant_import_targets`(시군구 코드 · 이름, 업종 코드 · 이름 목록, 마지막 수집 시각 · 결과 요약 JSON) | `20261119120000_merchant_import` |
 | 계정 요청 | `merchant_account_requests`(찾은 업체 `merchant_id?` 또는 새 업체 이름 · 주소, 요청한 분 이름 · 연락처, 상태 대기/발급 완료/거절, 발급한 계정 `merchant_admin_id?`, 처리 시각) | `20261120090000_merchant_account_requests` |
@@ -52,7 +52,8 @@ users ─┬─ user_social_accounts
 
 staff ─┬─ staff_social_accounts · staff_refresh_tokens · staff_login_codes · staff_consents · push_devices · notifications
        ├─ staff_bank_accounts
-       └─ booth_agents ── booths ─┬─ booth_photos · booth_fee_policies
+       ├─ staff_fee_policies
+       └─ booth_agents ── booths ─┬─ booth_photos
          (요원의 업체 등록)  (1:1) └─ merchants ─┬─ merchant_photos
                                                  ├─ tickets ── ticket_versions
                                                  ├─ ticket_image_uploads
@@ -77,7 +78,7 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 | 발렛 이력: 실제 결제 금액 / 보여지는 금액 | **기준 요금 / 실제 요금** | 요원이 재량으로 최종 요금을 정함. 입금 확인이 없어 "결제 이후"를 알 수 없음 |
 | 업체에 등록된 요원 | **업체 부스에 등록된 요원** (`booth_agents`, 부스는 업체마다 1개) | ← 2026-11-30 변경. 요원이 업체를 골라 바로 등록. 세션 · 요금 · 알림 쿼리가 부스 기준이라 부스를 숨은 행으로 남김 |
 | 업체 관리자 / 요원 로그인 계정 | 요원은 `staff`, 업체 관리자는 `merchant_admins` (← 2026-11-19 변경, 이전엔 `staff` 하나 + 유형) | 업체 관리자는 아이디 · 비밀번호로 바뀌고 슈퍼 어드민이 계정을 만듦 → [decisions.md](../decisions.md) |
-| (없음) | ~~부스 관리자 = 부스 생성자~~ 없앰 (2026-11-30) | 요금표 · 부스 위치 사진은 업체 관리자 · 슈퍼 어드민이 정함 |
+| (없음) | ~~부스 관리자 = 부스 생성자~~ 없앰 (2026-11-30) | 부스 위치 사진은 업체 관리자 · 슈퍼 어드민이, 발렛 요금은 요원이 정함(2026-12-09) |
 | 사용자 티켓 연관 테이블 | 세션에 **티켓 버전 FK** | 비회원도 티켓을 가져야 함 |
 | 차량 → 고객 필수 | 세션에 **차량 번호 직접 저장**, 회원이면 FK | 비회원 차량은 행이 없음 |
 | 상태: 주차 요청 · 주차 완료 · 출차 요청 · 출차 완료 | 6개 상태 | 출차 준비 중(응답 후), 취소 추가 → [valet-session.md](../planning/valet-session.md) |
@@ -86,13 +87,13 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 
 ## 모델 메모
 
-- **요금 기준표 · 입금 계좌**(`booth_fee_policies`, `staff_bank_accounts`)는 덮어쓰지 않고 행을 쌓습니다. `effective_from` 이 지금 이전인 행 중 가장 최근 행이 현재 값입니다.
+- **요금 기준표 · 입금 계좌**(`staff_fee_policies`, `staff_bank_accounts`)는 덮어쓰지 않고 행을 쌓습니다. `effective_from` 이 지금 이전인 행 중 가장 최근 행이 현재 값입니다.
 - **기준 요금** = `base_fee` (`base_minutes` 까지) + ceil((이용 시간 − `base_minutes`) ÷ `extra_unit_minutes`) × `extra_unit_fee`. 이용 시간 = 주차 완료 ~ 출차 요청 → [valet-session.md](../planning/valet-session.md#요금)
 - **티켓 버전**(`ticket_versions`)은 수정할 때마다 새 행. 업체의 최신 티켓 = 그 업체 티켓 버전 중 `created_at` 이 가장 늦은 것
 - **요원 근무 시간**(`staff.work_start_time` · `work_end_time`)에 맞춰 알림을 켜고 끕니다(`staff.notifications_enabled`, 요원마다 하나). `staff.notifications_updated_at` 은 알림 값 · 근무 시간을 쓰는 모든 곳이 지금 시각으로 바꾸고, 동기화는 이 값이 경계 시각보다 이른 요원만 바꿉니다(경계 뒤에 요원이 직접 바꾼 값을 덮지 않음)
-- **부스**(`booths`)는 업체와 1:1 인 내부 행입니다(`merchant_id` unique · NOT NULL, 업체가 지워지면 cascade). 이름 · 주소 · 만든 사람이 없습니다. 처음 필요할 때 만듭니다(`ensureMerchantBooth`, `INSERT … ON CONFLICT (merchant_id) DO NOTHING`): 요원의 첫 등록, 요금표 · 사진의 첫 저장. `valet_sessions.booth_id` 는 늘 세션 업체의 부스이고 어긋나는 값을 만들지 않습니다
+- **부스**(`booths`)는 업체와 1:1 인 내부 행입니다(`merchant_id` unique · NOT NULL, 업체가 지워지면 cascade). 이름 · 주소 · 만든 사람이 없습니다. 처음 필요할 때 만듭니다(`ensureMerchantBooth`, `INSERT … ON CONFLICT (merchant_id) DO NOTHING`): 요원의 첫 등록, 사진의 첫 저장. `valet_sessions.booth_id` 는 늘 세션 업체의 부스이고 어긋나는 값을 만들지 않습니다
 - **업체 등록**(`booth_agents`): 등록일 = `created_at`. 요원이 스스로 해제하거나 탈퇴하면 행을 지우고, 슈퍼 어드민이 해제하면 행을 남기고 `blocked_at` 을 찍습니다(다시 등록 못 함). 소속을 보는 쿼리는 모두 `blocked_at IS NULL` 과 `staff.deleted_at IS NULL` 을 겁니다(`activeAgentWhere`)
-- **쓸 수 있는 업체**(`usableMerchantWhere`): 삭제되지 않았고 위 조건의 등록 요원이 1명 이상인 업체. 고객 앱 · 포털 · 어드민이 같이 씁니다. 공유 규칙(부스 만들기 · 잠금 · 해제를 막는 조건 · 계좌 · 요금표 · 사진)은 `packages/database/src/merchantBooth.ts`
+- **쓸 수 있는 업체**(`usableMerchantWhere`): 삭제되지 않았고 위 조건의 등록 요원이 1명 이상인 업체. 고객 앱 · 포털 · 어드민이 같이 씁니다. 공유 규칙(부스 만들기 · 잠금 · 해제를 막는 조건 · 계좌 · 사진)은 `packages/database/src/merchantBooth.ts`
 - **잠금**: 도착 알림 · 주차 · 차량 추가는 업체 부스 행을 `FOR SHARE`, 요원 해제 · 탈퇴 · 어드민 해제는 `FOR UPDATE` 로 잡습니다(여러 행이면 `ORDER BY id`). 등록 · 탈퇴는 `staff` 행도 `FOR UPDATE` 로 잡습니다
 - **부스 · 업체 사진**은 사진 1장 = 행 1개 (`booth_photos`, `merchant_photos`). 한 장씩 추가 · 삭제 · 순서 변경(`sort_order`)하고, 행을 지울 때 S3 파일(`path`)도 함께 지웁니다. 업체 사진 · 부스 사진은 각각 최대 5장 (서버에서 검사, 부스 사진은 `MAX_BOOTH_PHOTOS`)
 - **푸시 기기 · 알림**은 고객(`user_id`) 또는 staff(`staff_id`) 중 하나에만 속합니다 (서버에서 보장)
@@ -120,6 +121,14 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - 확장 때 옛 테스트 데이터를 정리했습니다: 부스와 엮인 진행 중 세션은 `CANCELLED`, 세션의 `booth_id` 는 비우고 부스 행을 모두 지움(소속 · 계약 · 요금 · 계좌도 함께). 옮기지 않음
 - 축소: `merchant_id` 가 없는 부스를 지운 뒤 `NOT NULL` 로. `booth_merchants` · `booth_bank_accounts` 표, `booths` 의 이름 · 주소 · 상세 주소 · 만든 사람 · 삭제 시각, `booth_agents` 의 상태 · 근무 시간 · 알림 켜기 · `updated_at`, enum `BoothMerchantStatus` · `BoothAgentStatus` 를 지움. `booth_agents(staff_id)` 인덱스를 다시 만듦
 - S3 에 남은 옛 부스 사진은 DB 행만 지웠고 파일은 그대로입니다. 지울지는 경로를 확인한 뒤 정합니다
+
+## 요원별 발렛 요금 (`20261209090000_staff_fee_policies`)
+
+요금을 업체가 아니라 요원이 정하도록 바꾼 마이그레이션입니다(decisions 2026-12-09).
+
+- 새 표 `staff_fee_policies`(요원마다 하나, 바꾸면 행을 쌓음)를 만들고 `booth_fee_policies` 를 지웁니다.
+- 지우기 전에 업체 요금을 그 업체 등록 요원(해제된 요원 포함)에게 복사합니다. 여러 업체에 등록한 요원은 **가장 최근에 등록한 업체**의 현재 요금(`effective_from` 그대로)을 받습니다. 요금이 없던 업체의 요원은 요금 없이 남고, 설정에서 정할 때까지 그 요원이 주차한 차는 기준 요금이 비어 있습니다.
+- 확장 · 축소로 나누지 않았습니다. 마이그레이션과 앱 교체 사이 몇 초 동안 옛 앱의 요금 조회가 실패할 수 있습니다.
 
 ## 업체 수집 칸 (`20261119120000_merchant_import`)
 

@@ -8,8 +8,8 @@
 |---|---|---|
 | 고객 앱 | 회원 고객, 비회원 고객(QR → 브라우저) | `apps/users` |
 | 요원 앱 | 발렛 요원 | `apps/valetagents` (`valet.makkigo.com`) |
-| 업체 관리자 포털 | 업체 관리자 (티켓 디자인 · 업체 정보 · 등록 요원 보기 · 요금표 · 부스 위치 사진 · QR · 발렛 현황) | `apps/tickets` (`tickets.makkigo.com`, 웹만) |
-| 슈퍼 어드민 콘솔 | 슈퍼 어드민 (업체 · 업체 관리자 계정 · 등록 요원 해제 · 요금표 · 부스 위치 사진) | `apps/admin` (`admin.makkigo.com`, 웹만) |
+| 업체 관리자 포털 | 업체 관리자 (티켓 디자인 · 업체 정보 · 등록 요원 보기 · 부스 위치 사진 · QR · 발렛 현황) | `apps/tickets` (`tickets.makkigo.com`, 웹만) |
+| 슈퍼 어드민 콘솔 | 슈퍼 어드민 (업체 · 업체 관리자 계정 · 등록 요원 해제 · 부스 위치 사진) | `apps/admin` (`admin.makkigo.com`, 웹만) |
 
 - 고객 앱 · 요원 앱 웹은 Next.js, 모바일 앱은 **Flutter 웹뷰**로 감쌉니다. 소셜 로그인은 고객 앱은 앱이 각 사 SDK 로 하고 서버가 토큰을 확인하며, 요원 앱은 시스템 브라우저 창에서 Next.js 서버가 OAuth 로 처리합니다. 푸시는 Flutter 네이티브가 처리합니다. → [auth.md](../architecture/auth.md)
 - 업체 관리자 포털 · 슈퍼 어드민 콘솔은 컴퓨터 브라우저용 관리 화면입니다(Figma 없음, `packages/ui` 의 shadcn 컴포넌트).

@@ -2,7 +2,7 @@ import "server-only";
 import { prisma, usableMerchantWhere } from "database";
 
 import { toImageUrl } from "@/server/common/imageUrl";
-import { currentFeePolicyArgs, photoOrder } from "@/server/merchant/merchantQueryParts";
+import { agentFeePoliciesArgs, photoOrder, toFeeRange } from "@/server/merchant/merchantQueryParts";
 
 import type { MapMerchant, MapMerchantsResponse } from "@/libs/merchant/contracts/merchantMap";
 
@@ -24,7 +24,7 @@ const listMapMerchants = async (now = new Date()): Promise<MapMerchantsResponse>
       latitude: true,
       longitude: true,
       photos: { select: { path: true }, orderBy: photoOrder, take: 1 },
-      booth: { select: { feePolicies: currentFeePolicyArgs(now) } },
+      booth: { select: { agents: agentFeePoliciesArgs(now) } },
     },
     orderBy: { id: "asc" },
     take: MAP_MERCHANT_LIMIT,
@@ -43,7 +43,7 @@ const listMapMerchants = async (now = new Date()): Promise<MapMerchantsResponse>
       latitude,
       longitude,
       photoUrl: photo ? toImageUrl(photo.path) : null,
-      feePolicy: booth?.feePolicies[0] ?? null,
+      feeRange: toFeeRange(booth?.agents ?? []),
     };
 
     return [item];

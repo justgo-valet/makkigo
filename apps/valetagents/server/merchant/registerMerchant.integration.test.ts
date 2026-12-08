@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix } from "@/test/testDatabase";
+import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
 
 import type { registerMerchant as RegisterMerchant } from "./registerMerchant";
 import type { searchMerchants as SearchMerchants } from "./searchMerchants";
@@ -79,8 +79,11 @@ describe("registerMerchant database integration", () => {
     });
     await expect(registerMerchant(staffId, { merchantIds: [merchantId], bankAccount: BANK_ACCOUNT })).resolves.toEqual({
       ok: false,
-      reason: "NAME_REQUIRED",
+      reason: "FEE_POLICY_REQUIRED",
     });
+    await expect(
+      registerMerchant(staffId, { merchantIds: [merchantId], bankAccount: BANK_ACCOUNT, feePolicy: FEE_POLICY }),
+    ).resolves.toEqual({ ok: false, reason: "NAME_REQUIRED" });
 
     await expect(
       registerMerchant(staffId, {
@@ -89,6 +92,7 @@ describe("registerMerchant database integration", () => {
         workStartTime: "09:00",
         workEndTime: "18:00",
         bankAccount: BANK_ACCOUNT,
+        feePolicy: FEE_POLICY,
       }),
     ).resolves.toEqual({ ok: true });
 
@@ -100,6 +104,12 @@ describe("registerMerchant database integration", () => {
     await expect(
       prisma.staffBankAccount.findMany({ where: { staffId }, select: { bankName: true } }),
     ).resolves.toEqual([{ bankName: BANK_ACCOUNT.bankName }]);
+    await expect(
+      prisma.staffFeePolicy.findMany({
+        where: { staffId },
+        select: { baseMinutes: true, baseFee: true, extraUnitMinutes: true, extraUnitFee: true },
+      }),
+    ).resolves.toEqual([FEE_POLICY]);
     await expect(registerMerchant(staffId, { merchantIds: [merchantId] })).resolves.toEqual({
       ok: false,
       reason: "ALREADY_REGISTERED",

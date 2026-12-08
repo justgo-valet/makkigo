@@ -44,11 +44,11 @@ export const calculateValetFee = (
 
 export const findFeePolicy = (
   client: Prisma.TransactionClient,
-  boothId: number,
+  staffId: number,
   baseTime: Date,
 ): Promise<ValetFeePolicy | null> =>
-  client.boothFeePolicy.findFirst({
-    where: { boothId, effectiveFrom: { lte: baseTime } },
+  client.staffFeePolicy.findFirst({
+    where: { staffId, effectiveFrom: { lte: baseTime } },
     orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
     select: { baseMinutes: true, baseFee: true, extraUnitMinutes: true, extraUnitFee: true },
   });

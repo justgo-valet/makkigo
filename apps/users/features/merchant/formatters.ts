@@ -1,3 +1,5 @@
+import type { FeeRange, ValueRange } from "@/libs/merchant/contracts/merchantDetail";
+
 const currencyFormatter = new Intl.NumberFormat("ko-KR");
 
 const formatFee = (fee: number) => currencyFormatter.format(fee);
@@ -21,8 +23,11 @@ const formatDistance = (meters: number) => {
   return kilometers < 10 ? `${kilometers.toFixed(1)}km` : `${Math.round(kilometers)}km`;
 };
 
-/** 목록 칩: "발렛 기본 1시간 3,000원". */
-const formatBaseFee = ({ baseMinutes, baseFee }: { baseMinutes: number; baseFee: number }) =>
-  `발렛 기본 ${formatDuration(baseMinutes)} ${formatFee(baseFee)}원`;
+const formatRange = ({ min, max }: ValueRange, format: (value: number) => string) =>
+  min === max ? format(min) : `${format(min)}~${format(max)}`;
 
-export { formatAddress, formatBaseFee, formatDistance, formatDuration, formatFee };
+/** 목록 칩: "발렛 기본 1시간 3,000원", 요원마다 다르면 "발렛 기본 1시간 3,000~5,000원". */
+const formatBaseFee = ({ baseMinutes, baseFee }: Pick<FeeRange, "baseMinutes" | "baseFee">) =>
+  `발렛 기본 ${formatRange(baseMinutes, formatDuration)} ${formatRange(baseFee, formatFee)}원`;
+
+export { formatAddress, formatBaseFee, formatDistance, formatDuration, formatFee, formatRange };

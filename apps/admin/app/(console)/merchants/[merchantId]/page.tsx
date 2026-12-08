@@ -7,7 +7,6 @@ import { formatDateTime } from "@/features/common/formatters";
 import PageHeader from "@/features/common/PageHeader";
 import StatusBadge from "@/features/common/StatusBadge";
 import DeleteMerchantButton from "@/features/merchants/DeleteMerchantButton";
-import FeePolicyForm from "@/features/merchants/FeePolicyForm";
 import MerchantForm from "@/features/merchants/MerchantForm";
 import MerchantPhotos from "@/features/merchants/MerchantPhotos";
 import MerchantQrCode from "@/features/merchants/MerchantQrCode";
@@ -110,14 +109,6 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
                 ))}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>발렛 요금표</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <FeePolicyForm merchantId={merchant.id} feePolicy={merchant.feePolicy} />
           </CardContent>
         </Card>
         <Card>

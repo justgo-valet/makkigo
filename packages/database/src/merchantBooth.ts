@@ -1,6 +1,5 @@
 import { Prisma } from "../generated/prisma/client";
 import { ACTIVE_VALET_SESSION_STATUSES, PARKED_VALET_SESSION_STATUSES } from "./valetSession";
-import type { ValetFeePolicy } from "./valetFee";
 
 export const MAX_BOOTH_PHOTOS = 5;
 
@@ -107,24 +106,6 @@ export const findStaffBankAccount = (
     orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
     select: { bankName: true, accountNumber: true, accountHolder: true },
   });
-
-export const saveMerchantFeePolicy = async (
-  tx: Prisma.TransactionClient,
-  merchantId: number,
-  policy: ValetFeePolicy,
-) => {
-  const boothId = await ensureMerchantBooth(tx, merchantId);
-  await tx.boothFeePolicy.create({
-    data: {
-      boothId,
-      baseMinutes: policy.baseMinutes,
-      baseFee: policy.baseFee,
-      extraUnitMinutes: policy.extraUnitMinutes,
-      extraUnitFee: policy.extraUnitFee,
-    },
-    select: { id: true },
-  });
-};
 
 export const addMerchantBoothPhoto = async (
   tx: Prisma.TransactionClient,

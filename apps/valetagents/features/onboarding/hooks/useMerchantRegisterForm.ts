@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { registerMerchant } from "@/features/merchant/apis/merchants";
 import { useBankAccountFields } from "@/features/settings/hooks/useBankAccountFields";
+import { useFeePolicyFields } from "@/features/settings/hooks/useFeePolicyFields";
 import { isWorkTime } from "@/libs/staff/workTime";
 
 import type { StaffProfile } from "../components/OnboardingShell";
@@ -19,6 +20,7 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
   const [name, setName] = useState(profile.name ?? "");
   const [workTime, setWorkTime] = useState({ start: profile.workStartTime, end: profile.workEndTime });
   const bank = useBankAccountFields(profile.bankAccount);
+  const fee = useFeePolicyFields(profile.feePolicy);
   const mutation = useMutation({
     mutationFn: registerMerchant,
     retry: false,
@@ -31,7 +33,13 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
   const trimmedName = name.trim();
   const { start, end } = workTime;
   const hasWorkTime = isWorkTime(start) && isWorkTime(end) && start !== end;
-  const canSubmit = trimmedName !== "" && hasWorkTime && bank.filled && !mutation.isPending && !mutation.isSuccess;
+  const canSubmit =
+    trimmedName !== "" &&
+    hasWorkTime &&
+    bank.filled &&
+    fee.policy !== null &&
+    !mutation.isPending &&
+    !mutation.isSuccess;
 
   return {
     name,
@@ -45,11 +53,19 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
       setWorkTime((current) => ({ ...current, [field]: value }));
     },
     bank,
+    fee: {
+      ...fee,
+      change: (...args: Parameters<typeof fee.change>) => {
+        mutation.reset();
+        fee.change(...args);
+      },
+    },
     canSubmit,
     isSaving: mutation.isPending || mutation.isSuccess,
     errorMessage: mutation.error ? getErrorMessage(mutation.error, REGISTER_ERROR_MESSAGE) : null,
     submit: () => {
-      if (!canSubmit || !start || !end) return;
+      const feePolicy = fee.policy;
+      if (!canSubmit || !start || !end || !feePolicy) return;
       const bankAccount = {
         bankName: bank.values.bankName.trim(),
         accountNumber: bank.values.accountNumber.trim(),
@@ -61,12 +77,20 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
         saved.bankName === bankAccount.bankName &&
         saved.accountNumber === bankAccount.accountNumber &&
         saved.accountHolder === bankAccount.accountHolder;
+      const savedFee = profile.feePolicy;
+      const feeUnchanged =
+        savedFee !== null &&
+        savedFee.baseMinutes === feePolicy.baseMinutes &&
+        savedFee.baseFee === feePolicy.baseFee &&
+        savedFee.extraUnitMinutes === feePolicy.extraUnitMinutes &&
+        savedFee.extraUnitFee === feePolicy.extraUnitFee;
       mutation.mutate({
         merchantIds,
         name: trimmedName,
         workStartTime: start,
         workEndTime: end,
         ...(!unchanged && { bankAccount }),
+        ...(!feeUnchanged && { feePolicy }),
       });
     },
   };

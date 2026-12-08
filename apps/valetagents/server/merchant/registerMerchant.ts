@@ -12,6 +12,7 @@ type RegisterMerchantFailure =
   | "MERCHANT_NOT_FOUND"
   | "TICKET_DESIGN_REQUIRED"
   | "BANK_ACCOUNT_REQUIRED"
+  | "FEE_POLICY_REQUIRED"
   | "NAME_REQUIRED"
   | "WORK_TIME_REQUIRED"
   | "MERCHANT_BLOCKED"
@@ -27,7 +28,7 @@ class RegisterMerchantError extends Error {
 
 const registerMerchant = async (
   staffId: number,
-  { merchantIds, name, workStartTime, workEndTime, bankAccount }: RegisterMerchantBody,
+  { merchantIds, name, workStartTime, workEndTime, bankAccount, feePolicy }: RegisterMerchantBody,
   now = new Date(),
 ): Promise<RegisterMerchantResult> => {
   try {
@@ -40,6 +41,7 @@ const registerMerchant = async (
           name: true,
           workStartTime: true,
           bankAccounts: { select: { id: true }, take: 1 },
+          feePolicies: { select: { id: true }, take: 1 },
         },
       });
       if (!staff) throw new RegisterMerchantError("AUTH_REQUIRED");
@@ -56,6 +58,7 @@ const registerMerchant = async (
       if (!bankAccount && staff.bankAccounts.length === 0) {
         throw new RegisterMerchantError("BANK_ACCOUNT_REQUIRED");
       }
+      if (!feePolicy && staff.feePolicies.length === 0) throw new RegisterMerchantError("FEE_POLICY_REQUIRED");
       if (!name && !staff.name) throw new RegisterMerchantError("NAME_REQUIRED");
       if (!workStartTime && !staff.workStartTime) throw new RegisterMerchantError("WORK_TIME_REQUIRED");
 
@@ -88,6 +91,9 @@ const registerMerchant = async (
           data: { staffId, ...bankAccount, effectiveFrom: now },
           select: { id: true },
         });
+      }
+      if (feePolicy) {
+        await tx.staffFeePolicy.create({ data: { staffId, ...feePolicy, effectiveFrom: now }, select: { id: true } });
       }
     });
   } catch (error) {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { activeAgentWhere, findFeePolicy, prisma, usableMerchantWhere } from "database";
+import { activeAgentWhere, prisma, usableMerchantWhere } from "database";
 import QRCode from "qrcode";
 
 import { toImageUrl } from "@/server/common/toImageUrl";
@@ -48,7 +48,6 @@ const getMerchantProfile = async (merchantId: number, urls: { imageBaseUrl: stri
     photoUrls: merchant.photos.map(({ path }) => toImageUrl(urls.imageBaseUrl, path)),
     agents: booth?.agents.map(({ staffId, createdAt, staff }) => ({ staffId, name: staff.name, createdAt })) ?? [],
     boothPhotos: booth?.photos.map(({ id, path }) => ({ id, url: toImageUrl(urls.imageBaseUrl, path) })) ?? [],
-    feePolicy: booth ? await findFeePolicy(prisma, booth.id, new Date()) : null,
     qr: {
       url: qrUrl,
       usable,

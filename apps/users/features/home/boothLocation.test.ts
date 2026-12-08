@@ -24,7 +24,12 @@ const merchant = (booth: MerchantDetail["booth"]): MerchantDetail => ({
   booth,
 });
 
-const feePolicy = { baseMinutes: 60, baseFee: 5000, extraUnitMinutes: 10, extraUnitFee: 1000 };
+const feeRange = {
+  baseMinutes: { min: 60, max: 60 },
+  baseFee: { min: 5000, max: 5000 },
+  extraUnitMinutes: { min: 10, max: 10 },
+  extraUnitFee: { min: 1000, max: 1000 },
+};
 
 describe("getBoothLocationMerchantId", () => {
   it("도착 예정일 때만 세션의 업체를 고른다", () => {
@@ -46,8 +51,8 @@ describe("getBoothLocationMerchantId", () => {
 
 describe("hasBoothPhotos", () => {
   it("업체 부스에 사진이 있어야 보여 준다", () => {
-    expect(hasBoothPhotos(merchant({ photoUrls: ["https://img/0.jpg"], feePolicy }))).toBe(true);
-    expect(hasBoothPhotos(merchant({ photoUrls: [], feePolicy }))).toBe(false);
+    expect(hasBoothPhotos(merchant({ photoUrls: ["https://img/0.jpg"], feeRange }))).toBe(true);
+    expect(hasBoothPhotos(merchant({ photoUrls: [], feeRange }))).toBe(false);
     expect(hasBoothPhotos(merchant(null))).toBe(false);
     expect(hasBoothPhotos(null)).toBe(false);
   });

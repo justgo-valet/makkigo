@@ -62,10 +62,10 @@ const findSessionView = async (
   const status = session.status as CurrentSession["status"];
   const { boothId, parkedAt, parkedById } = session;
   const feeBaseTime = status === "PARKED" ? now : session.pickupRequestedAt;
-  const needsFee = boothId !== null && parkedAt !== null && feeBaseTime !== null;
+  const needsFee = parkedById !== null && parkedAt !== null && feeBaseTime !== null;
 
   const [feePolicy, waitingPickupCount, staffBankAccount, parkerActiveCount] = await Promise.all([
-    needsFee ? findFeePolicy(prisma, boothId, feeBaseTime) : null,
+    needsFee ? findFeePolicy(prisma, parkedById, feeBaseTime) : null,
     boothId === null
       ? null
       : prisma.valetSession.count({ where: { boothId, status: "PICKUP_REQUESTED" } }),

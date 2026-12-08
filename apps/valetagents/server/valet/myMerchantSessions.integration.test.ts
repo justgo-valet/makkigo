@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix } from "@/test/testDatabase";
+import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
 
 import type { PrismaClient } from "database";
 
@@ -37,6 +37,7 @@ const createAgent = async (merchantId: number) => {
     workStartTime: "09:00",
     workEndTime: "18:00",
     bankAccount: BANK_ACCOUNT,
+    feePolicy: FEE_POLICY,
   });
   return id;
 };

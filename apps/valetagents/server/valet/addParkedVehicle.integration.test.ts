@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix } from "@/test/testDatabase";
+import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
 
 import type { addParkedVehicle as AddParkedVehicle } from "./addParkedVehicle";
 import type { registerMerchant as RegisterMerchant } from "@/server/merchant/registerMerchant";
@@ -49,6 +49,7 @@ describe("addParkedVehicle database integration", () => {
       workStartTime: "09:00",
       workEndTime: "18:00",
       bankAccount: BANK_ACCOUNT,
+      feePolicy: FEE_POLICY,
     });
 
     const auto = await addParkedVehicle(staffId, plate());

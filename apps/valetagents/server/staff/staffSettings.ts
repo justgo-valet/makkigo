@@ -1,18 +1,19 @@
 import "server-only";
 
-import { findStaffBankAccount, prisma } from "database";
+import { findFeePolicy, findStaffBankAccount, prisma } from "database";
 
 import { parseWorkTime, serializeWorkTime } from "./workTime";
 
-import type { BankAccount, WorkTimeBody } from "@/libs/staff/contracts/settings";
+import type { BankAccount, FeePolicy, WorkTimeBody } from "@/libs/staff/contracts/settings";
 
 const getStaffSettings = async (staffId: number, now = new Date()) => {
-  const [staff, bankAccount] = await Promise.all([
+  const [staff, bankAccount, feePolicy] = await Promise.all([
     prisma.staff.findFirst({
       where: { id: staffId, deletedAt: null },
       select: { name: true, phone: true, workStartTime: true, workEndTime: true, notificationsEnabled: true },
     }),
     findStaffBankAccount(prisma, staffId, now),
+    findFeePolicy(prisma, staffId, now),
   ]);
   if (!staff) return null;
 
@@ -23,6 +24,7 @@ const getStaffSettings = async (staffId: number, now = new Date()) => {
     workEndTime: serializeWorkTime(staff.workEndTime),
     notificationsEnabled: staff.notificationsEnabled,
     bankAccount,
+    feePolicy,
   };
 };
 
@@ -53,4 +55,11 @@ const addBankAccount = async (staffId: number, bankAccount: BankAccount) => {
   return true;
 };
 
-export { addBankAccount, getStaffSettings, setNotificationsEnabled, updateWorkTime };
+const addFeePolicy = async (staffId: number, feePolicy: FeePolicy) => {
+  const staff = await prisma.staff.findFirst({ where: { id: staffId, deletedAt: null }, select: { id: true } });
+  if (!staff) return false;
+  await prisma.staffFeePolicy.create({ data: { staffId, ...feePolicy }, select: { id: true } });
+  return true;
+};
+
+export { addBankAccount, addFeePolicy, getStaffSettings, setNotificationsEnabled, updateWorkTime };

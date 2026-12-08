@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { feePolicySchema } from "@/libs/merchant/contracts/merchantDetail";
+import { feeRangeSchema } from "@/libs/merchant/contracts/merchantDetail";
 
 const mapMerchantSchema = z.object({
   id: z.number().int(),
@@ -10,7 +10,7 @@ const mapMerchantSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   photoUrl: z.string().nullable(),
-  feePolicy: feePolicySchema.nullable(),
+  feeRange: feeRangeSchema.nullable(),
 });
 
 const mapMerchantsResponseSchema = z.object({ merchants: z.array(mapMerchantSchema) });

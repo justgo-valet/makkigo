@@ -9,13 +9,10 @@ import {
   deleteMerchantBoothPhoto,
   prisma,
   reorderMerchantBoothPhotos,
-  saveMerchantFeePolicy,
 } from "database";
 
 import { copyUpload, createUploadPost, deleteUpload, inspectUpload } from "@/server/ticket/s3ImageStorage";
 
-import type { Prisma } from "database";
-import type { FeePolicy } from "@/libs/merchant/contracts";
 import type { TicketImageMimeType } from "@/libs/ticket/contracts";
 
 const extensions: Record<TicketImageMimeType, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -26,17 +23,6 @@ const stagingPrefix = (merchantId: number) => `booths/staging/merchants/${mercha
 const logStorageError = (message: string) => (error: unknown) => {
   console.error(message, { errorName: error instanceof Error ? error.name : "UnknownError" });
 };
-
-const lockMerchant = (tx: Prisma.TransactionClient, merchantId: number) =>
-  tx.$queryRaw<{ id: number }[]>`
-    SELECT id FROM merchants WHERE id = ${merchantId} AND deleted_at IS NULL FOR UPDATE`;
-
-const saveFeePolicy = (merchantId: number, policy: FeePolicy) =>
-  prisma.$transaction(async (tx) => {
-    if ((await lockMerchant(tx, merchantId)).length === 0) return false;
-    await saveMerchantFeePolicy(tx, merchantId, policy);
-    return true;
-  });
 
 const countPhotos = (merchantId: number) => prisma.boothPhoto.count({ where: { booth: { merchantId } } });
 
@@ -88,5 +74,4 @@ export {
   presignBoothPhoto,
   removeMerchantAgent,
   reorderBoothPhotos,
-  saveFeePolicy,
 };

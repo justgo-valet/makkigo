@@ -39,6 +39,7 @@ const requestPickupWhere = (
         plateNumber: true,
         boothId: true,
         parkedAt: true,
+        parkedById: true,
         merchant: { select: { name: true } },
       },
     });
@@ -48,11 +49,11 @@ const requestPickupWhere = (
       return { ok: false, reason: getNotParkedReason(session.status) } as const;
     }
 
-    const { id: valetSessionId, boothId, parkedAt } = session;
+    const { id: valetSessionId, boothId, parkedAt, parkedById } = session;
 
     if (boothId === null) return { ok: false, reason: "NO_BOOTH" } as const;
 
-    const feePolicy = await findFeePolicy(tx, boothId, now);
+    const feePolicy = parkedById === null ? null : await findFeePolicy(tx, parkedById, now);
     const baseFee =
       feePolicy && parkedAt ? calculateValetFee(feePolicy, parkedAt, now).total : null;
 
