@@ -46,7 +46,7 @@ describe("matchLuckyEvent", () => {
     },
   ];
 
-  it("주차 시각이 기간 안([시작, 끝))이고 업체가 대상인 이벤트", () => {
+  it("주차 시각이 기간 안([시작, 끝))이고 스토어가 대상인 이벤트", () => {
     expect(matchLuckyEvent(events, 3, at("2026-12-01T00:00:00Z"))?.id).toBe(1);
     expect(matchLuckyEvent(events, 3, at("2026-12-09T23:59:59Z"))?.id).toBe(1);
     expect(matchLuckyEvent(events, 3, at("2026-11-30T23:59:59Z"))).toBeNull();
@@ -64,7 +64,7 @@ describe("isFirstSessionOfDay", () => {
   const previousDay = { id: 9, merchantId: 3, parkedAt: at("2026-12-04T14:59:00Z") };
   const all = [first, second, otherMerchant, previousDay];
 
-  it("같은 업체 · 같은 날 가장 먼저 주차한 세션만", () => {
+  it("같은 스토어 · 같은 날 가장 먼저 주차한 세션만", () => {
     expect(isFirstSessionOfDay(first, all)).toBe(true);
     expect(isFirstSessionOfDay(second, all)).toBe(false);
     expect(isFirstSessionOfDay(otherMerchant, all)).toBe(true);

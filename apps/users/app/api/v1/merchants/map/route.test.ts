@@ -48,7 +48,7 @@ describe("GET /api/v1/merchants/map", () => {
     expect(mocks.listMapMerchants).not.toHaveBeenCalled();
   });
 
-  it("지도용 업체 목록을 계약 형식대로 돌려준다", async () => {
+  it("지도용 스토어 목록을 계약 형식대로 돌려준다", async () => {
     mocks.getCurrentUserId.mockResolvedValue(7);
     mocks.listMapMerchants.mockResolvedValue(payload);
 

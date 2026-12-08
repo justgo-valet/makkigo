@@ -141,7 +141,7 @@ const LUCKY_RULE_MESSAGES: Record<LuckyRuleError | "EVENT_STARTED" | "EVENT_OVER
   EVENT_ENDED: "끝난 이벤트는 고칠 수 없어요.",
   EVENT_PAST_END: "끝 시각이 이미 지났어요. 앞으로의 시각을 골라 주세요.",
   EVENT_PAST_START: "시작 시각은 지금 이후로 골라 주세요. 시작 전에 상품을 넣어야 해요.",
-  EVENT_LOCKED_FIELD: "대상(고객 / 발렛 기사)은 만든 뒤 바꿀 수 없고, 시작한 이벤트는 시작 시각 · 대상 업체 · 한 번 더 확률 · 하루 장수를 바꿀 수 없어요.",
+  EVENT_LOCKED_FIELD: "대상(고객 / 발렛 기사)은 만든 뒤 바꿀 수 없고, 시작한 이벤트는 시작 시각 · 대상 스토어 · 한 번 더 확률 · 하루 장수를 바꿀 수 없어요.",
   PROBABILITY_OVER: "상품 확률과 한 번 더 확률을 합해 100%를 넘을 수 없어요.",
   PRIZES_LOCKED: "시작한 이벤트는 상품을 더하거나 지울 수 없어요(상품이 하나도 없을 때만 더할 수 있어요). 당첨이 나온 상품도 지울 수 없어요.",
   QUANTITY_DECREASE: "시작한 이벤트는 수량을 줄일 수 없어요. 늘리기만 할 수 있어요.",

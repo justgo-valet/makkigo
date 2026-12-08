@@ -17,9 +17,9 @@ interface MerchantSearchProps {
 }
 
 const VIEW_MESSAGES = {
-  idle: "업체 이름이나 주소로 검색해 주세요.",
-  loading: "업체를 검색하고 있어요.",
-  empty: "검색된 업체가 없어요.",
+  idle: "스토어 이름이나 주소로 검색해 주세요.",
+  loading: "스토어를 검색하고 있어요.",
+  empty: "검색된 스토어가 없어요.",
 } as const;
 
 const ICON_PROPS = {
@@ -53,7 +53,7 @@ export default function MerchantSearch({
               ref={inputRef}
               type="text"
               role="combobox"
-              aria-label="업체 검색어"
+              aria-label="스토어 검색어"
               aria-controls={combobox.listboxId}
               aria-expanded={combobox.expanded}
               aria-autocomplete="list"
@@ -61,7 +61,7 @@ export default function MerchantSearch({
               autoComplete="off"
               inputMode="search"
               enterKeyHint="search"
-              placeholder="일하는 업체 검색하기"
+              placeholder="일하는 스토어 검색하기"
               value={combobox.keyword}
               className="h-full min-w-0 flex-1 bg-transparent text-lg font-medium text-(--base-color) outline-none placeholder:text-base placeholder:font-normal placeholder:text-(--tertiary-color)"
               onClick={combobox.openList}
@@ -91,7 +91,7 @@ export default function MerchantSearch({
             <ul
               id={combobox.listboxId}
               role="listbox"
-              aria-label="업체 검색 결과"
+              aria-label="스토어 검색 결과"
               className="max-h-[min(60dvh,420px)] overflow-y-auto pb-4"
             >
               {combobox.merchants.map((merchant, index) => (

@@ -199,12 +199,12 @@ export default function LuckyEventForm({
           </Field>
         </div>
         <Field>
-          <FieldLabel>대상 업체</FieldLabel>
-          <div className="flex gap-4 text-sm" role="radiogroup" aria-label="대상 업체">
+          <FieldLabel>대상 스토어</FieldLabel>
+          <div className="flex gap-4 text-sm" role="radiogroup" aria-label="대상 스토어">
             {(["ALL", "SELECTED"] as const).map((value) => (
               <label key={value} className="flex items-center gap-2">
                 <input type="radio" name="luckyScope" value={value} checked={scope === value} disabled={locked} onChange={() => setScope(value)} />
-                {value === "ALL" ? "모든 업체" : "고른 업체만"}
+                {value === "ALL" ? "모든 스토어" : "고른 스토어만"}
               </label>
             ))}
           </div>
@@ -253,7 +253,7 @@ export default function LuckyEventForm({
             <FieldDescription>
               {audience === "AGENT"
                 ? "기사 한 명이 하루(한국 시간)에 긁을 수 있는 티켓 수예요. 가짜 주차로 긁는 칸을 늘리지 못하게 막아요."
-                : "고객은 이미 같은 업체 하루 1장으로 막혀 있어 보통 비워 둬요."}
+                : "고객은 이미 같은 스토어 하루 1장으로 막혀 있어 보통 비워 둬요."}
             </FieldDescription>
           </Field>
         </div>
@@ -313,7 +313,7 @@ export default function LuckyEventForm({
             className="min-h-40 rounded-md border bg-white px-3 py-2 text-sm leading-relaxed disabled:opacity-50"
             onChange={(change) => setRulesText(change.target.value)}
           />
-          <FieldDescription>한 줄이 한 항목이에요. {"{기간}"} · {"{대상 업체}"} · {"{하루 장수}"} 는 앱에서 이벤트 값으로 바뀌어 보여요. 상품 · 확률 표는 자동으로 붙어요.</FieldDescription>
+          <FieldDescription>한 줄이 한 항목이에요. {"{기간}"} · {"{대상 스토어}"} · {"{하루 장수}"} 는 앱에서 이벤트 값으로 바뀌어 보여요. 상품 · 확률 표는 자동으로 붙어요.</FieldDescription>
         </Field>
         {locked && !ended && (
           <p className="text-sm text-(--tertiary-color)">시작한 이벤트는 이름 · 끝 시각 · 유의사항만 고칠 수 있어요.</p>

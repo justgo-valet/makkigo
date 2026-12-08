@@ -11,7 +11,7 @@ const ERROR_MESSAGES = {
   UNAUTHORIZED: "로그인이 필요합니다.",
   QUERY_REQUIRED: "검색어를 입력해 주세요.",
   QUERY_TOO_LONG: `검색어는 ${MERCHANT_SEARCH_QUERY_MAX_LENGTH}자 이하로 입력해 주세요.`,
-  INTERNAL_SERVER_ERROR: "업체를 검색하지 못했습니다.",
+  INTERNAL_SERVER_ERROR: "스토어를 검색하지 못했습니다.",
 } as const;
 
 export async function GET(request: NextRequest) {

@@ -59,7 +59,7 @@ export default async function ValetSessionsPage({ searchParams }: Readonly<{
             <TableRow>
               <TableHead>번호</TableHead>
               <TableHead>차량 번호</TableHead>
-              <TableHead>업체</TableHead>
+              <TableHead>스토어</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>시작</TableHead>
               <TableHead>주차</TableHead>

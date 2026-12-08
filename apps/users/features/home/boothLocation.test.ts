@@ -7,14 +7,14 @@ import type { HomeStatus } from "@/features/home/homeSnapshot";
 import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
 
 const snapshot = (status: HomeStatus, merchantId: number | null = 3) => ({
-  ...getBeforeSessionSnapshot("업체"),
+  ...getBeforeSessionSnapshot("스토어"),
   status,
   merchantId,
 });
 
 const merchant = (booth: MerchantDetail["booth"]): MerchantDetail => ({
   id: 3,
-  name: "업체",
+  name: "스토어",
   address: "서울",
   addressDetail: null,
   latitude: null,
@@ -32,11 +32,11 @@ const feeRange = {
 };
 
 describe("getBoothLocationMerchantId", () => {
-  it("도착 예정일 때만 세션의 업체를 고른다", () => {
+  it("도착 예정일 때만 세션의 스토어를 고른다", () => {
     expect(getBoothLocationMerchantId(snapshot("ARRIVAL_SCHEDULED"))).toBe(3);
   });
 
-  it("도착 알림 전 · 차를 맡긴 뒤 · 업체 없는 세션은 고르지 않는다", () => {
+  it("도착 알림 전 · 차를 맡긴 뒤 · 스토어 없는 세션은 고르지 않는다", () => {
     const statuses: HomeStatus[] = [
       "NONE",
       "MERCHANT_SELECTED",
@@ -50,7 +50,7 @@ describe("getBoothLocationMerchantId", () => {
 });
 
 describe("hasBoothPhotos", () => {
-  it("업체 부스에 사진이 있어야 보여 준다", () => {
+  it("스토어 부스에 사진이 있어야 보여 준다", () => {
     expect(hasBoothPhotos(merchant({ photoUrls: ["https://img/0.jpg"], feeRange }))).toBe(true);
     expect(hasBoothPhotos(merchant({ photoUrls: [], feeRange }))).toBe(false);
     expect(hasBoothPhotos(merchant(null))).toBe(false);

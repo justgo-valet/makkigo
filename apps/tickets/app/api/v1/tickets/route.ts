@@ -15,8 +15,8 @@ export async function POST(request: NextRequest) {
     if (result.kind === "SAVED") {
       return privateJson({ ticketId: result.ticketId }, { status: body.data.ticketId === undefined ? 201 : 200 });
     }
-    if (result.kind === "ASSET_NOT_FOUND") return apiError("TICKET_IMAGE_REQUIRED", "이 업체에 올린 이미지만 쓸 수 있습니다.", 400);
-    return apiError("TICKET_NOT_FOUND", "티켓 또는 업체를 찾을 수 없습니다.", 404);
+    if (result.kind === "ASSET_NOT_FOUND") return apiError("TICKET_IMAGE_REQUIRED", "이 스토어에 올린 이미지만 쓸 수 있습니다.", 400);
+    return apiError("TICKET_NOT_FOUND", "티켓 또는 스토어를 찾을 수 없습니다.", 404);
   } catch (error) {
     console.error("Failed to save ticket", error);
     return apiError("INTERNAL_ERROR", "티켓을 저장하지 못했습니다.", 500);

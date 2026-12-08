@@ -34,7 +34,7 @@ export default async function MerchantAccountRequestsPage({ searchParams }: Read
     <>
       <PageHeader
         title="계정 요청"
-        description="티켓 관리 웹의 '내 업체 찾기'로 들어온 요청입니다. 업체와 요청한 분을 확인한 뒤 계정을 발급하고, 아이디와 임시 비밀번호는 연락처로 직접 알려 주세요. 처리한 요청은 30일 뒤 지워집니다."
+        description="티켓 관리 웹의 '내 스토어 찾기'로 들어온 요청입니다. 스토어와 요청한 분을 확인한 뒤 계정을 발급하고, 아이디와 임시 비밀번호는 연락처로 직접 알려 주세요. 처리한 요청은 30일 뒤 지워집니다."
       />
       <div className="mb-4 flex gap-2">
         {[false, true].map((value) => (
@@ -55,7 +55,7 @@ export default async function MerchantAccountRequestsPage({ searchParams }: Read
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>업체</TableHead>
+              <TableHead>스토어</TableHead>
               <TableHead>요청한 분</TableHead>
               <TableHead>상태</TableHead>
               <TableHead>요청</TableHead>
@@ -80,7 +80,7 @@ export default async function MerchantAccountRequestsPage({ searchParams }: Read
                     </Link>
                   ) : (
                     <span className="font-medium">
-                      {request.merchantName} <span className="text-xs text-(--tertiary-color)">(새 업체)</span>
+                      {request.merchantName} <span className="text-xs text-(--tertiary-color)">(새 스토어)</span>
                     </span>
                   )}
                   <p className="text-xs text-(--tertiary-color)">{request.merchant?.address ?? request.merchantAddress}</p>
@@ -102,7 +102,7 @@ export default async function MerchantAccountRequestsPage({ searchParams }: Read
                           target="_blank"
                           className="inline-flex h-8 items-center rounded-md border px-3 text-sm hover:bg-black/5"
                         >
-                          업체 추가
+                          스토어 추가
                         </Link>
                       )}
                       <CreateMerchantAdminButton

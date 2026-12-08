@@ -13,10 +13,10 @@ export default async function DashboardPage() {
   await requireAdminPage("/");
   const { counts, recentSessions } = await readDashboard();
   const stats = [
-    { label: "업체", value: counts.merchants, href: "/merchants" },
-    { label: "업체 관리자 (사용 중)", value: counts.merchantAdmins, href: "/merchant-admins" },
+    { label: "스토어", value: counts.merchants, href: "/merchants" },
+    { label: "스토어 관리자 (사용 중)", value: counts.merchantAdmins, href: "/merchant-admins" },
     { label: "등록 요원", value: counts.registeredAgents },
-    { label: "요원이 있는 업체", value: counts.merchantsWithAgents, href: "/merchants?linked=1" },
+    { label: "요원이 있는 스토어", value: counts.merchantsWithAgents, href: "/merchants?linked=1" },
     { label: "고객", value: counts.users },
     { label: "오늘 발렛 세션", value: counts.todaySessions, href: "/valet-sessions" },
     { label: "진행 중 세션", value: counts.activeSessions, href: "/valet-sessions" },
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
                 <TableRow>
                   <TableHead>번호</TableHead>
                   <TableHead>차량 번호</TableHead>
-                  <TableHead>업체</TableHead>
+                  <TableHead>스토어</TableHead>
                   <TableHead>상태</TableHead>
                   <TableHead>시작</TableHead>
                 </TableRow>

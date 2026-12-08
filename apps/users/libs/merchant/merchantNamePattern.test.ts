@@ -6,12 +6,12 @@ const matches = (query: string, name: string) =>
   new RegExp(toMerchantNamePattern(query), "i").test(name);
 
 describe("toMerchantNamePattern", () => {
-  it("업체명 일부로 찾는다", () => {
+  it("스토어명 일부로 찾는다", () => {
     expect(matches("벅스", "스타벅스 강남점")).toBe(true);
     expect(matches("투썸", "스타벅스 강남점")).toBe(false);
   });
 
-  it("업체명 초성으로 찾는다", () => {
+  it("스토어명 초성으로 찾는다", () => {
     expect(matches("ㅅㅌㅂㅅ", "스타벅스 강남점")).toBe(true);
     expect(matches("ㄱㄴ", "스타벅스 강남점")).toBe(true);
     expect(matches("ㅌㅆ", "스타벅스 강남점")).toBe(false);

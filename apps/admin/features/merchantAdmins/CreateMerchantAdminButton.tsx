@@ -55,13 +55,13 @@ export default function CreateMerchantAdminButton({
         ) : (
           <Button type="button">
             <Plus aria-hidden />
-            업체 관리자 만들기
+            스토어 관리자 만들기
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>업체 관리자 만들기</DialogTitle>
+          <DialogTitle>스토어 관리자 만들기</DialogTitle>
         </DialogHeader>
         {created ? (
           <>
@@ -90,7 +90,7 @@ export default function CreateMerchantAdminButton({
                   await apiClient.post("merchant-admins", { json: body }).json<{ id: number; temporaryPassword: string }>(),
                 );
               } catch (cause) {
-                setError(getErrorMessage(cause, "업체 관리자를 만들지 못했어요."));
+                setError(getErrorMessage(cause, "스토어 관리자를 만들지 못했어요."));
               } finally {
                 setPending(false);
               }
@@ -114,7 +114,7 @@ export default function CreateMerchantAdminButton({
                 />
               </Field>
               <Field>
-                <FieldLabel>업체 (선택)</FieldLabel>
+                <FieldLabel>스토어 (선택)</FieldLabel>
                 {merchant ? (
                   <div className="flex items-center justify-between gap-2 rounded-md border p-3">
                     <div>

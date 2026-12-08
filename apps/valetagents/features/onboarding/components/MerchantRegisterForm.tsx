@@ -42,9 +42,9 @@ export default function MerchantRegisterForm({
         form.submit();
       }}
     >
-      <p className={LEGEND_CLASS}>등록할 업체 {merchants.length}곳</p>
+      <p className={LEGEND_CLASS}>등록할 스토어 {merchants.length}곳</p>
       <p className="mt-1 text-xs text-(--tertiary-color)">
-        위에서 검색해 업체를 더 고를 수 있어요 (최대 {REGISTER_MERCHANT_MAX_COUNT}곳)
+        위에서 검색해 스토어를 더 고를 수 있어요 (최대 {REGISTER_MERCHANT_MAX_COUNT}곳)
       </p>
       <ul className="mt-3 flex flex-col gap-3">
         {merchants.map((merchant) => (
@@ -72,7 +72,7 @@ export default function MerchantRegisterForm({
         이름
         <span aria-hidden className="ml-1 text-destructive">*</span>
       </label>
-      <p className="mt-1 text-xs text-(--tertiary-color)">업체 관리자에게 보이는 이름이에요</p>
+      <p className="mt-1 text-xs text-(--tertiary-color)">스토어 관리자에게 보이는 이름이에요</p>
       <input
         id="agent-name"
         type="text"
@@ -108,7 +108,7 @@ export default function MerchantRegisterForm({
           <span aria-hidden className="ml-1 text-destructive">*</span>
         </legend>
         <p className="mt-1 text-xs text-(--tertiary-color)">
-          등록한 모든 업체에서 내가 주차한 차는 이 요금으로 계산돼요
+          등록한 모든 스토어에서 내가 주차한 차는 이 요금으로 계산돼요
         </p>
         <FeePolicyFields fields={form.fee} disabled={form.isSaving} />
       </fieldset>
@@ -117,7 +117,7 @@ export default function MerchantRegisterForm({
         {form.errorMessage && <FieldError className="mb-3 text-center">{form.errorMessage}</FieldError>}
         <Button type="submit" size="xl" className="w-full" disabled={blocked || !form.canSubmit}>
           {blocked
-            ? "등록할 수 없는 업체를 빼 주세요"
+            ? "등록할 수 없는 스토어를 빼 주세요"
             : form.isSaving
               ? "등록하고 있어요"
               : `${merchants.length}곳 등록하기`}

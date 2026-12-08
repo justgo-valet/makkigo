@@ -10,11 +10,11 @@ import type { NextRequest } from "next/server";
 
 const ERROR_MESSAGES = {
   UNAUTHORIZED: "로그인이 필요합니다.",
-  INVALID_REQUEST: "업체를 다시 선택해주세요.",
+  INVALID_REQUEST: "스토어를 다시 선택해주세요.",
   VEHICLE_REQUIRED: "차량을 먼저 등록해주세요.",
-  MERCHANT_NOT_FOUND: "업체를 찾을 수 없습니다.",
+  MERCHANT_NOT_FOUND: "스토어를 찾을 수 없습니다.",
   ACTIVE_SESSION_EXISTS: "이미 진행 중인 발렛이 있습니다.",
-  NO_AVAILABLE_BOOTH: "지금은 발렛을 받을 수 없는 업체입니다.",
+  NO_AVAILABLE_BOOTH: "지금은 발렛을 받을 수 없는 스토어입니다.",
   INTERNAL_SERVER_ERROR: "도착 알림을 보내지 못했습니다.",
 } as const;
 

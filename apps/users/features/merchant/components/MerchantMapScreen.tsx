@@ -33,8 +33,8 @@ const FLOATING_SHADOW = "shadow-[0_2px_10px_rgba(3,9,15,0.12)]";
 const LOCATION_BUTTON_GAP = 12;
 
 const START_DESCRIPTIONS: Record<Exclude<StartView["kind"], "myLocation">, string> = {
-  selectedMerchant: "마지막에 고른 업체 주변이에요",
-  allMerchants: "발렛 업체가 있는 곳을 모두 보여드려요",
+  selectedMerchant: "마지막에 고른 스토어 주변이에요",
+  allMerchants: "발렛 스토어가 있는 곳을 모두 보여드려요",
   cityHall: "서울 시청 주변이에요",
 };
 
@@ -195,7 +195,7 @@ export default function MerchantMapScreen({
         aria-hidden="true"
         className="invisible absolute h-(--safe-area-inset-bottom) w-0"
       />
-      <section ref={containerRef} aria-label="발렛 업체 지도" className="absolute inset-0" />
+      <section ref={containerRef} aria-label="발렛 스토어 지도" className="absolute inset-0" />
 
       {(isLoading || errorMessage) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
@@ -243,7 +243,7 @@ export default function MerchantMapScreen({
             onClick={openSearch}
           >
             <span className="min-w-0 flex-1 truncate text-base text-slate-500">
-              업체명 또는 초성으로 검색
+              스토어명 또는 초성으로 검색
             </span>
             <svg
               width="20"

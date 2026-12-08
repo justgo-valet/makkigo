@@ -116,7 +116,7 @@ beforeAll(async () => {
     })
   ).id;
   const merchants = await Promise.all(
-    ["대상 업체", "대상 업체 2", "대상 아닌 업체"].map((name) =>
+    ["대상 스토어", "대상 스토어 2", "대상 아닌 스토어"].map((name) =>
       prisma.merchant.create({
         data: { name: `${name} ${suffix}`, address: "서울" },
         select: { id: true },
@@ -147,7 +147,7 @@ beforeAll(async () => {
         endsAt: ENDS_AT,
         merchantScope: "SELECTED",
         merchants: { create: [{ merchantId: merchantIn }, { merchantId: merchantIn2 }] },
-        rulesText: "기간: {기간}\n{대상 업체}에서 받은 티켓",
+        rulesText: "기간: {기간}\n{대상 스토어}에서 받은 티켓",
         createdByAdminId: ids.admin,
       },
     })
@@ -171,7 +171,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통합", () => {
-  it("이벤트 시작 전에 주차한 이용 중 티켓은 칸 대신 안내 표시(대상 아닌 업체 · 지난 티켓은 표시 안 함)", async () => {
+  it("이벤트 시작 전에 주차한 이용 중 티켓은 칸 대신 안내 표시(대상 아닌 스토어 · 지난 티켓은 표시 안 함)", async () => {
     await setPrizes([{ name: "치킨", probabilityPpm: 0, totalQuantity: 10 }]);
     const { getTickets } = await import("@/server/valet/getTickets");
     const before = await createUser();
@@ -202,7 +202,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통
     expect((await getTickets(outside, NOW)).current?.parkedBeforeLuckyEvent).toBe(false);
   });
 
-  it("자격: 대상 업체 · 기간 안 · 티켓 있음 · 그날 그 업체 첫 세션만", async () => {
+  it("자격: 대상 스토어 · 기간 안 · 티켓 있음 · 그날 그 스토어 첫 세션만", async () => {
     await setPrizes([{ name: "치킨", probabilityPpm: 0, totalQuantity: 10 }]);
     const userId = await createUser();
     const otherUserId = await createUser();
@@ -500,7 +500,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통
       merchantScope: "SELECTED",
       retryProbabilityPpm: 50_000,
       rulesText: expect.stringMatching(
-        /^기간: 2031\.03\.01 ~ 2031\.03\.30\n대상 업체 .+, 대상 업체 .+에서 받은 티켓$/,
+        /^기간: 2031\.03\.01 ~ 2031\.03\.30\n대상 스토어 .+, 대상 스토어 .+에서 받은 티켓$/,
       ),
       prizes: [
         {

@@ -141,9 +141,9 @@ export default function HomeContent() {
 
         <ValetNoticeSheet
           open={arrivalFlow.isMerchantRequiredOpen}
-          title="업체가 선택되지 않았어요"
-          description="업체 검색을 하시겠어요?"
-          confirmLabel="업체 검색하기"
+          title="스토어가 선택되지 않았어요"
+          description="스토어 검색을 하시겠어요?"
+          confirmLabel="스토어 검색하기"
           closeLabel="나중에 할게요"
           onConfirm={arrivalFlow.openMerchantMap}
           onClose={arrivalFlow.close}

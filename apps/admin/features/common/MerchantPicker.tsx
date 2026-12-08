@@ -26,7 +26,7 @@ export default function MerchantPicker({
         .json<{ merchants: MerchantOption[] }>();
       setMerchants(body.merchants);
     } catch (cause) {
-      setError(getErrorMessage(cause, "업체를 찾지 못했어요."));
+      setError(getErrorMessage(cause, "스토어를 찾지 못했어요."));
     } finally {
       setPending(false);
     }
@@ -37,8 +37,8 @@ export default function MerchantPicker({
       <div className="flex gap-2">
         <Input
           value={query}
-          placeholder="업체 이름"
-          aria-label="업체 이름"
+          placeholder="스토어 이름"
+          aria-label="스토어 이름"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -54,7 +54,7 @@ export default function MerchantPicker({
       {error && <FieldError>{error}</FieldError>}
       {merchants && (
         <ul className="max-h-64 overflow-y-auto rounded-md border">
-          {merchants.length === 0 && <li className="p-3 text-sm text-(--tertiary-color)">찾는 업체가 없어요.</li>}
+          {merchants.length === 0 && <li className="p-3 text-sm text-(--tertiary-color)">찾는 스토어가 없어요.</li>}
           {merchants.map((merchant) => (
             <li key={merchant.id} className="border-b last:border-0">
               <button

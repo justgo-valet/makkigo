@@ -11,7 +11,7 @@ import { searchMerchants } from "../apis/merchants";
 import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const SEARCH_ERROR_MESSAGE = "업체를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const SEARCH_ERROR_MESSAGE = "스토어를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 type MerchantSearchView = "idle" | "loading" | "error" | "empty" | "results";
 

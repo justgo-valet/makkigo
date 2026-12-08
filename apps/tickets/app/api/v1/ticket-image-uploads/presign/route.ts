@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       ownMerchantId: access.merchantId,
       ...body.data,
     });
-    if (result.kind === "MERCHANT_NOT_FOUND") return apiError("MERCHANT_NOT_FOUND", "업체를 찾을 수 없습니다.", 404);
+    if (result.kind === "MERCHANT_NOT_FOUND") return apiError("MERCHANT_NOT_FOUND", "스토어를 찾을 수 없습니다.", 404);
     return privateJson({ uploadId: result.uploadId, upload: result.upload }, { status: 201 });
   } catch (error) {
     console.error("Failed to presign ticket image", { errorName: error instanceof Error ? error.name : "UnknownError" });

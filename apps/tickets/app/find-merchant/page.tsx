@@ -27,9 +27,9 @@ export default async function FindMerchantPage({ searchParams }: Readonly<{
         <Link href="/login" className="text-sm text-(--tertiary-color) hover:underline">
           ← 로그인으로
         </Link>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">내 업체 찾기</h1>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">내 스토어 찾기</h1>
         <p className="mt-2 text-sm leading-relaxed break-keep text-(--tertiary-color)">
-          업체 이름이나 주소로 찾아 보세요. 업체를 고르고 계정을 요청하면 운영팀이 확인한 뒤 아이디와 임시 비밀번호를 알려
+          스토어 이름이나 주소로 찾아 보세요. 스토어를 고르고 계정을 요청하면 운영팀이 확인한 뒤 아이디와 임시 비밀번호를 알려
           드려요.
         </p>
       </div>
@@ -41,7 +41,7 @@ export default async function FindMerchantPage({ searchParams }: Readonly<{
           minLength={MIN_QUERY_LENGTH}
           maxLength={50}
           required
-          aria-label="업체 이름 또는 주소"
+          aria-label="스토어 이름 또는 주소"
         />
         <Button type="submit">찾기</Button>
       </form>
@@ -52,7 +52,7 @@ export default async function FindMerchantPage({ searchParams }: Readonly<{
         <ul className="flex flex-col gap-2">
           {result.length === 0 && (
             <li className="rounded-2xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-(--tertiary-color)">
-              찾는 업체가 없어요.
+              찾는 스토어가 없어요.
             </li>
           )}
           {result.map((merchant) => (
@@ -73,9 +73,9 @@ export default async function FindMerchantPage({ searchParams }: Readonly<{
       )}
       {result !== null && (
         <p className="text-center text-sm text-(--tertiary-color)">
-          찾는 업체가 없나요?{" "}
+          찾는 스토어가 없나요?{" "}
           <Link href="/find-merchant/request" className="font-medium text-primary hover:underline">
-            업체 등록 요청하기
+            스토어 등록 요청하기
           </Link>
         </p>
       )}

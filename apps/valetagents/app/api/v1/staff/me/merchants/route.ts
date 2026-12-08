@@ -9,18 +9,18 @@ import type { NextRequest } from "next/server";
 
 const ERROR_RESPONSES = {
   AUTH_REQUIRED: { status: 401, message: "로그인이 필요합니다." },
-  VALET_AGENT_REQUIRED: { status: 403, message: "발렛 요원만 업체에 등록할 수 있습니다." },
-  MERCHANT_NOT_FOUND: { status: 404, message: "업체를 찾을 수 없습니다." },
+  VALET_AGENT_REQUIRED: { status: 403, message: "발렛 요원만 스토어에 등록할 수 있습니다." },
+  MERCHANT_NOT_FOUND: { status: 404, message: "스토어를 찾을 수 없습니다." },
   TICKET_DESIGN_REQUIRED: {
     status: 409,
-    message: "티켓 디자인이 아직 없는 업체입니다. 업체에서 티켓 디자인을 만든 뒤 등록해 주세요.",
+    message: "티켓 디자인이 아직 없는 스토어입니다. 스토어에서 티켓 디자인을 만든 뒤 등록해 주세요.",
   },
   BANK_ACCOUNT_REQUIRED: { status: 400, message: "입금 계좌를 입력해 주세요." },
   FEE_POLICY_REQUIRED: { status: 400, message: "발렛 요금을 입력해 주세요." },
   NAME_REQUIRED: { status: 400, message: "이름을 입력해 주세요." },
   WORK_TIME_REQUIRED: { status: 400, message: "근무 시간을 골라 주세요." },
-  MERCHANT_BLOCKED: { status: 403, message: "이 업체에는 등록할 수 없습니다." },
-  ALREADY_REGISTERED: { status: 409, message: "이미 등록한 업체입니다." },
+  MERCHANT_BLOCKED: { status: 403, message: "이 스토어에는 등록할 수 없습니다." },
+  ALREADY_REGISTERED: { status: 409, message: "이미 등록한 스토어입니다." },
 } as const;
 
 export async function GET(request: NextRequest) {
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     return privateJson({ items: await listMyMerchants(staffId) });
   } catch (error) {
     console.error("Failed to list my merchants", error);
-    return apiError("INTERNAL_ERROR", "내 업체를 불러오지 못했습니다.", 500);
+    return apiError("INTERNAL_ERROR", "내 스토어를 불러오지 못했습니다.", 500);
   }
 }
 
@@ -53,6 +53,6 @@ export async function POST(request: NextRequest) {
     return new Response(null, { status: 204, headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("Failed to register merchant", error);
-    return apiError("INTERNAL_ERROR", "업체에 등록하지 못했습니다.", 500);
+    return apiError("INTERNAL_ERROR", "스토어에 등록하지 못했습니다.", 500);
   }
 }

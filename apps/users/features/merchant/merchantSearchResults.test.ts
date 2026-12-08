@@ -6,7 +6,7 @@ import type { MapMerchant } from "@/libs/merchant/contracts/merchantMap";
 
 const mapMerchant = (id: number, latitude: number, longitude: number): MapMerchant => ({
   id,
-  name: `업체 ${id}`,
+  name: `스토어 ${id}`,
   address: "서울",
   addressDetail: null,
   latitude,
@@ -15,7 +15,7 @@ const mapMerchant = (id: number, latitude: number, longitude: number): MapMercha
   feeRange: null,
 });
 
-const searched = [1, 2, 3, 4].map((id) => ({ id, name: `업체 ${id}`, address: "서울" }));
+const searched = [1, 2, 3, 4].map((id) => ({ id, name: `스토어 ${id}`, address: "서울" }));
 const onMap = [
   mapMerchant(1, 37.53, 127.0),
   mapMerchant(3, 37.5, 127.0),
@@ -23,7 +23,7 @@ const onMap = [
 ];
 
 describe("rankSearchResults", () => {
-  it("지도에 있는 업체를 가까운 순으로 앞에, 없는 업체는 원래 순서로 뒤에", () => {
+  it("지도에 있는 스토어를 가까운 순으로 앞에, 없는 스토어는 원래 순서로 뒤에", () => {
     const results = rankSearchResults(searched, onMap, { latitude: 37.5, longitude: 127.0 });
 
     expect(results.map(({ merchant }) => merchant.id)).toEqual([3, 4, 1, 2]);

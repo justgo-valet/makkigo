@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   if (!body.success) return apiError("INVALID_INPUT", "입력한 내용을 확인해 주세요.", 400);
   try {
     const result = await createMerchantAccountRequest(body.data);
-    if (result === "MERCHANT_NOT_FOUND") return apiError(result, "업체를 찾을 수 없습니다.", 404);
+    if (result === "MERCHANT_NOT_FOUND") return apiError(result, "스토어를 찾을 수 없습니다.", 404);
     if (result === "ALREADY_REQUESTED") return apiError(result, "이미 접수된 요청이 있어요. 운영팀 연락을 기다려 주세요.", 409);
     return new NextResponse(null, { status: 201 });
   } catch (error) {

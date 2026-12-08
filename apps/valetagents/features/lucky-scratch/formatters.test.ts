@@ -12,7 +12,7 @@ const ticket = (
   sessionId: 1,
   status: "PARKED",
   plateNumber: "12가3456",
-  merchantName: "업체",
+  merchantName: "스토어",
   ticketNumber: 7,
   parkedAt,
   design: { version: 1, shape: "RECTANGLE", backgroundColor: "#ffffff", layers: [] },

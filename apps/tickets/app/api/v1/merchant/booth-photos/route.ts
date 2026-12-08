@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const body = boothPhotoCompleteBodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return apiError("INVALID_INPUT", "업로드 정보가 올바르지 않습니다.", 400);
     const result = await completeBoothPhoto(access.merchantId, body.data);
-    if (result.kind === "MERCHANT_NOT_FOUND") return apiError("MERCHANT_NOT_FOUND", "업체를 찾을 수 없습니다.", 404);
+    if (result.kind === "MERCHANT_NOT_FOUND") return apiError("MERCHANT_NOT_FOUND", "스토어를 찾을 수 없습니다.", 404);
     if (result.kind === "TOO_MANY_PHOTOS") return apiError("TOO_MANY_PHOTOS", "사진은 5장까지 올릴 수 있습니다.", 409);
     if (result.kind === "INVALID_UPLOAD") {
       return apiError("INVALID_UPLOAD", "올린 사진을 확인하지 못했습니다. 다시 올려 주세요.", 422);

@@ -46,7 +46,7 @@ export default async function MerchantAdminPage({ params }: Readonly<{ params: P
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>업체</CardTitle>
+            <CardTitle>스토어</CardTitle>
           </CardHeader>
           <CardContent>
             <MerchantAdminMerchant

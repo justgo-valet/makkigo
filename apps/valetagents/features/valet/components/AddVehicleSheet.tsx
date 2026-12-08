@@ -79,14 +79,14 @@ function AddVehicleForm({
         {merchants.length > 1 && (
           <>
             <FieldLabel htmlFor="add-vehicle-merchant" className={cn(LABEL_CLASS, "mt-3")}>
-              업체
+              스토어
               <span aria-hidden className="text-destructive">
                 *
               </span>
             </FieldLabel>
             <Select value={merchantId} onValueChange={setMerchantId}>
               <SelectTrigger id="add-vehicle-merchant">
-                <SelectValue placeholder="업체를 골라 주세요" />
+                <SelectValue placeholder="스토어를 골라 주세요" />
               </SelectTrigger>
               <SelectContent>
                 {merchants.map(({ id, name }) => (

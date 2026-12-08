@@ -16,7 +16,7 @@ export default function MerchantPhotos({
   merchantId,
   photos,
   resource = "photos",
-  label = "업체 사진",
+  label = "스토어 사진",
 }: Readonly<{
   merchantId: number;
   photos: { id: number; url: string }[];
