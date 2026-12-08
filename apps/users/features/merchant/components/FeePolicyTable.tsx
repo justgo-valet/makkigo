@@ -2,7 +2,7 @@ import { formatDuration, formatFee, formatRange } from "@/features/merchant/form
 
 import type { FeeRange, ValueRange } from "@/libs/merchant/contracts/merchantDetail";
 
-/** 기본요금 · 추가요금 두 줄. 요원마다 다르면 범위로. `showsNote` 면 아래에 계산 방법 문구. */
+/** 기본요금 · 추가요금 두 줄. 기사마다 다르면 범위로. `showsNote` 면 아래에 계산 방법 문구. */
 export default function FeePolicyTable({
   feeRange,
   showsNote = true,
@@ -20,7 +20,7 @@ export default function FeePolicyTable({
       {showsNote && (
         <p className="text-xs leading-[18px] break-keep text-(--tertiary-color)">
           {varies
-            ? "요원마다 요금이 달라요. 출차할 때 차를 맡은 요원의 요금으로 계산돼요."
+            ? "기사마다 요금이 달라요. 출차할 때 차를 맡은 기사의 요금으로 계산돼요."
             : `맡기신 시각부터 ${baseTime}까지는 기본요금, 이후 ${extraUnit}마다 추가요금이 붙어요. 출차할 때 이 기준으로 계산돼요.`}
         </p>
       )}

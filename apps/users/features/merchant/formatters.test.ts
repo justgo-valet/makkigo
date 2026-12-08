@@ -24,7 +24,7 @@ describe("formatBaseFee", () => {
     expect(formatBaseFee({ baseMinutes: same(90), baseFee: same(0) })).toBe("발렛 기본 90분 0원");
   });
 
-  it("요원마다 다르면 최저~최고", () => {
+  it("기사마다 다르면 최저~최고", () => {
     expect(
       formatBaseFee({ baseMinutes: { min: 60, max: 120 }, baseFee: { min: 3000, max: 5000 } }),
     ).toBe("발렛 기본 1시간~2시간 3,000~5,000원");

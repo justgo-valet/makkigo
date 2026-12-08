@@ -6,7 +6,7 @@
 
 | 알고 싶은 것 | 문서 |
 |---|---|
-| 서비스가 뭔지, 용어(요원·업체, 내부용 부스), 누가 어떤 앱을 쓰는지 | [planning/overview.md](planning/overview.md) |
+| 서비스가 뭔지, 용어(기사·업체, 내부용 부스), 누가 어떤 앱을 쓰는지 | [planning/overview.md](planning/overview.md) |
 | 고객이 앱에서 무엇을 어떤 순서로 하는지 | [planning/user-flows.md](planning/user-flows.md) |
 | 발렛 세션 상태, 요금 계산, QR, 티켓, 업체 연결 규칙 | [planning/valet-session.md](planning/valet-session.md) |
 | 발렛 유형(예약형 · 현장형 · 비회원)별 처음부터 끝까지 시나리오 | [planning/valet-scenarios.md](planning/valet-scenarios.md) |

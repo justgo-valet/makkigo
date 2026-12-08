@@ -13,7 +13,7 @@ describe("refresh token lifetime", () => {
     process.env.AUTH_JWT_SECRET = "test-secret-that-is-long-enough-for-hs256";
   });
 
-  it("요원은 90일, 그 밖의 계정은 30일 동안 로그인이 이어진다", async () => {
+  it("기사는 90일, 그 밖의 계정은 30일 동안 로그인이 이어진다", async () => {
     const create = vi.fn().mockResolvedValue({});
     const { refreshToken } = await issueStaffTokens(7, null, {
       staffRefreshToken: { create },

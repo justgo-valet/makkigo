@@ -36,7 +36,7 @@ export default function ArrivalConfirmSheet({
               도착 알림을 보낼까요?
             </>
           }
-          description="곧 도착한다고 발렛 요원님께 알려요"
+          description="곧 도착한다고 발렛 기사님께 알려요"
         />
         <BottomSheetFooter>
           <FieldError>{errorMessage}</FieldError>

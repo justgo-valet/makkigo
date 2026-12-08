@@ -9,7 +9,7 @@ import type { NextRequest } from "next/server";
 
 const ERROR_RESPONSES = {
   AUTH_REQUIRED: { status: 401, message: "로그인이 필요합니다." },
-  VALET_AGENT_REQUIRED: { status: 403, message: "발렛 요원만 스토어에 등록할 수 있습니다." },
+  VALET_AGENT_REQUIRED: { status: 403, message: "발렛 기사만 스토어에 등록할 수 있습니다." },
   MERCHANT_NOT_FOUND: { status: 404, message: "스토어를 찾을 수 없습니다." },
   TICKET_DESIGN_REQUIRED: {
     status: 409,

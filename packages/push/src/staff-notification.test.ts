@@ -31,7 +31,7 @@ describe("pushStaffNotifications", () => {
     expect(prisma.notification.findMany).not.toHaveBeenCalled();
   });
 
-  it("알림 켠 요원의 기기로 보내고 받은 알림만 PUSH 로 기록한다", async () => {
+  it("알림 켠 기사의 기기로 보내고 받은 알림만 PUSH 로 기록한다", async () => {
     prisma.notification.findMany.mockResolvedValue([target(1, ["a", "b"]), target(2, ["c"])]);
     sendPushToTokens.mockResolvedValue({ sentCount: 1, sentTokens: ["b"], invalidTokens: ["c"] });
 

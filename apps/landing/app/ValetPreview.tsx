@@ -11,8 +11,8 @@ const stages = [
   },
   {
     label: "출차 요청",
-    title: "요원에게 요청을 보냈어요",
-    description: "요원이 요청을 확인하면 출차 준비가 시작돼요.",
+    title: "기사에게 요청을 보냈어요",
+    description: "기사가 요청을 확인하면 출차 준비가 시작돼요.",
     action: "출차 준비 화면 보기",
   },
   {

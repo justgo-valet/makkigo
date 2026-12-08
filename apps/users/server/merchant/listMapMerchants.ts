@@ -12,7 +12,7 @@ import type { MapMerchant, MapMerchantsResponse } from "@/libs/merchant/contract
  */
 const MAP_MERCHANT_LIMIT = 2000;
 
-/** 지도에 올릴 업체: 고를 수 있는 업체(등록 요원 1명 이상) 중 좌표가 있는 것 전부. */
+/** 지도에 올릴 업체: 고를 수 있는 업체(등록 기사 1명 이상) 중 좌표가 있는 것 전부. */
 const listMapMerchants = async (now = new Date()): Promise<MapMerchantsResponse> => {
   const rows = await prisma.merchant.findMany({
     where: { ...usableMerchantWhere, latitude: { not: null }, longitude: { not: null } },

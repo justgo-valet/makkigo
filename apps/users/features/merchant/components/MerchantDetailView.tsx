@@ -77,7 +77,7 @@ export default function MerchantDetailView({
         >
           <p className="text-sm font-bold text-(--base-color)">아직 마끼고 발렛이 없는 곳이에요</p>
           <p className="mt-0.5 text-xs text-(--tertiary-color)">
-            발렛 요원이 등록되면 이곳에서도 도착 알림을 보낼 수 있어요.
+            발렛 기사가 등록되면 이곳에서도 도착 알림을 보낼 수 있어요.
           </p>
         </div>
       )}

@@ -15,8 +15,8 @@ export default async function DashboardPage() {
   const stats = [
     { label: "스토어", value: counts.merchants, href: "/merchants" },
     { label: "스토어 관리자 (사용 중)", value: counts.merchantAdmins, href: "/merchant-admins" },
-    { label: "등록 요원", value: counts.registeredAgents },
-    { label: "요원이 있는 스토어", value: counts.merchantsWithAgents, href: "/merchants?linked=1" },
+    { label: "등록 기사", value: counts.registeredAgents },
+    { label: "기사가 있는 스토어", value: counts.merchantsWithAgents, href: "/merchants?linked=1" },
     { label: "고객", value: counts.users },
     { label: "오늘 발렛 세션", value: counts.todaySessions, href: "/valet-sessions" },
     { label: "진행 중 세션", value: counts.activeSessions, href: "/valet-sessions" },

@@ -60,7 +60,7 @@ export default function PickupAcceptedContent({
         ) : (
           <div className="flex items-center justify-between gap-3 py-4">
             <span className="text-(--base-color)">발렛 요금</span>
-            <span className="text-right text-sm text-(--tertiary-color)">요원님이 안내해요</span>
+            <span className="text-right text-sm text-(--tertiary-color)">기사님이 안내해요</span>
           </div>
         )}
         {fee && isFeeExpanded && (

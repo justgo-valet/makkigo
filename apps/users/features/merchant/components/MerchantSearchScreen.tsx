@@ -81,7 +81,7 @@ function ResultRow({
 }
 
 /**
- * 업체 검색 화면(시안 ⑥). 업체명 · 초성으로 모든 업체(등록 요원이 없는 곳 포함)를 찾는다.
+ * 업체 검색 화면(시안 ⑥). 업체명 · 초성으로 모든 업체(등록 기사가 없는 곳 포함)를 찾는다.
  * 지도에 있는 업체를 누르면 지도로 돌아가 그 업체 카드를, 지도에 없는 업체는 업체 정보 페이지를 연다.
  */
 export default function MerchantSearchScreen() {
@@ -112,7 +112,7 @@ export default function MerchantSearchScreen() {
       backToMap();
       return;
     }
-    // 지도에 없는 업체(등록 요원이 없는 곳 등)는 업체 정보에서 안내한다. 검색 화면 자리를 바꿔 넣어
+    // 지도에 없는 업체(등록 기사가 없는 곳 등)는 업체 정보에서 안내한다. 검색 화면 자리를 바꿔 넣어
     // 업체 정보에서 뒤로 가면 지도로 돌아가게.
     if (useMerchantMapNavigation.getState().searchFromMap) markDetailFromMap();
     router.replace(`/merchants/${merchant.id}`);

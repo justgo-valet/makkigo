@@ -19,9 +19,9 @@ interface PlatformSound {
 // Android 는 만든 채널의 소리를 바꿀 수 없으므로 소리를 바꾸려면 새 채널 id 를 쓴다.
 const PLATFORM_SOUNDS: Record<PushSound, PlatformSound> = {
   default: { androidChannelId: "makkigo_default", iosSound: "default" },
-  // 요원 앱: "차량이 곧 도착합니다"
+  // 파트너 앱: "차량이 곧 도착합니다"
   "valet-arrival": { androidChannelId: "makkigo_valet_arrival", iosSound: "valet_arrival.caf" },
-  // 요원 앱: "출차 요청이 왔습니다"
+  // 파트너 앱: "출차 요청이 왔습니다"
   "valet-pickup": { androidChannelId: "makkigo_valet_pickup", iosSound: "valet_pickup.caf" },
   // 고객 앱: "차량이 준비되었습니다"
   "user-pickup-completed": {
