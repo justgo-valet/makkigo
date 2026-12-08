@@ -14,6 +14,7 @@
 | [privacyPolicy.ts](../../packages/legal/src/privacyPolicy.ts) 개인정보 처리방침 (공개 주소 `https://app.makkigo.com/privacy`, 고객 마이페이지 · 요원 앱 설정 "약관 및 정책") | 전체 (공개) | 동의 대상 아님 | 공개 의무 |
 | [partnerTerms.ts](../../apps/valetagents/features/consent/documents/partnerTerms.ts) 파트너 이용약관 (시행 2026-10-31, 요원 앱 설정 "약관 및 정책") | 요원 · 업체 관리자 | `PARTNER_TERMS` (요원 앱 역할 선택 전 동의 시트, `staff_consents`) | 필수 |
 | [partnerPrivacyCollection.ts](../../apps/valetagents/features/consent/documents/partnerPrivacyCollection.ts) 파트너 개인정보 수집 · 이용 (시행 2026-10-31, 요원 앱 설정 "약관 및 정책") | 요원 · 업체 관리자 | `PARTNER_PRIVACY_COLLECTION` (같은 시트) | 필수 |
+| [partnerLocationBasedService.ts](../../apps/valetagents/features/consent/documents/partnerLocationBasedService.ts) 파트너 위치기반서비스 이용약관 (시행 2026-12-09) | 요원 | `PARTNER_LOCATION_BASED_SERVICE` (업체 등록 버튼을 처음 누를 때 시트, 버전 `PARTNER_LOCATION_TERMS_VERSION`) | 업체 등록에 필수 |
 
 결제(PG) · 광고성 알림이 없어 결제 약관, 마케팅 동의는 없습니다.
 
@@ -62,7 +63,9 @@
 업체 찾기 지도(2026-12-06)도 내 위치 주변 업체를 보여주려고 위치를 받습니다(휴대폰 화면 안에서만 쓰고 서버로 보내지 않음, 이용 기록 `NEARBY_MERCHANTS`). **2026-12-06 개정**으로 위치기반서비스 이용약관 제3조에 "주변 발렛 업체 찾기"를 넣고(시행일 · `CONSENT_DOCUMENT_VERSION` 2026-12-06), 처리방침 1절 · 10절을 고치고, 지도 스위치(`MERCHANT_MAP_USES_LOCATION`)를 켰습니다.
 
 - **옛 약관(2026-10-31)에 동의한 회원에게는 다시 동의받습니다**(약관 부칙 제2항). 지도는 가장 최근 위치 동의가 2026-12-06 이후 약관일 때만 위치를 받고(`/users/me` 의 `nearbyLocationAgreed`, 서버의 위치 이용 기록도 같은 기준 `NEARBY_MERCHANTS_LOCATION_TERMS_VERSION`), 아니면 "내 위치 켜기"에서 지도용 동의 시트로 묻습니다. 도착 알림의 예상 도착 시각은 옛 동의로 그대로 씁니다.
-- **남은 일(운영)**: 변호사 확인(다시 동의로 충분한지, 처리방침 · 약관 제2조의 "시행 7일 전 공지"를 어떻게 볼지), 위치기반서비스사업 신고서의 사업 내용에 주변 업체 찾기 추가.
+**요원 업체 등록 위치 확인(2026-12-09)**: 요원이 업체에 등록할 때 현재 위치를 한 번 받아 업체에서 50m 안인지 확인합니다(좌표는 저장하지 않음, 이용 기록 `MERCHANT_REGISTRATION`, `staff_id`). 요원용 위치기반서비스 이용약관을 따로 두고 처음 등록할 때 동의받으며, 처리방침 1절 · 10절에 파트너(발렛 요원) 개인위치정보를 넣었습니다. 동의 철회는 약관 제5조대로 연락처로 받습니다(화면 없음).
+
+- **남은 일(운영)**: 변호사 확인(다시 동의로 충분한지, 처리방침 · 약관 제2조의 "시행 7일 전 공지"를 어떻게 볼지), 위치기반서비스사업 신고서의 사업 내용에 주변 업체 찾기 · 요원 업체 등록 위치 확인 추가. 요원 위치 동의 철회를 화면에서 받을지.
 
 | 할 일 | 하는 곳 | 상태 |
 |---|---|---|

@@ -5,6 +5,8 @@ const APP_BACK_EVENT = "makkigo:back";
 const INPUT_SUPPORT_EVENT = "makkigo:input-support";
 const TEXT_SCAN_EVENT = "makkigo:text-scan";
 const SPEECH_EVENT = "makkigo:speech";
+const LOCATION_EVENT = "makkigo:location";
+const LOCATION_TIMEOUT_MS = 15 * 1000;
 const channel = () => (window as Window & { MakkigoApp?: MakkigoAppChannel }).MakkigoApp ?? null;
 export const isInApp = () => channel() !== null;
 
@@ -120,4 +122,36 @@ export const stopAppSpeech = () => postToApp({ type: "stopSpeech" });
 
 export const openAppSettings = () => postToApp({ type: "openAppSettings" });
 
-export type { AppPushState, AppPushToken };
+type AppLocation =
+  | { status: "located"; latitude: number; longitude: number; accuracy: number }
+  | { status: "denied" | "unavailable" | "timeout" };
+
+type LocationEventDetail = {
+  latitude?: unknown;
+  longitude?: unknown;
+  accuracy?: unknown;
+  permission?: unknown;
+};
+
+const toAppLocation = (event: Event): AppLocation => {
+  const { latitude, longitude, accuracy, permission } = (event as CustomEvent<LocationEventDetail>).detail ?? {};
+  if (typeof latitude === "number" && typeof longitude === "number") {
+    return { status: "located", latitude, longitude, accuracy: typeof accuracy === "number" ? accuracy : 0 };
+  }
+  return { status: permission === "denied" ? "denied" : "unavailable" };
+};
+
+export const requestAppLocation = () =>
+  new Promise<AppLocation>((resolve) => {
+    const finish = (location: AppLocation) => {
+      window.clearTimeout(timeoutId);
+      window.removeEventListener(LOCATION_EVENT, handleEvent);
+      resolve(location);
+    };
+    const handleEvent = (event: Event) => finish(toAppLocation(event));
+    const timeoutId = window.setTimeout(() => finish({ status: "timeout" }), LOCATION_TIMEOUT_MS);
+    window.addEventListener(LOCATION_EVENT, handleEvent);
+    postToApp({ type: "requestLocation" });
+  });
+
+export type { AppLocation, AppPushState, AppPushToken };

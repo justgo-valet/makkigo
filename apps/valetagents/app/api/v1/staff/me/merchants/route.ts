@@ -1,4 +1,4 @@
-import { registerMerchantBodySchema } from "@/libs/merchant/contracts/merchants";
+import { REGISTER_RADIUS_METERS, registerMerchantBodySchema } from "@/libs/merchant/contracts/merchants";
 import { getCurrentStaffId } from "@/server/auth/getCurrentStaffId";
 import { apiError, NO_STORE_HEADERS, privateJson } from "@/server/common/apiResponse";
 import { isSameOrigin } from "@/server/common/isSameOrigin";
@@ -10,7 +10,13 @@ import type { NextRequest } from "next/server";
 const ERROR_RESPONSES = {
   AUTH_REQUIRED: { status: 401, message: "로그인이 필요합니다." },
   VALET_AGENT_REQUIRED: { status: 403, message: "발렛 요원만 스토어에 등록할 수 있습니다." },
+  LOCATION_CONSENT_REQUIRED: { status: 403, message: "위치기반서비스 이용약관에 동의해 주세요." },
   MERCHANT_NOT_FOUND: { status: 404, message: "스토어를 찾을 수 없습니다." },
+  MERCHANT_LOCATION_MISSING: {
+    status: 409,
+    message: "스토어 위치를 아직 확인하지 못해 등록할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  },
+  TOO_FAR: { status: 403, message: `스토어에서 ${REGISTER_RADIUS_METERS}m 안에서만 등록할 수 있습니다.` },
   TICKET_DESIGN_REQUIRED: {
     status: 409,
     message: "티켓 디자인이 아직 없는 스토어입니다. 스토어에서 티켓 디자인을 만든 뒤 등록해 주세요.",
@@ -47,7 +53,8 @@ export async function POST(request: NextRequest) {
     const result = await registerMerchant(staffId, body.data);
     if (!result.ok) {
       const error = ERROR_RESPONSES[result.reason];
-      return apiError(result.reason, error.message, error.status);
+      const distance = result.distanceMeters === undefined ? "" : ` (지금 약 ${result.distanceMeters}m)`;
+      return apiError(result.reason, `${error.message}${distance}`, error.status);
     }
 
     return new Response(null, { status: 204, headers: NO_STORE_HEADERS });
