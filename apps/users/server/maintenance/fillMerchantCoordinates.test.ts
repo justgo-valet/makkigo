@@ -50,7 +50,19 @@ describe("fillMerchantCoordinates", () => {
       remaining: 1,
     });
     expect(mocks.prisma.merchant.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { ...usableMerchantWhere, ...missingCoordinates } }),
+      expect.objectContaining({
+        where: {
+          AND: [
+            {
+              OR: [
+                usableMerchantWhere,
+                { deletedAt: null, tickets: { some: { deletedAt: null, versions: { some: {} } } } },
+              ],
+            },
+            missingCoordinates,
+          ],
+        },
+      }),
     );
     expect(mocks.prisma.merchant.updateMany).toHaveBeenCalledTimes(1);
     expect(mocks.prisma.merchant.updateMany).toHaveBeenCalledWith({
