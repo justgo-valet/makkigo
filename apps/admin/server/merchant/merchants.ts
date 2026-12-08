@@ -5,16 +5,14 @@ import {
   Prisma,
   activeAgentWhere,
   blockMerchantAgent,
-  findFeePolicy,
   prisma,
-  saveMerchantFeePolicy,
   usableMerchantWhere,
 } from "database";
 
 import { pageArgs } from "@/server/common/pagination";
 
 import type { z } from "zod";
-import type { FeePolicy, merchantBodySchema } from "@/libs/merchant/contracts";
+import type { merchantBodySchema } from "@/libs/merchant/contracts";
 
 type MerchantInput = z.output<typeof merchantBodySchema>;
 
@@ -95,7 +93,6 @@ const readMerchant = async (merchantId: number) => {
     ...rest,
     agents: booth?.agents.map(({ createdAt, staff }) => ({ staffId: staff.id, name: staff.name, createdAt })) ?? [],
     boothPhotos: booth?.photos ?? [],
-    feePolicy: booth ? await findFeePolicy(prisma, booth.id, new Date()) : null,
   };
 };
 
@@ -135,14 +132,6 @@ const deleteMerchant = (merchantId: number) =>
     return "OK" as const;
   });
 
-const saveFeePolicy = (merchantId: number, policy: FeePolicy) =>
-  prisma.$transaction(async (tx) => {
-    const merchant = await tx.merchant.findFirst({ where: { id: merchantId, deletedAt: null }, select: { id: true } });
-    if (!merchant) return false;
-    await saveMerchantFeePolicy(tx, merchantId, policy);
-    return true;
-  });
-
 const removeMerchantAgent = (merchantId: number, staffId: number) =>
   prisma.$transaction(async (tx) => (await blockMerchantAgent(tx, merchantId, staffId)) ?? ("NOT_FOUND" as const));
 
@@ -152,7 +141,6 @@ export {
   listMerchants,
   readMerchant,
   removeMerchantAgent,
-  saveFeePolicy,
   searchMerchantOptions,
   updateMerchant,
 };

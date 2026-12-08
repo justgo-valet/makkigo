@@ -16,6 +16,7 @@ const ERROR_RESPONSES = {
     message: "티켓 디자인이 아직 없는 업체입니다. 업체에서 티켓 디자인을 만든 뒤 등록해 주세요.",
   },
   BANK_ACCOUNT_REQUIRED: { status: 400, message: "입금 계좌를 입력해 주세요." },
+  FEE_POLICY_REQUIRED: { status: 400, message: "발렛 요금을 입력해 주세요." },
   NAME_REQUIRED: { status: 400, message: "이름을 입력해 주세요." },
   WORK_TIME_REQUIRED: { status: 400, message: "근무 시간을 골라 주세요." },
   MERCHANT_BLOCKED: { status: 403, message: "이 업체에는 등록할 수 없습니다." },

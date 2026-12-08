@@ -6,9 +6,10 @@ import { apiClient } from "@/libs/common/api/apiClient";
 import { isWorkTime } from "@/libs/staff/workTime";
 
 import { useBankAccountFields } from "./useBankAccountFields";
+import { useFeePolicyFields } from "./useFeePolicyFields";
 
 import type { WorkTimeField } from "../components/WorkTimeFields";
-import type { BankAccount } from "@/libs/staff/contracts/settings";
+import type { BankAccount, FeePolicy } from "@/libs/staff/contracts/settings";
 
 const useSave = (fallbackMessage: string) => {
   const router = useRouter();
@@ -87,4 +88,21 @@ const useBankAccountSetting = (initial: BankAccount | null) => {
   };
 };
 
-export { useBankAccountSetting, useWorkTimeSetting };
+const useFeePolicySetting = (initial: FeePolicy | null) => {
+  const sheet = useSave("발렛 요금을 저장하지 못했어요. 다시 시도해 주세요.");
+  const fields = useFeePolicyFields(initial);
+  const { policy } = fields;
+
+  return {
+    ...sheet,
+    fields,
+    canSave: policy !== null && !sheet.isSaving,
+    open: () => {
+      fields.reset();
+      sheet.open();
+    },
+    save: () => policy && sheet.save(() => apiClient.post("staff/me/fee-policies", { json: policy })),
+  };
+};
+
+export { useBankAccountSetting, useFeePolicySetting, useWorkTimeSetting };

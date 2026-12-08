@@ -7,7 +7,6 @@ import { useIsInApp } from "@/libs/common/useIsInApp";
 import { SHOW_AGENT_REMOVAL } from "@/libs/merchant/flags";
 
 import BoothPhotos from "./BoothPhotos";
-import FeePolicyForm from "./FeePolicyForm";
 import RemoveAgentButton from "./RemoveAgentButton";
 
 import type { MerchantProfile } from "@/server/merchant/getMerchantProfile";
@@ -53,14 +52,6 @@ export default function MerchantProfileView({ profile }: Readonly<{ profile: Mer
                 ))}
               </ul>
             )}
-          </section>
-
-          <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
-            <h2 className="font-bold">발렛 요금표</h2>
-            <p className="mt-1 text-sm text-(--tertiary-color)">고객 앱과 요원 앱에 보이는 기준 요금이에요.</p>
-            <div className="mt-4">
-              <FeePolicyForm feePolicy={profile.feePolicy} />
-            </div>
           </section>
 
           <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">

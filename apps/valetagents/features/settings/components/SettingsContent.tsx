@@ -12,11 +12,16 @@ import { useStaffName } from "@/features/settings/hooks/useStaffName";
 import { useStaffPhone } from "@/features/settings/hooks/useStaffPhone";
 import { formatStaffPhone } from "@/libs/staff/contracts/phone";
 import { useWithdraw } from "@/features/settings/hooks/useWithdraw";
-import { useBankAccountSetting, useWorkTimeSetting } from "@/features/settings/hooks/useWorkSettings";
+import {
+  useBankAccountSetting,
+  useFeePolicySetting,
+  useWorkTimeSetting,
+} from "@/features/settings/hooks/useWorkSettings";
 
-import { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatWorkTime, getRoleLabel } from "../settingsItems";
+import { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatFeePolicy, formatWorkTime, getRoleLabel } from "../settingsItems";
 import PolicyPanel from "@/features/consent/components/PolicyPanel";
 import BankAccountSheet from "./BankAccountSheet";
+import FeePolicySheet from "./FeePolicySheet";
 import NameSheet from "./NameSheet";
 import PhoneSheet from "./PhoneSheet";
 import SettingsRow from "./SettingsRow";
@@ -26,7 +31,7 @@ import WorkTimeSheet from "./WorkTimeSheet";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { StaffSocialAccount } from "@/libs/auth/socialAccounts";
-import type { BankAccount } from "@/libs/staff/contracts/settings";
+import type { BankAccount, FeePolicy } from "@/libs/staff/contracts/settings";
 import type { TermsItem } from "../settingsItems";
 
 interface SettingsContentProps {
@@ -36,6 +41,7 @@ interface SettingsContentProps {
   workStartTime: string | null;
   workEndTime: string | null;
   bankAccount: BankAccount | null;
+  feePolicy: FeePolicy | null;
   menu: MenuAccess;
   socialAccounts: StaffSocialAccount[];
 }
@@ -49,6 +55,7 @@ export default function SettingsContent({
   workStartTime,
   workEndTime,
   bankAccount,
+  feePolicy,
   menu,
   socialAccounts,
 }: Readonly<SettingsContentProps>) {
@@ -58,6 +65,7 @@ export default function SettingsContent({
   const phoneForm = useStaffPhone(staffPhone, () => router.refresh());
   const workTimeForm = useWorkTimeSetting({ start: workStartTime, end: workEndTime });
   const bankAccountForm = useBankAccountSetting(bankAccount);
+  const feePolicyForm = useFeePolicySetting(feePolicy);
   const withdraw = useWithdraw(staffId);
   const canOpenNotificationSettings = useSyncExternalStore(subscribeNothing, isInApp, () => false);
   const [openedTerms, setOpenedTerms] = useState<TermsItem | null>(null);
@@ -135,6 +143,21 @@ export default function SettingsContent({
                 className="h-auto shrink-0 px-1 py-0.5 text-sm font-normal text-(--primary-color) hover:bg-transparent"
                 aria-label="입금 계좌 변경"
                 onClick={bankAccountForm.open}
+              >
+                변경
+              </Button>
+            </span>
+          </SettingsRow>
+          <SettingsRow>
+            <span className="shrink-0">발렛 요금</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm text-(--tertiary-color)">{formatFeePolicy(feePolicy)}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto shrink-0 px-1 py-0.5 text-sm font-normal text-(--primary-color) hover:bg-transparent"
+                aria-label="발렛 요금 변경"
+                onClick={feePolicyForm.open}
               >
                 변경
               </Button>
@@ -229,6 +252,7 @@ export default function SettingsContent({
       <PhoneSheet form={phoneForm} />
       <WorkTimeSheet form={workTimeForm} />
       <BankAccountSheet form={bankAccountForm} />
+      <FeePolicySheet form={feePolicyForm} />
       <WithdrawSheet
         open={withdraw.isOpen}
         isWithdrawing={withdraw.isWithdrawing}

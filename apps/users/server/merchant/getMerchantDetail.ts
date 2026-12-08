@@ -2,7 +2,7 @@ import "server-only";
 import { prisma, usableMerchantWhere } from "database";
 
 import { toImageUrl } from "@/server/common/imageUrl";
-import { currentFeePolicyArgs, photoOrder } from "@/server/merchant/merchantQueryParts";
+import { agentFeePoliciesArgs, photoOrder, toFeeRange } from "@/server/merchant/merchantQueryParts";
 
 import type { MerchantDetail } from "@/libs/merchant/contracts/merchantDetail";
 
@@ -22,7 +22,7 @@ const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | n
         booth: {
           select: {
             photos: { select: { path: true }, orderBy: photoOrder },
-            feePolicies: currentFeePolicyArgs(now),
+            agents: agentFeePoliciesArgs(now),
           },
         },
       },
@@ -33,7 +33,7 @@ const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | n
   if (!merchant) return null;
 
   const photoUrls = merchant.booth?.photos.map((photo) => toImageUrl(photo.path)) ?? [];
-  const feePolicy = merchant.booth?.feePolicies[0] ?? null;
+  const feeRange = toFeeRange(merchant.booth?.agents ?? []);
 
   return {
     id: merchant.id,
@@ -44,7 +44,7 @@ const getMerchantDetail = async (merchantId: number): Promise<MerchantDetail | n
     longitude: merchant.longitude,
     photoUrls: merchant.photos.map((photo) => toImageUrl(photo.path)),
     available: usableCount > 0,
-    booth: photoUrls.length > 0 || feePolicy ? { photoUrls, feePolicy } : null,
+    booth: photoUrls.length > 0 || feeRange ? { photoUrls, feeRange } : null,
   };
 };
 

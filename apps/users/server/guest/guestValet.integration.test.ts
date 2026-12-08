@@ -36,7 +36,10 @@ const design = (backgroundColor: string) => ({
 
 const plate = (prefix: string) => `${prefix}${suffix.slice(-4)}`;
 
-const park = async (plateNumber: string, data: { boothId: number; merchantId: number }) => {
+const park = async (
+  plateNumber: string,
+  data: { boothId: number; merchantId: number; parkedById: number },
+) => {
   const session = await prisma.valetSession.create({
     data: {
       plateNumber,
@@ -60,7 +63,19 @@ beforeAll(async () => {
   const createStaff = async (label: string) =>
     (
       await prisma.staff.create({
-        data: { role: "VALET_AGENT", name: `guest-${label}-${suffix}` },
+        data: {
+          role: "VALET_AGENT",
+          name: `guest-${label}-${suffix}`,
+          feePolicies: {
+            create: {
+              baseMinutes: 60,
+              baseFee: 10_000,
+              extraUnitMinutes: 30,
+              extraUnitFee: 2_000,
+              effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+            },
+          },
+        },
         select: { id: true },
       })
     ).id;
@@ -74,15 +89,6 @@ beforeAll(async () => {
         booth: {
           create: {
             agents: { create: { staffId: agentId } },
-            feePolicies: {
-              create: {
-                baseMinutes: 60,
-                baseFee: 10_000,
-                extraUnitMinutes: 30,
-                extraUnitFee: 2_000,
-                effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
-              },
-            },
           },
         },
         tickets: { create: { versions: { create: [{ design: design(backgroundColor) }] } } },
@@ -154,8 +160,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("guest valet integration", () =>
   });
 
   it("finds a car only in the merchant's sessions", async () => {
-    await park(plate("11가"), { boothId, merchantId });
-    await park(plate("22가"), { boothId: otherBoothId, merchantId: otherMerchantId });
+    await park(plate("11가"), { boothId, merchantId, parkedById: staffId });
+    await park(plate("22가"), {
+      boothId: otherBoothId,
+      merchantId: otherMerchantId,
+      parkedById: otherStaffId,
+    });
 
     await expect(guest.getGuestSession(merchantId, plate("11가"), NOW)).resolves.toMatchObject({
       session: { plateNumber: plate("11가"), status: "PARKED" },
@@ -166,7 +176,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("guest valet integration", () =>
   });
 
   it("requests pickup once and records consent", async () => {
-    const valetSessionId = await park(plate("44가"), { boothId, merchantId });
+    const valetSessionId = await park(plate("44가"), { boothId, merchantId, parkedById: staffId });
     const request = () =>
       guest.requestGuestPickup(
         merchantId,

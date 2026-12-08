@@ -12,7 +12,7 @@ const mapMerchant = (id: number, latitude: number, longitude: number): MapMercha
   latitude,
   longitude,
   photoUrl: null,
-  feePolicy: null,
+  feeRange: null,
 });
 
 const searched = [1, 2, 3, 4].map((id) => ({ id, name: `업체 ${id}`, address: "서울" }));

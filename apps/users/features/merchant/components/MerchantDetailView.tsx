@@ -117,10 +117,10 @@ function MerchantInfo({
         </section>
       )}
 
-      {booth?.feePolicy && (
+      {booth?.feeRange && (
         <section className="flex flex-col gap-2">
           <h4 className="text-sm font-bold text-(--base-color)">발렛 비용</h4>
-          <FeePolicyTable feePolicy={booth.feePolicy} />
+          <FeePolicyTable feeRange={booth.feeRange} />
         </section>
       )}
     </div>

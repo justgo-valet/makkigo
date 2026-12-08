@@ -31,7 +31,6 @@ export {
   lockMerchantBooths,
   MAX_BOOTH_PHOTOS,
   reorderMerchantBoothPhotos,
-  saveMerchantFeePolicy,
   usableMerchantWhere,
 } from "./merchantBooth";
 export type { LeaveBlocker } from "./merchantBooth";

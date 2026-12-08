@@ -83,9 +83,9 @@ export default function MerchantPinCard({
         />
       )}
 
-      {merchant.feePolicy && (
+      {merchant.feeRange && (
         <div className="mt-3.5">
-          <FeePolicyTable feePolicy={merchant.feePolicy} showsNote={false} />
+          <FeePolicyTable feeRange={merchant.feeRange} showsNote={false} />
         </div>
       )}
 

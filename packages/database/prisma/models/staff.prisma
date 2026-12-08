@@ -20,6 +20,7 @@ model Staff {
   notifications  Notification[]
   consents       StaffConsent[]
   bankAccounts   StaffBankAccount[]
+  feePolicies    StaffFeePolicy[]
 
   boothMemberships BoothAgent[]
 
@@ -109,4 +110,20 @@ model StaffBankAccount {
 
   @@index([staffId, effectiveFrom])
   @@map("staff_bank_accounts")
+}
+
+model StaffFeePolicy {
+  id               Int      @id @default(autoincrement())
+  staffId          Int      @map("staff_id")
+  baseMinutes      Int      @map("base_minutes")
+  baseFee          Int      @map("base_fee")
+  extraUnitMinutes Int      @map("extra_unit_minutes")
+  extraUnitFee     Int      @map("extra_unit_fee")
+  effectiveFrom    DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, effectiveFrom])
+  @@map("staff_fee_policies")
 }
