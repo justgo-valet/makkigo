@@ -21,15 +21,18 @@ ALTER TABLE "staff_fee_policies" ADD CONSTRAINT "staff_fee_policies_staff_id_fke
 -- CopyData
 INSERT INTO "staff_fee_policies" ("staff_id", "base_minutes", "base_fee", "extra_unit_minutes", "extra_unit_fee", "effective_from")
 SELECT DISTINCT ON (a."staff_id")
-    a."staff_id", p."base_minutes", p."base_fee", p."extra_unit_minutes", p."extra_unit_fee", p."effective_from"
+    a."staff_id", p."base_minutes", p."base_fee", p."extra_unit_minutes", p."extra_unit_fee",
+    LEAST(p."effective_from", a."created_at")
 FROM "booth_agents" a
+JOIN "booths" b ON b."id" = a."booth_id"
+JOIN "merchants" m ON m."id" = b."merchant_id"
 JOIN LATERAL (
     SELECT * FROM "booth_fee_policies" f
     WHERE f."booth_id" = a."booth_id" AND f."effective_from" <= CURRENT_TIMESTAMP
     ORDER BY f."effective_from" DESC, f."id" DESC
     LIMIT 1
 ) p ON TRUE
-ORDER BY a."staff_id", a."created_at" DESC, a."id" DESC;
+ORDER BY a."staff_id", (a."blocked_at" IS NULL AND m."deleted_at" IS NULL) DESC, a."created_at" DESC, a."id" DESC;
 
 -- DropTable
 DROP TABLE "booth_fee_policies";
