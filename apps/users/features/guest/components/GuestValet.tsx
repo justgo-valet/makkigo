@@ -228,7 +228,7 @@ export default function GuestValet({
         onClose={guest.closeAccepted}
       >
         <PickupAcceptedContent
-          pickupTimeLabel="요원님이 차량을 준비하고 있어요"
+          pickupTimeLabel="기사님이 차량을 준비하고 있어요"
           fee={guest.fee}
           isFeeExpanded={guest.isFeeExpanded}
           accountLabel={guest.bankTransfer.accountLabel}

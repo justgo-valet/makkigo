@@ -88,7 +88,7 @@ services:
     logging: *cloudwatch_logging
 
   # 서비스 소개 랜딩(www.makkigo.com). 환경변수 · DB 없음.
-  # caddy 의 depends_on 에 넣지 않는다: 랜딩이 실패해도 고객 · 요원 · 포털 · 어드민은 그대로 열려야 함
+  # caddy 의 depends_on 에 넣지 않는다: 랜딩이 실패해도 고객 · 파트너 · 포털 · 어드민은 그대로 열려야 함
   landing:
     image: ghcr.io/justgo-valet/makkigo-landing:${IMAGE_TAG:?IMAGE_TAG 가 필요합니다}
     restart: unless-stopped

@@ -31,7 +31,7 @@ const countMerchantsWithoutCoordinates = () =>
   prisma.merchant.count({ where: missingCoordinatesWhere });
 
 /**
- * 고객이 고를 수 있는 업체(등록 요원 1명 이상) 중 좌표가 빈 곳을 주소로 찾아 채운다.
+ * 고객이 고를 수 있는 업체(등록 기사 1명 이상) 중 좌표가 빈 곳을 주소로 찾아 채운다.
  * 좌표가 없으면 지도에 보이지 않고 예상 도착 시각도 계산할 수 없다.
  * 그사이 다른 곳(도착 알림 · 어드민)이 채웠으면 덮지 않는다.
  */

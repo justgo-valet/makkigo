@@ -13,13 +13,13 @@ const HOME_ACTIONS: Record<HomeActionKey, HomeAction> = {
   EXIT_REQUEST: {
     key: "EXIT_REQUEST",
     title: "출차 요청",
-    description: "요원님께 차량 준비를 요청해요",
+    description: "기사님께 차량 준비를 요청해요",
     iconSrc: "/icons/car.svg",
   },
   ARRIVAL: {
     key: "ARRIVAL",
     title: "도착 알림",
-    description: "곧 도착한다고 요원님께 알려요",
+    description: "곧 도착한다고 기사님께 알려요",
     iconSrc: "/icons/map_pin.svg",
   },
   CANCEL_ARRIVAL: {

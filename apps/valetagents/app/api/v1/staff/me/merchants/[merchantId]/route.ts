@@ -10,7 +10,7 @@ const ERROR_RESPONSES = {
   PARKED_SESSION_ACTIVE: { status: 409, message: "내가 주차한 차가 아직 출차되지 않았습니다." },
   LAST_AGENT_WITH_ACTIVE_SESSION: {
     status: 409,
-    message: "이 스토어에 진행 중인 발렛이 있고 다른 요원이 없어 해제할 수 없습니다.",
+    message: "이 스토어에 진행 중인 발렛이 있고 다른 기사가 없어 해제할 수 없습니다.",
   },
 } as const;
 
