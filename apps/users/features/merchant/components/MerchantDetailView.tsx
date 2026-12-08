@@ -108,7 +108,11 @@ function MerchantInfo({
         <p className="text-xs break-keep text-(--tertiary-color)">{formatAddress(merchant)}</p>
       </div>
 
-      <PhotoStrip label="스토어 사진" altPrefix={`${merchant.name} 사진`} urls={merchant.photoUrls} />
+      <PhotoStrip
+        label="스토어 사진"
+        altPrefix={`${merchant.name} 사진`}
+        urls={merchant.photoUrls}
+      />
 
       {booth && booth.photoUrls.length > 0 && (
         <section className="flex flex-col gap-2">
