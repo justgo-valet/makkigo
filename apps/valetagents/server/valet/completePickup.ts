@@ -10,9 +10,10 @@ type CompletePickupResult =
   | { ok: true; notice: PickupCompletedNotice | null }
   | { ok: false; reason: "SESSION_NOT_FOUND" | "NOT_COMPLETABLE" };
 
-const feeUntil = async (boothId: number, parkedAt: Date | null, now: Date) => {
-  const feePolicy = parkedAt ? await findFeePolicy(prisma, boothId, now) : null;
-  return feePolicy && parkedAt ? calculateValetFee(feePolicy, parkedAt, now).total : null;
+const feeUntil = async (parkedById: number | null, parkedAt: Date | null, now: Date) => {
+  if (parkedById === null || parkedAt === null) return null;
+  const feePolicy = await findFeePolicy(prisma, parkedById, now);
+  return feePolicy ? calculateValetFee(feePolicy, parkedAt, now).total : null;
 };
 
 const completePickup = async (
@@ -27,6 +28,7 @@ const completePickup = async (
       status: true,
       plateNumber: true,
       parkedAt: true,
+      parkedById: true,
       user: { select: { id: true, deletedAt: true } },
       merchant: { select: { name: true } },
     },
@@ -45,7 +47,7 @@ const completePickup = async (
       status: "COMPLETED",
       completedAt: now,
       completedById: staffId,
-      ...(isEarly && { baseFee: await feeUntil(boothId, session.parkedAt, now) }),
+      ...(isEarly && { baseFee: await feeUntil(session.parkedById, session.parkedAt, now) }),
     },
   });
 

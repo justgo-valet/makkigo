@@ -1,10 +1,12 @@
 import { privacyPolicy } from "@makkigo/legal";
 
+import { formatDuration, formatFee } from "@/features/merchant/formatters";
 import { partnerPrivacyCollection } from "@/features/consent/documents/partnerPrivacyCollection";
 import { partnerTerms } from "@/features/consent/documents/partnerTerms";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { SocialProvider } from "@/libs/auth/socialAccounts";
+import type { FeePolicy } from "@/libs/staff/contracts/settings";
 
 const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, { name: string; iconSrc: string }> = {
   KAKAO: { name: "카카오", iconSrc: "/images/social/kakao.svg" },
@@ -27,5 +29,10 @@ const formatWorkTime = (start: string | null, end: string | null) => {
   return `${start} ~ ${end}${start > end ? " (다음 날)" : ""}`;
 };
 
-export { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatWorkTime, getRoleLabel };
+const formatFeePolicy = (policy: FeePolicy | null) =>
+  policy
+    ? `${formatDuration(policy.baseMinutes)} ${formatFee(policy.baseFee)}원 · ${formatDuration(policy.extraUnitMinutes)}당 ${formatFee(policy.extraUnitFee)}원`
+    : "등록 안 됨";
+
+export { SOCIAL_PROVIDER_LABELS, TERMS_ITEMS, formatFeePolicy, formatWorkTime, getRoleLabel };
 export type { TermsItem };

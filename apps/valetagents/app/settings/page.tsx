@@ -31,6 +31,7 @@ export default async function SettingsPage() {
         workStartTime={settings.workStartTime}
         workEndTime={settings.workEndTime}
         bankAccount={settings.bankAccount}
+        feePolicy={settings.feePolicy}
         menu={menu}
         socialAccounts={socialAccounts}
       />

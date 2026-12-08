@@ -7,7 +7,6 @@ model Booth {
     merchant      Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
     photos        BoothPhoto[]
     agents        BoothAgent[]
-    feePolicies   BoothFeePolicy[]
     valetSessions ValetSession[]
 
     @@map("booths")
@@ -39,20 +38,4 @@ model BoothAgent {
     @@unique([boothId, staffId])
     @@index([staffId])
     @@map("booth_agents")
-}
-
-model BoothFeePolicy {
-    id               Int      @id @default(autoincrement())
-    boothId          Int      @map("booth_id")
-    baseMinutes      Int      @map("base_minutes")
-    baseFee          Int      @map("base_fee")
-    extraUnitMinutes Int      @map("extra_unit_minutes")
-    extraUnitFee     Int      @map("extra_unit_fee")
-    effectiveFrom    DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
-    createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-
-    booth Booth @relation(fields: [boothId], references: [id], onDelete: Cascade)
-
-    @@index([boothId, effectiveFrom])
-    @@map("booth_fee_policies")
 }

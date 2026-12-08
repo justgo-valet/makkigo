@@ -28,7 +28,12 @@ const payload = {
       latitude: 37.52,
       longitude: 127.04,
       photoUrl: null,
-      feePolicy: { baseMinutes: 60, baseFee: 3000, extraUnitMinutes: 30, extraUnitFee: 1000 },
+      feeRange: {
+        baseMinutes: { min: 60, max: 60 },
+        baseFee: { min: 3000, max: 3000 },
+        extraUnitMinutes: { min: 30, max: 30 },
+        extraUnitFee: { min: 1000, max: 1000 },
+      },
     },
   ],
 };

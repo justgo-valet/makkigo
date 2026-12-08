@@ -3,18 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   prisma: { merchant: { findMany: vi.fn() } },
   usableMerchantWhere: { deletedAt: null, booth: { agents: { some: {} } } },
+  activeAgentWhere: { blockedAt: null, staff: { deletedAt: null } },
 }));
 
 vi.mock("database", () => ({
   prisma: mocks.prisma,
   usableMerchantWhere: mocks.usableMerchantWhere,
+  activeAgentWhere: mocks.activeAgentWhere,
 }));
 
 import { listMapMerchants, MAP_MERCHANT_LIMIT } from "./listMapMerchants";
 
 const { usableMerchantWhere } = mocks;
 
-const feePolicy = { baseMinutes: 60, baseFee: 3000, extraUnitMinutes: 30, extraUnitFee: 1000 };
+const agent = (baseFee: number) => ({
+  staff: { feePolicies: [{ baseMinutes: 60, baseFee, extraUnitMinutes: 30, extraUnitFee: 1000 }] },
+});
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: 1,
   name: "청담 한우 다이닝",
@@ -23,7 +27,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   latitude: 37.52,
   longitude: 127.04,
   photos: [{ path: "merchants/final/1/a.jpg" }],
-  booth: { feePolicies: [feePolicy] },
+  booth: { agents: [agent(3000), agent(5000), { staff: { feePolicies: [] } }] },
   ...overrides,
 });
 
@@ -38,7 +42,7 @@ describe("listMapMerchants", () => {
     vi.restoreAllMocks();
   });
 
-  it("고를 수 있고 좌표가 있는 업체만 묻고, 대표 사진 · 현재 요금표를 붙인다", async () => {
+  it("고를 수 있고 좌표가 있는 업체만 묻고, 대표 사진 · 요원 요금 범위를 붙인다", async () => {
     const now = new Date("2026-12-06T00:00:00Z");
     mocks.prisma.merchant.findMany.mockResolvedValue([row()]);
 
@@ -52,7 +56,12 @@ describe("listMapMerchants", () => {
           latitude: 37.52,
           longitude: 127.04,
           photoUrl: "https://images.example.com/merchants/final/1/a.jpg",
-          feePolicy,
+          feeRange: {
+            baseMinutes: { min: 60, max: 60 },
+            baseFee: { min: 3000, max: 5000 },
+            extraUnitMinutes: { min: 30, max: 30 },
+            extraUnitFee: { min: 1000, max: 1000 },
+          },
         },
       ],
     });
@@ -64,13 +73,16 @@ describe("listMapMerchants", () => {
       longitude: { not: null },
     });
     expect(query.select.photos.take).toBe(1);
-    expect(query.select.booth.select.feePolicies.where).toEqual({ effectiveFrom: { lte: now } });
+    expect(query.select.booth.select.agents.where).toEqual(mocks.activeAgentWhere);
+    expect(query.select.booth.select.agents.select.staff.select.feePolicies.where).toEqual({
+      effectiveFrom: { lte: now },
+    });
     expect(query.take).toBe(MAP_MERCHANT_LIMIT);
   });
 
   it("사진 · 요금표 · 부스가 없으면 null 로 둔다", async () => {
     mocks.prisma.merchant.findMany.mockResolvedValue([
-      row({ id: 2, photos: [], booth: { feePolicies: [] } }),
+      row({ id: 2, photos: [], booth: { agents: [] } }),
       row({ id: 3, photos: [], booth: null }),
     ]);
 
@@ -80,11 +92,11 @@ describe("listMapMerchants", () => {
       merchants.map((merchant) => ({
         id: merchant.id,
         photoUrl: merchant.photoUrl,
-        feePolicy: merchant.feePolicy,
+        feeRange: merchant.feeRange,
       })),
     ).toEqual([
-      { id: 2, photoUrl: null, feePolicy: null },
-      { id: 3, photoUrl: null, feePolicy: null },
+      { id: 2, photoUrl: null, feeRange: null },
+      { id: 3, photoUrl: null, feeRange: null },
     ]);
   });
 

@@ -19,6 +19,18 @@ const bankAccountSchema = z
   })
   .strict();
 
-export { bankAccountSchema, notificationSettingBodySchema, workTimeBodySchema, workTimeSchema };
+const MAX_FEE = 1_000_000;
+
+const feePolicySchema = z
+  .object({
+    baseMinutes: z.number().int().min(60).max(1440).multipleOf(60),
+    baseFee: z.number().int().min(0).max(MAX_FEE),
+    extraUnitMinutes: z.number().int().min(1).max(180),
+    extraUnitFee: z.number().int().min(0).max(MAX_FEE),
+  })
+  .strict();
+
+export { bankAccountSchema, feePolicySchema, notificationSettingBodySchema, workTimeBodySchema, workTimeSchema };
 export type BankAccount = z.infer<typeof bankAccountSchema>;
+export type FeePolicy = z.infer<typeof feePolicySchema>;
 export type WorkTimeBody = z.infer<typeof workTimeBodySchema>;

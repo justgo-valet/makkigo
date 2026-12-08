@@ -17,5 +17,6 @@ const connectTestDatabase = async (): Promise<PrismaClient> => {
 const uniqueSuffix = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const BANK_ACCOUNT = { bankName: "테스트은행", accountNumber: "123-456", accountHolder: "홍길동" };
+const FEE_POLICY = { baseMinutes: 60, baseFee: 12_000, extraUnitMinutes: 30, extraUnitFee: 5_000 };
 
-export { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix };
+export { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix };

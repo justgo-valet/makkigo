@@ -5,6 +5,7 @@ import { Button, FieldError } from "@makkigo/ui";
 import { INPUT_CLASS } from "@/components/fieldStyles";
 import MerchantSummary from "@/features/merchant/components/MerchantSummary";
 import BankAccountFields from "@/features/settings/components/BankAccountFields";
+import FeePolicyFields from "@/features/settings/components/FeePolicyFields";
 import WorkTimeFields from "@/features/settings/components/WorkTimeFields";
 import { STAFF_NAME_MAX_LENGTH } from "@/libs/auth/contracts/staff-name";
 import { REGISTER_MERCHANT_MAX_COUNT } from "@/libs/merchant/contracts/merchants";
@@ -99,6 +100,17 @@ export default function MerchantRegisterForm({
         </legend>
         <p className="mt-1 text-xs text-(--tertiary-color)">내가 주차한 차의 고객에게 보이는 계좌예요</p>
         <BankAccountFields values={form.bank.values} onChange={form.bank.change} disabled={form.isSaving} />
+      </fieldset>
+
+      <fieldset className="mt-6">
+        <legend className={LEGEND_CLASS}>
+          발렛 요금
+          <span aria-hidden className="ml-1 text-destructive">*</span>
+        </legend>
+        <p className="mt-1 text-xs text-(--tertiary-color)">
+          등록한 모든 업체에서 내가 주차한 차는 이 요금으로 계산돼요
+        </p>
+        <FeePolicyFields fields={form.fee} disabled={form.isSaving} />
       </fieldset>
 
       <div className="sticky bottom-0 mt-auto bg-(--surface-color) pt-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">

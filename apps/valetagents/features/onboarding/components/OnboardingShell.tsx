@@ -10,13 +10,14 @@ import MerchantRegisterForm from "./MerchantRegisterForm";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
-import type { BankAccount } from "@/libs/staff/contracts/settings";
+import type { BankAccount, FeePolicy } from "@/libs/staff/contracts/settings";
 
 interface StaffProfile {
   name: string | null;
   workStartTime: string | null;
   workEndTime: string | null;
   bankAccount: BankAccount | null;
+  feePolicy: FeePolicy | null;
 }
 
 interface OnboardingShellProps {

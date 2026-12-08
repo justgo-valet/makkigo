@@ -24,6 +24,15 @@ const requireTestDatabaseUrl = () => {
   return value;
 };
 
+const fee = (staffId: number, baseMinutes: number, baseFee: number, effectiveFrom: string) => ({
+  staffId,
+  baseMinutes,
+  baseFee,
+  extraUnitMinutes: 30,
+  extraUnitFee: 1000,
+  effectiveFrom: new Date(effectiveFrom),
+});
+
 beforeAll(async () => {
   if (!process.env.TEST_DATABASE_URL) return;
   process.env.DATABASE_URL = requireTestDatabaseUrl();
@@ -40,8 +49,18 @@ beforeAll(async () => {
       })
     ).id;
   const agent = await createStaff("agent");
+  const otherAgent = await createStaff("other");
   const blockedAgent = await createStaff("blocked");
-  staffIds = [agent, blockedAgent];
+  staffIds = [agent, otherAgent, blockedAgent];
+  await prisma.staffFeePolicy.createMany({
+    data: [
+      fee(agent, 60, 2000, "2026-11-01T00:00:00Z"),
+      fee(agent, 120, 3000, "2026-12-01T00:00:00Z"),
+      fee(agent, 60, 9000, "2027-01-01T00:00:00Z"),
+      fee(otherAgent, 60, 5000, "2026-11-01T00:00:00Z"),
+      fee(blockedAgent, 180, 9000, "2026-11-01T00:00:00Z"),
+    ],
+  });
 
   const coordinates = { latitude: 37.5, longitude: 127.03 };
   const createMerchant = async (
@@ -50,7 +69,6 @@ beforeAll(async () => {
       coordinates?: typeof coordinates;
       agents?: { staffId: number; blockedAt?: Date }[];
       deletedAt?: Date;
-      withFee?: boolean;
     },
   ) =>
     (
@@ -63,33 +81,6 @@ beforeAll(async () => {
           booth: {
             create: {
               agents: { create: data.agents ?? [] },
-              feePolicies: data.withFee
-                ? {
-                    create: [
-                      {
-                        baseMinutes: 60,
-                        baseFee: 2000,
-                        extraUnitMinutes: 30,
-                        extraUnitFee: 1000,
-                        effectiveFrom: new Date("2026-11-01T00:00:00Z"),
-                      },
-                      {
-                        baseMinutes: 120,
-                        baseFee: 3000,
-                        extraUnitMinutes: 30,
-                        extraUnitFee: 1000,
-                        effectiveFrom: new Date("2026-12-01T00:00:00Z"),
-                      },
-                      {
-                        baseMinutes: 60,
-                        baseFee: 9000,
-                        extraUnitMinutes: 30,
-                        extraUnitFee: 1000,
-                        effectiveFrom: new Date("2027-01-01T00:00:00Z"),
-                      },
-                    ],
-                  }
-                : undefined,
             },
           },
         },
@@ -100,8 +91,11 @@ beforeAll(async () => {
   merchantIds = {
     usable: await createMerchant("usable", {
       coordinates,
-      agents: [{ staffId: agent }],
-      withFee: true,
+      agents: [
+        { staffId: agent },
+        { staffId: otherAgent },
+        { staffId: blockedAgent, blockedAt: NOW },
+      ],
     }),
     noCoordinates: await createMerchant("no-coordinates", { agents: [{ staffId: agent }] }),
     noAgent: await createMerchant("no-agent", { coordinates }),
@@ -141,7 +135,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("map merchants", () => {
-  it("lists only usable merchants with coordinates and their current fee policy", async () => {
+  it("lists only usable merchants with coordinates and the range of their active agents' current fees", async () => {
     const { merchants } = await listMapMerchants(NOW);
     const ours = merchants.filter(({ id }) => Object.values(merchantIds).includes(id));
 
@@ -154,7 +148,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("map merchants", () => {
         latitude: 37.5,
         longitude: 127.03,
         photoUrl: null,
-        feePolicy: { baseMinutes: 120, baseFee: 3000, extraUnitMinutes: 30, extraUnitFee: 1000 },
+        feeRange: {
+          baseMinutes: { min: 60, max: 120 },
+          baseFee: { min: 3000, max: 5000 },
+          extraUnitMinutes: { min: 30, max: 30 },
+          extraUnitFee: { min: 1000, max: 1000 },
+        },
       },
     ]);
   });

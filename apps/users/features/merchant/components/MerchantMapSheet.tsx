@@ -51,9 +51,9 @@ function MerchantRow({
           {distance && <span className="shrink-0 text-xs text-slate-500">{distance}</span>}
         </div>
         <span className="truncate text-[13px] text-slate-500">{formatAddress(merchant)}</span>
-        {merchant.feePolicy && (
+        {merchant.feeRange && (
           <span className="mt-0.5 self-start rounded-md bg-[#eef4fc] px-2 py-[3px] text-xs font-medium text-[#1b5db3]">
-            {formatBaseFee(merchant.feePolicy)}
+            {formatBaseFee(merchant.feeRange)}
           </span>
         )}
       </div>

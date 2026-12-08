@@ -3,7 +3,6 @@ import { z } from "zod";
 const MAX_MERCHANT_PHOTOS = 5;
 const MAX_MERCHANT_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_BOOTH_PHOTOS = 5;
-const MAX_FEE = 1_000_000;
 const merchantPhotoMimeTypes = ["image/jpeg", "image/png", "image/webp"] as const;
 
 const optionalText = (max: number) =>
@@ -43,15 +42,6 @@ const boothPhotoCompleteBodySchema = z
   .object({ key: z.string().regex(/^booths\/staging\/merchants\/\d+\/[0-9a-f-]{36}\.(jpg|png|webp)$/) })
   .strict();
 
-const feePolicySchema = z
-  .object({
-    baseMinutes: z.number().int().min(60).max(1440).multipleOf(60),
-    baseFee: z.number().int().min(0).max(MAX_FEE),
-    extraUnitMinutes: z.number().int().min(1).max(180),
-    extraUnitFee: z.number().int().min(0).max(MAX_FEE),
-  })
-  .strict();
-
 const merchantPhotoOrderBodySchema = z
   .object({ photoIds: z.array(z.number().int().positive()).max(MAX_MERCHANT_PHOTOS) })
   .strict();
@@ -78,7 +68,6 @@ export {
   MAX_MERCHANT_PHOTO_BYTES,
   MAX_MERCHANT_PHOTOS,
   boothPhotoCompleteBodySchema,
-  feePolicySchema,
   merchantBodySchema,
   merchantPhotoCompleteBodySchema,
   merchantPhotoMimeTypes,
@@ -86,6 +75,5 @@ export {
   merchantPhotoPresignBodySchema,
 };
 export type MerchantBody = z.input<typeof merchantBodySchema>;
-export type FeePolicy = z.infer<typeof feePolicySchema>;
 export type MerchantPhotoMimeType = (typeof merchantPhotoMimeTypes)[number];
 export type { KakaoPlace, MerchantOption };

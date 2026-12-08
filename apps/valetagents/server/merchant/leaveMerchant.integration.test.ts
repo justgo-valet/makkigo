@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, uniqueSuffix } from "@/test/testDatabase";
+import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
 
 import type { leaveMerchant as LeaveMerchant } from "./leaveMerchant";
 import type { registerMerchant as RegisterMerchant } from "./registerMerchant";
@@ -18,7 +18,7 @@ const merchantIds: number[] = [];
 
 const createMerchant = async () => {
   const { id } = await prisma.merchant.create({
-    data: { name: `integration-leave-${uniqueSuffix()}`, address: "서울시 테스트구" },
+    data: { name: `integration-leave-${uniqueSuffix()}`, address: "서울시 테스트구", tickets: { create: { versions: { create: { design: {} } } } } },
     select: { id: true },
   });
   merchantIds.push(id);
@@ -34,6 +34,7 @@ const createAgent = async (merchantId: number) => {
     workStartTime: "09:00",
     workEndTime: "18:00",
     bankAccount: BANK_ACCOUNT,
+    feePolicy: FEE_POLICY,
   });
   return id;
 };
