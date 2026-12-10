@@ -21,7 +21,7 @@ const searchMerchants = async (
             { address: { contains: query, mode: "insensitive" } },
           ],
         },
-        { reviewOnly: true, name: { equals: query, mode: "insensitive" } },
+        { reviewOnly: true, name: query },
       ],
     },
     select: {
