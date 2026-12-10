@@ -232,9 +232,10 @@ describe("registerMerchant database integration", () => {
       await expect(searchMerchants(agent.id, "서울시 테스트구").then(({ items }) => ids(items))).resolves.not.toContain(
         review.id,
       );
-      await expect(searchMerchants(agent.id, name.toUpperCase()).then(({ items }) => ids(items))).resolves.toEqual([
-        review.id,
-      ]);
+      for (const query of ["%", `${name.slice(0, -1)}_`, name.toUpperCase()]) {
+        await expect(searchMerchants(agent.id, query).then(({ items }) => ids(items))).resolves.not.toContain(review.id);
+      }
+      await expect(searchMerchants(agent.id, name).then(({ items }) => ids(items))).resolves.toEqual([review.id]);
 
       const farAway = { latitude: 33.5, longitude: 126.5, accuracy: 10 };
       await expect(
