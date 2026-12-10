@@ -194,7 +194,7 @@ export default function MerchantForm({
               앱 심사용 스토어
             </label>
             <p className="text-sm text-muted-foreground">
-              기사가 위치 확인 없이 등록할 수 있어요. 기사 앱 검색에서는 스토어 이름을 그대로 입력해야만 보여요.
+              기사가 위치 확인 없이 등록할 수 있어요. 기사 앱 검색에서는 스토어 이름을 띄어쓰기까지 똑같이 입력해야만 보여요.
             </p>
           </Field>
           {error && <FieldError className="col-span-2">{error}</FieldError>}
