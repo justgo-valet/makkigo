@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
+import {
+  BANK_ACCOUNT,
+  connectTestDatabase,
+  FEE_POLICY,
+  LOCATION,
+  LOCATION_CONSENT,
+  MERCHANT_POINT,
+  uniqueSuffix,
+} from "@/test/testDatabase";
 
 import type { addParkedVehicle as AddParkedVehicle } from "./addParkedVehicle";
 import type { registerMerchant as RegisterMerchant } from "@/server/merchant/registerMerchant";
@@ -14,7 +22,7 @@ const merchantIds: number[] = [];
 
 const createMerchant = async () => {
   const { id } = await prisma.merchant.create({
-    data: { name: `integration-add-${uniqueSuffix()}`, address: "서울시 테스트구", tickets: { create: { versions: { create: { design: {} } } } } },
+    data: { name: `integration-add-${uniqueSuffix()}`, address: "서울시 테스트구", ...MERCHANT_POINT, tickets: { create: { versions: { create: { design: {} } } } } },
     select: { id: true },
   });
   merchantIds.push(id);
@@ -27,7 +35,7 @@ beforeAll(async () => {
   prisma = await connectTestDatabase();
   ({ addParkedVehicle } = await import("./addParkedVehicle"));
   ({ registerMerchant } = await import("@/server/merchant/registerMerchant"));
-  staffId = (await prisma.staff.create({ data: { role: "VALET_AGENT" }, select: { id: true } })).id;
+  staffId = (await prisma.staff.create({ data: { role: "VALET_AGENT", consents: LOCATION_CONSENT }, select: { id: true } })).id;
 });
 
 afterAll(async () => {
@@ -44,7 +52,7 @@ describe("addParkedVehicle database integration", () => {
     const second = await createMerchant();
     const foreign = await createMerchant();
     await registerMerchant(staffId, {
-      merchantIds: [first],
+      merchantIds: [first], location: LOCATION,
       name: "홍길동",
       workStartTime: "09:00",
       workEndTime: "18:00",
@@ -55,7 +63,7 @@ describe("addParkedVehicle database integration", () => {
     const auto = await addParkedVehicle(staffId, plate());
     expect(auto.ok).toBe(true);
 
-    await registerMerchant(staffId, { merchantIds: [second] });
+    await registerMerchant(staffId, { merchantIds: [second], location: LOCATION });
     await expect(addParkedVehicle(staffId, plate())).resolves.toEqual({
       ok: false,
       reason: "MERCHANT_REQUIRED",

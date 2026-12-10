@@ -25,6 +25,16 @@ const REGISTER_MERCHANT_MAX_COUNT = 10;
 
 const merchantIdSchema = z.number().int().positive();
 
+const REGISTER_RADIUS_METERS = 50;
+
+const registerLocationSchema = z
+  .object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    accuracy: z.number().min(0).max(100_000),
+  })
+  .strict();
+
 const registerMerchantBodySchema = z
   .object({
     merchantIds: z
@@ -39,6 +49,7 @@ const registerMerchantBodySchema = z
     workEndTime: workTimeSchema.optional(),
     bankAccount: bankAccountSchema.optional(),
     feePolicy: feePolicySchema.optional(),
+    location: registerLocationSchema,
   })
   .strict()
   .refine(
@@ -53,6 +64,7 @@ export {
   MERCHANT_SEARCH_QUERY_MAX_LENGTH,
   MERCHANT_SEARCH_RESULT_LIMIT,
   REGISTER_MERCHANT_MAX_COUNT,
+  REGISTER_RADIUS_METERS,
   merchantSearchQuerySchema,
   merchantSearchResponseSchema,
   registerMerchantBodySchema,
@@ -60,4 +72,5 @@ export {
 export type MerchantSearchItem = z.infer<typeof merchantSearchItemSchema>;
 export type MerchantSearchResponse = z.infer<typeof merchantSearchResponseSchema>;
 export type MyMerchant = z.infer<typeof myMerchantSchema>;
+export type RegisterLocation = z.infer<typeof registerLocationSchema>;
 export type RegisterMerchantBody = z.infer<typeof registerMerchantBodySchema>;

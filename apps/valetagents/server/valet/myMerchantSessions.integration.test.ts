@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { BANK_ACCOUNT, connectTestDatabase, FEE_POLICY, uniqueSuffix } from "@/test/testDatabase";
+import {
+  BANK_ACCOUNT,
+  connectTestDatabase,
+  FEE_POLICY,
+  LOCATION,
+  LOCATION_CONSENT,
+  MERCHANT_POINT,
+  uniqueSuffix,
+} from "@/test/testDatabase";
 
 import type { PrismaClient } from "database";
 
@@ -21,7 +29,7 @@ const merchantIds: number[] = [];
 
 const createMerchant = async (label: string) => {
   const { id } = await prisma.merchant.create({
-    data: { name: `integration-scope-${label}-${uniqueSuffix()}`, address: "서울시 테스트구", tickets: { create: { versions: { create: { design: {} } } } } },
+    data: { name: `integration-scope-${label}-${uniqueSuffix()}`, address: "서울시 테스트구", ...MERCHANT_POINT, tickets: { create: { versions: { create: { design: {} } } } } },
     select: { id: true },
   });
   merchantIds.push(id);
@@ -29,10 +37,10 @@ const createMerchant = async (label: string) => {
 };
 
 const createAgent = async (merchantId: number) => {
-  const { id } = await prisma.staff.create({ data: { role: "VALET_AGENT" }, select: { id: true } });
+  const { id } = await prisma.staff.create({ data: { role: "VALET_AGENT", consents: LOCATION_CONSENT }, select: { id: true } });
   staffIds.push(id);
   await m.registerMerchant(id, {
-    merchantIds: [merchantId],
+    merchantIds: [merchantId], location: LOCATION,
     name: "홍길동",
     workStartTime: "09:00",
     workEndTime: "18:00",

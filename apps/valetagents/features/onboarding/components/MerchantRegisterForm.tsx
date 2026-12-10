@@ -4,11 +4,14 @@ import { Button, FieldError } from "@makkigo/ui";
 
 import { INPUT_CLASS } from "@/components/fieldStyles";
 import MerchantSummary from "@/features/merchant/components/MerchantSummary";
+import RegisterLocationError from "@/features/merchant/components/RegisterLocationError";
+import RegisterLocationSheet from "@/features/merchant/components/RegisterLocationSheet";
+import { useRegisterLocation } from "@/features/merchant/hooks/useRegisterLocation";
 import BankAccountFields from "@/features/settings/components/BankAccountFields";
 import FeePolicyFields from "@/features/settings/components/FeePolicyFields";
 import WorkTimeFields from "@/features/settings/components/WorkTimeFields";
 import { STAFF_NAME_MAX_LENGTH } from "@/libs/auth/contracts/staff-name";
-import { REGISTER_MERCHANT_MAX_COUNT } from "@/libs/merchant/contracts/merchants";
+import { REGISTER_MERCHANT_MAX_COUNT, REGISTER_RADIUS_METERS } from "@/libs/merchant/contracts/merchants";
 
 import { useMerchantRegisterForm } from "../hooks/useMerchantRegisterForm";
 
@@ -18,6 +21,7 @@ import type { MerchantSearchItem } from "@/libs/merchant/contracts/merchants";
 interface MerchantRegisterFormProps {
   merchants: MerchantSearchItem[];
   profile: StaffProfile;
+  locationConsented: boolean;
   onRemove: (merchantId: number) => void;
 }
 
@@ -26,20 +30,24 @@ const LEGEND_CLASS = "text-base font-bold text-(--base-color)";
 export default function MerchantRegisterForm({
   merchants,
   profile,
+  locationConsented,
   onRemove,
 }: Readonly<MerchantRegisterFormProps>) {
   const form = useMerchantRegisterForm(
     merchants.map(({ id }) => id),
     profile,
   );
+  const location = useRegisterLocation(locationConsented);
   const blocked = merchants.some(({ myStatus }) => myStatus === "BLOCKED");
+  const isBusy = form.isSaving || location.isLocating;
 
   return (
     <form
       className="flex flex-1 flex-col pt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        form.submit();
+        if (!form.canSubmit || location.isLocating) return;
+        location.run(form.submit);
       }}
     >
       <p className={LEGEND_CLASS}>등록할 스토어 {merchants.length}곳</p>
@@ -57,7 +65,7 @@ export default function MerchantRegisterForm({
                   variant="outline"
                   size="sm"
                   aria-label={`${merchant.name} 빼기`}
-                  disabled={form.isSaving}
+                  disabled={isBusy}
                   onClick={() => onRemove(merchant.id)}
                 >
                   빼기
@@ -114,14 +122,21 @@ export default function MerchantRegisterForm({
       </fieldset>
 
       <div className="sticky bottom-0 mt-auto bg-(--surface-color) pt-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
+        <RegisterLocationError location={location} />
         {form.errorMessage && <FieldError className="mb-3 text-center">{form.errorMessage}</FieldError>}
-        <Button type="submit" size="xl" className="w-full" disabled={blocked || !form.canSubmit}>
+        <Button type="submit" size="xl" className="w-full" disabled={blocked || !form.canSubmit || isBusy}>
           {blocked
             ? "등록할 수 없는 스토어를 빼 주세요"
-            : form.isSaving
-              ? "등록하고 있어요"
-              : `${merchants.length}곳 등록하기`}
+            : location.isLocating
+              ? "위치를 확인하고 있어요"
+              : form.isSaving
+                ? "등록하고 있어요"
+                : `${merchants.length}곳 등록하기`}
         </Button>
+        <p className="mt-2 text-center text-xs text-(--tertiary-color)">
+          스토어에서 {REGISTER_RADIUS_METERS}m 안에 있어야 등록할 수 있어요
+        </p>
+        <RegisterLocationSheet location={location} />
       </div>
     </form>
   );

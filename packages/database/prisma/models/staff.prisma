@@ -21,6 +21,7 @@ model Staff {
   consents       StaffConsent[]
   bankAccounts   StaffBankAccount[]
   feePolicies    StaffFeePolicy[]
+  locationUseLogs LocationUseLog[]
 
   boothMemberships BoothAgent[]
 

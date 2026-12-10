@@ -12,6 +12,7 @@ import { isWorkTime } from "@/libs/staff/workTime";
 
 import type { StaffProfile } from "../components/OnboardingShell";
 import type { WorkTimeField } from "@/features/settings/components/WorkTimeFields";
+import type { RegisterLocation } from "@/libs/merchant/contracts/merchants";
 
 const REGISTER_ERROR_MESSAGE = "스토어에 등록하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
@@ -63,7 +64,7 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
     canSubmit,
     isSaving: mutation.isPending || mutation.isSuccess,
     errorMessage: mutation.error ? getErrorMessage(mutation.error, REGISTER_ERROR_MESSAGE) : null,
-    submit: () => {
+    submit: (location: RegisterLocation) => {
       const feePolicy = fee.policy;
       if (!canSubmit || !start || !end || !feePolicy) return;
       const bankAccount = {
@@ -91,6 +92,7 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
         workEndTime: end,
         ...(!unchanged && { bankAccount }),
         ...(!feeUnchanged && { feePolicy }),
+        location,
       });
     },
   };

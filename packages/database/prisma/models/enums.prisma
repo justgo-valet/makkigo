@@ -39,6 +39,7 @@ enum NotificationChannel {
 enum StaffConsentType {
     PARTNER_TERMS
     PARTNER_PRIVACY_COLLECTION
+    PARTNER_LOCATION_BASED_SERVICE
 }
 
 enum MerchantAccountRequestStatus {
