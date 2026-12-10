@@ -24,9 +24,15 @@ interface OnboardingShellProps {
   staffId: number;
   menu: MenuAccess;
   profile: StaffProfile;
+  locationConsented: boolean;
 }
 
-export default function OnboardingShell({ staffId, menu, profile }: Readonly<OnboardingShellProps>) {
+export default function OnboardingShell({
+  staffId,
+  menu,
+  profile,
+  locationConsented,
+}: Readonly<OnboardingShellProps>) {
   const [selections, setSelections] = useState<MerchantSearchItem[]>([]);
   const select = (merchant: MerchantSearchItem) =>
     setSelections((current) =>
@@ -42,7 +48,12 @@ export default function OnboardingShell({ staffId, menu, profile }: Readonly<Onb
       <div className="mt-2 flex flex-1 flex-col">
         <MerchantSearch staffId={staffId} onKeywordChange={() => {}} onSelect={select}>
           {selections.length > 0 && (
-            <MerchantRegisterForm merchants={selections} profile={profile} onRemove={remove} />
+            <MerchantRegisterForm
+              merchants={selections}
+              profile={profile}
+              locationConsented={locationConsented}
+              onRemove={remove}
+            />
           )}
         </MerchantSearch>
       </div>

@@ -6,6 +6,7 @@ import QueryProvider from "@/components/providers/QueryProvider";
 import MyMerchants from "@/features/merchant/components/MyMerchants";
 import { ACCESS_TOKEN_COOKIE } from "@/server/auth/authCookies";
 import { getStaffMenuAccess } from "@/server/auth/getStaffMenuAccess";
+import { hasStaffLocationConsent } from "@/server/consent/staffConsents";
 import { listMyMerchants } from "@/server/merchant/myMerchants";
 import { requireProtectedStaff } from "@/server/onboarding/requireProtectedStaff";
 
@@ -16,12 +17,16 @@ export default async function MyMerchantsPage() {
   const onboarding = await requireProtectedStaff(staffId);
   if (onboarding.state !== "COMPLETE") redirect("/onboarding");
 
-  const [merchants, menu] = await Promise.all([listMyMerchants(staffId), getStaffMenuAccess(staffId)]);
+  const [merchants, menu, locationConsented] = await Promise.all([
+    listMyMerchants(staffId),
+    getStaffMenuAccess(staffId),
+    hasStaffLocationConsent(staffId),
+  ]);
   if (!menu) redirect("/login");
 
   return (
     <QueryProvider sessionKey={staffId}>
-      <MyMerchants staffId={staffId} menu={menu} merchants={merchants} />
+      <MyMerchants staffId={staffId} menu={menu} merchants={merchants} locationConsented={locationConsented} />
     </QueryProvider>
   );
 }

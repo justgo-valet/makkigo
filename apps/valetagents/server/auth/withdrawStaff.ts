@@ -40,6 +40,7 @@ const withdrawStaff = async (staffId: number): Promise<WithdrawStaffResult> => {
       await tx.staffLoginCode.deleteMany({ where: { staffId } });
       await tx.pushDevice.deleteMany({ where: { staffId } });
       await tx.notification.deleteMany({ where: { staffId } });
+      await tx.locationUseLog.deleteMany({ where: { staffId } });
       await tx.staffRefreshToken.updateMany({
         where: { staffId, revokedAt: null },
         data: { revokedAt: now },

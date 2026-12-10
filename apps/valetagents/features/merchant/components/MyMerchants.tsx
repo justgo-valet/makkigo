@@ -9,12 +9,15 @@ import {
 } from "@makkigo/ui/components/ui/bottom-sheet";
 
 import AppHeader from "@/components/layouts/AppHeader";
+import { REGISTER_RADIUS_METERS } from "@/libs/merchant/contracts/merchants";
 
 import { formatAddress } from "../formatters";
 import { useMyMerchants } from "../hooks/useMyMerchants";
 
 import MerchantSearch from "./MerchantSearch";
 import MerchantSummary from "./MerchantSummary";
+import RegisterLocationError from "./RegisterLocationError";
+import RegisterLocationSheet from "./RegisterLocationSheet";
 
 import type { MenuAccess } from "@/libs/auth/menuItems";
 import type { MyMerchant } from "@/libs/merchant/contracts/merchants";
@@ -23,12 +26,13 @@ interface MyMerchantsProps {
   staffId: number;
   menu: MenuAccess;
   merchants: MyMerchant[];
+  locationConsented: boolean;
 }
 
 const ADD_LABELS = { REGISTERED: "이미 등록한 스토어예요", BLOCKED: "등록할 수 없는 스토어예요" } as const;
 
-export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMerchantsProps>) {
-  const page = useMyMerchants(staffId);
+export default function MyMerchants({ staffId, menu, merchants, locationConsented }: Readonly<MyMerchantsProps>) {
+  const page = useMyMerchants(staffId, locationConsented);
   const { selection } = page;
 
   return (
@@ -42,6 +46,7 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
               <div className="flex flex-1 flex-col pt-4">
                 <MerchantSummary merchant={selection} />
                 <div className="sticky bottom-0 mt-auto bg-(--surface-color) pt-6 pb-[calc(1.5rem+var(--safe-area-inset-bottom))]">
+                  <RegisterLocationError location={page.location} />
                   {page.addErrorMessage && (
                     <FieldError className="mb-3 text-center">{page.addErrorMessage}</FieldError>
                   )}
@@ -53,11 +58,18 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
                     onClick={() => page.add(selection.id)}
                   >
                     {selection.myStatus === "NONE"
-                      ? page.isAdding
-                        ? "등록하고 있어요"
-                        : "등록하기"
+                      ? page.location.isLocating
+                        ? "위치를 확인하고 있어요"
+                        : page.isAdding
+                          ? "등록하고 있어요"
+                          : "등록하기"
                       : ADD_LABELS[selection.myStatus]}
                   </Button>
+                  {selection.myStatus === "NONE" && (
+                    <p className="mt-2 text-center text-xs text-(--tertiary-color)">
+                      스토어에서 {REGISTER_RADIUS_METERS}m 안에 있어야 등록할 수 있어요
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -99,6 +111,8 @@ export default function MyMerchants({ staffId, menu, merchants }: Readonly<MyMer
           </div>
         </>
       )}
+
+      <RegisterLocationSheet location={page.location} />
 
       <BottomSheet open={page.leaveTarget !== null} onClose={page.closeLeave}>
         <BottomSheetContent>

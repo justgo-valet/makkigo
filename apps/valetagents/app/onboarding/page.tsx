@@ -7,6 +7,7 @@ import ConsentStep from "@/features/onboarding/components/ConsentStep";
 import OnboardingShell from "@/features/onboarding/components/OnboardingShell";
 import { getOnboardingMenu } from "@/libs/auth/menuItems";
 import { ACCESS_TOKEN_COOKIE } from "@/server/auth/authCookies";
+import { hasStaffLocationConsent } from "@/server/consent/staffConsents";
 import { getStaffOnboardingState } from "@/server/onboarding/getStaffOnboardingState";
 import { getStaffSettings } from "@/server/staff/staffSettings";
 
@@ -27,12 +28,15 @@ export default async function OnboardingPage() {
     );
   }
 
-  const settings = await getStaffSettings(staffId);
+  const [settings, locationConsented] = await Promise.all([
+    getStaffSettings(staffId),
+    hasStaffLocationConsent(staffId),
+  ]);
   if (!settings) redirect("/login");
 
   return (
     <QueryProvider sessionKey={staffId}>
-      <OnboardingShell staffId={staffId} menu={menu} profile={settings} />
+      <OnboardingShell staffId={staffId} menu={menu} profile={settings} locationConsented={locationConsented} />
     </QueryProvider>
   );
 }

@@ -5,11 +5,17 @@ import { findAddressCoordinates } from "@/server/location/kakaoApi";
 
 /** 한 번에 주소로 찾는 최대 업체 수. 카카오 요청은 3초 제한이라 작업 하나가 1분을 넘지 않게. */
 const MERCHANT_COORDINATE_BATCH = 20;
-/** 후보를 이만큼 읽은 뒤 그중에서 고른다. 고를 수 있는 업체 중 좌표가 빈 곳은 많지 않다. */
+/** 후보를 이만큼 읽은 뒤 그중에서 고른다. 고를 수 있거나 기사가 등록할 수 있는 업체 중 좌표가 빈 곳은 많지 않다. */
 const MERCHANT_COORDINATE_CANDIDATES = 500;
 
 const missingCoordinates = { OR: [{ latitude: null }, { longitude: null }] };
-const missingCoordinatesWhere = { ...usableMerchantWhere, ...missingCoordinates };
+const registrableMerchantWhere = {
+  deletedAt: null,
+  tickets: { some: { deletedAt: null, versions: { some: {} } } },
+};
+const missingCoordinatesWhere = {
+  AND: [{ OR: [usableMerchantWhere, registrableMerchantWhere] }, missingCoordinates],
+};
 
 /**
  * 후보 중 `size` 개를 고른다. 주소로 못 찾는 업체가 늘 앞에 있으면 나머지를 계속 못 채우므로
@@ -31,8 +37,9 @@ const countMerchantsWithoutCoordinates = () =>
   prisma.merchant.count({ where: missingCoordinatesWhere });
 
 /**
- * 고객이 고를 수 있는 업체(등록 기사 1명 이상) 중 좌표가 빈 곳을 주소로 찾아 채운다.
- * 좌표가 없으면 지도에 보이지 않고 예상 도착 시각도 계산할 수 없다.
+ * 고객이 고를 수 있는 업체(등록 기사 1명 이상)와 기사가 등록할 수 있는 업체(티켓 디자인 있음) 중
+ * 좌표가 빈 곳을 주소로 찾아 채운다. 좌표가 없으면 지도에 보이지 않고 예상 도착 시각도 계산할 수 없으며,
+ * 기사는 스토어 근처에 있는지 확인할 수 없어 등록하지 못한다.
  * 그사이 다른 곳(도착 알림 · 어드민)이 채웠으면 덮지 않는다.
  */
 const fillMerchantCoordinates = async (random?: () => number) => {
