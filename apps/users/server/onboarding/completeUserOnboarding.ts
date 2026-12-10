@@ -17,8 +17,11 @@ const resolveCarIds = async (brandName: string, modelName: string) => {
     return { customBrandName: brandName, customModelName: modelName };
   }
 
-  const model = await prisma.carModel.findUnique({
-    where: { name_brandId: { name: modelName, brandId: brand.id } },
+  const model = await prisma.carModel.findFirst({
+    where: {
+      brandId: brand.id,
+      OR: [{ name: modelName }, { aliases: { has: modelName } }],
+    },
   });
 
   return model
