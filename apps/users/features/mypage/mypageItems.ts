@@ -2,6 +2,7 @@ import { privacyPolicy } from "@makkigo/legal";
 
 import { consentItems } from "@/features/consent/consentItems";
 import { consentDocuments } from "@/features/consent/documents";
+import carImageCredits from "@/features/mypage/carImageCredits";
 
 import type { ConsentType } from "@/libs/consent/contracts/consents";
 import type { ProfileResponse, SocialProvider } from "@/libs/user/contracts/profile";
@@ -20,7 +21,7 @@ const LOCATION_CONSENT_ITEM: OptionalConsentItem = {
   label: "위치기반서비스 이용 동의",
 };
 
-type TermsItemType = ConsentType | "PRIVACY_POLICY";
+type TermsItemType = ConsentType | "PRIVACY_POLICY" | "CAR_IMAGE_CREDITS";
 
 interface TermsItem {
   type: TermsItemType;
@@ -35,6 +36,7 @@ const TERMS_ITEMS: TermsItem[] = [
     return content ? [{ type, label, content }] : [];
   }),
   { type: "PRIVACY_POLICY", label: "개인정보 처리방침", content: privacyPolicy },
+  { type: "CAR_IMAGE_CREDITS", label: "차량 이미지 출처", content: carImageCredits },
 ];
 
 const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, { name: string; iconSrc: string }> = {
