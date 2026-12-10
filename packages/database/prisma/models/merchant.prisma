@@ -11,6 +11,7 @@ model Merchant {
     publicDataId   String?   @unique @map("public_data_id")
     category       String?
     importTargetId Int?      @map("import_target_id")
+    reviewOnly     Boolean   @default(false) @map("review_only")
     createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
     updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
     deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)

@@ -60,6 +60,7 @@ describe("fillMerchantCoordinates", () => {
               ],
             },
             missingCoordinates,
+            { reviewOnly: false },
           ],
         },
       }),

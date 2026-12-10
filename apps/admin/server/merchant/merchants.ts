@@ -68,6 +68,7 @@ const readMerchant = async (merchantId: number) => {
       longitude: true,
       phone: true,
       kakaoPlaceId: true,
+      reviewOnly: true,
       createdAt: true,
       photos: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, path: true } },
       booth: {
