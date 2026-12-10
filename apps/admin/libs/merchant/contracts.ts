@@ -23,6 +23,7 @@ const merchantBodySchema = z
     longitude: z.number().min(-180).max(180).nullable(),
     phone: optionalText(30),
     kakaoPlaceId: optionalText(30).refine((value) => value === null || /^\d+$/.test(value)),
+    reviewOnly: z.boolean().default(false),
   })
   .strict()
   .refine((body) => (body.latitude === null) === (body.longitude === null));

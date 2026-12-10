@@ -14,7 +14,11 @@ const registrableMerchantWhere = {
   tickets: { some: { deletedAt: null, versions: { some: {} } } },
 };
 const missingCoordinatesWhere = {
-  AND: [{ OR: [usableMerchantWhere, registrableMerchantWhere] }, missingCoordinates],
+  AND: [
+    { OR: [usableMerchantWhere, registrableMerchantWhere] },
+    missingCoordinates,
+    { reviewOnly: false },
+  ],
 };
 
 /**

@@ -14,8 +14,14 @@ const searchMerchants = async (
     where: {
       deletedAt: null,
       OR: [
-        { name: { contains: query, mode: "insensitive" } },
-        { address: { contains: query, mode: "insensitive" } },
+        {
+          reviewOnly: false,
+          OR: [
+            { name: { contains: query, mode: "insensitive" } },
+            { address: { contains: query, mode: "insensitive" } },
+          ],
+        },
+        { reviewOnly: true, name: { equals: query, mode: "insensitive" } },
       ],
     },
     select: {

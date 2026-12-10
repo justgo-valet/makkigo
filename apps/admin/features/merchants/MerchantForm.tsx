@@ -11,10 +11,17 @@ import KakaoPlaceSearch from "./KakaoPlaceSearch";
 
 import type { MerchantBody } from "@/libs/merchant/contracts";
 
-type Values = Record<
-  "name" | "address" | "addressDetail" | "postalCode" | "latitude" | "longitude" | "phone" | "kakaoPlaceId",
-  string
->;
+type TextField =
+  | "name"
+  | "address"
+  | "addressDetail"
+  | "postalCode"
+  | "latitude"
+  | "longitude"
+  | "phone"
+  | "kakaoPlaceId";
+
+type Values = Record<TextField, string> & { reviewOnly: boolean };
 
 const EMPTY: Values = {
   name: "",
@@ -25,6 +32,7 @@ const EMPTY: Values = {
   longitude: "",
   phone: "",
   kakaoPlaceId: "",
+  reviewOnly: false,
 };
 
 const toNumber = (value: string) => (value.trim() ? Number(value) : null);
@@ -54,10 +62,11 @@ const toBody = (values: Values): MerchantBody => ({
   longitude: toNumber(values.longitude),
   phone: values.phone,
   kakaoPlaceId: values.kakaoPlaceId,
+  reviewOnly: values.reviewOnly,
 });
 
 const FIELDS: {
-  name: keyof Values;
+  name: TextField;
   label: string;
   required?: boolean;
   inputMode?: "decimal" | "numeric" | "tel";
@@ -172,6 +181,21 @@ export default function MerchantForm({
                 </Button>
               )}
             </div>
+          </Field>
+          <Field className="col-span-2">
+            <label htmlFor="reviewOnly" className="flex items-center gap-2 text-sm font-medium">
+              <input
+                id="reviewOnly"
+                type="checkbox"
+                checked={values.reviewOnly}
+                className="size-4 accent-primary"
+                onChange={(event) => set({ reviewOnly: event.target.checked })}
+              />
+              앱 심사용 스토어
+            </label>
+            <p className="text-sm text-muted-foreground">
+              기사가 위치 확인 없이 등록할 수 있어요. 기사 앱 검색에서는 스토어 이름을 그대로 입력해야만 보여요.
+            </p>
           </Field>
           {error && <FieldError className="col-span-2">{error}</FieldError>}
           <div className="col-span-2 flex items-center gap-3">

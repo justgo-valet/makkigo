@@ -62,7 +62,7 @@ const registerMerchant = async (
 
       const merchants = await tx.merchant.findMany({
         where: { id: { in: merchantIds }, deletedAt: null },
-        select: { latitude: true, longitude: true },
+        select: { latitude: true, longitude: true, reviewOnly: true },
       });
       if (merchants.length !== merchantIds.length) throw new RegisterMerchantError("MERCHANT_NOT_FOUND");
       // 티켓 디자인이 없는 업체에 등록하면 주차 완료를 해도 고객 · 기사 화면에 티켓이 나오지 않는다.
@@ -72,7 +72,7 @@ const registerMerchant = async (
         }
       }
       let farthest = 0;
-      for (const { latitude, longitude } of merchants) {
+      for (const { latitude, longitude } of merchants.filter(({ reviewOnly }) => !reviewOnly)) {
         if (latitude === null || longitude === null) throw new RegisterMerchantError("MERCHANT_LOCATION_MISSING");
         farthest = Math.max(farthest, distanceMeters(location, { latitude, longitude }));
       }

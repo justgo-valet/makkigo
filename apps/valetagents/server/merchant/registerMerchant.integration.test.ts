@@ -201,4 +201,61 @@ describe("registerMerchant database integration", () => {
       await prisma.staff.delete({ where: { id: agent.id } });
     }
   });
+
+  it("lets agents register at a review-only merchant from anywhere, found only by its exact name", async () => {
+    const agent = await prisma.staff.create({
+      data: {
+        role: "VALET_AGENT",
+        name: "홍길동",
+        consents: LOCATION_CONSENT,
+        bankAccounts: { create: BANK_ACCOUNT },
+        feePolicies: { create: FEE_POLICY },
+      },
+      select: { id: true },
+    });
+    const name = `integration-register-review-${suffix}`;
+    const review = await prisma.merchant.create({
+      data: {
+        name,
+        address: "서울시 테스트구",
+        reviewOnly: true,
+        tickets: { create: { versions: { create: { design: {} } } } },
+      },
+      select: { id: true },
+    });
+    const ids = (items: { id: number }[]) => items.map(({ id }) => id);
+
+    try {
+      await expect(searchMerchants(agent.id, name.slice(0, -1)).then(({ items }) => ids(items))).resolves.not.toContain(
+        review.id,
+      );
+      await expect(searchMerchants(agent.id, "서울시 테스트구").then(({ items }) => ids(items))).resolves.not.toContain(
+        review.id,
+      );
+      await expect(searchMerchants(agent.id, name.toUpperCase()).then(({ items }) => ids(items))).resolves.toEqual([
+        review.id,
+      ]);
+
+      const farAway = { latitude: 33.5, longitude: 126.5, accuracy: 10 };
+      await expect(
+        registerMerchant(agent.id, {
+          merchantIds: [review.id],
+          location: farAway,
+          workStartTime: "09:00",
+          workEndTime: "18:00",
+        }),
+      ).resolves.toEqual({ ok: true });
+      await expect(
+        registerMerchant(agent.id, {
+          merchantIds: [otherMerchantIds[0]!],
+          location: farAway,
+          workStartTime: "09:00",
+          workEndTime: "18:00",
+        }),
+      ).resolves.toMatchObject({ reason: "TOO_FAR" });
+    } finally {
+      await prisma.merchant.deleteMany({ where: { id: review.id } });
+      await prisma.staff.delete({ where: { id: agent.id } });
+    }
+  });
 });
