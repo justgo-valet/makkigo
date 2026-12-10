@@ -31,7 +31,7 @@
 | 슈퍼 어드민 | `admins`(아이디 · 비밀번호 해시 · 실패 횟수 · 잠금 · 비활성), `admin_refresh_tokens` | `20261119090000_super_admin_console` |
 | 업체 관리자 | `merchant_admins`(위 칸 + `merchant_id?` · `password_change_required`), `merchant_admin_refresh_tokens` | `20261119090000_super_admin_console` |
 | 부스(내부용, 업체마다 1개) | `booths`, `booth_photos`(부스 위치 사진), `booth_agents`(기사의 업체 등록) | #9, `20261130090000_merchant_booth_expand`, `20261201090000_merchant_booth_contract` |
-| 업체 · 티켓 | `merchants`(우편번호 · 좌표 · 카카오 장소 ID · 전화번호 · 공공데이터 상가업소번호 · 업종 · 수집 대상 포함), `merchant_photos`, `tickets`, `ticket_versions` | #9, [#96](https://github.com/justgo-valet/makkigo/pull/96), [#132](https://github.com/justgo-valet/makkigo/pull/132), `20261119120000_merchant_import` |
+| 업체 · 티켓 | `merchants`(우편번호 · 좌표 · 카카오 장소 ID · 전화번호 · 공공데이터 상가업소번호 · 업종 · 수집 대상 · 앱 심사용 여부(`review_only`) 포함), `merchant_photos`, `tickets`, `ticket_versions` | #9, [#96](https://github.com/justgo-valet/makkigo/pull/96), [#132](https://github.com/justgo-valet/makkigo/pull/132), `20261119120000_merchant_import` |
 | 업체 수집 | `merchant_import_targets`(시군구 코드 · 이름, 업종 코드 · 이름 목록, 마지막 수집 시각 · 결과 요약 JSON) | `20261119120000_merchant_import` |
 | 계정 요청 | `merchant_account_requests`(찾은 업체 `merchant_id?` 또는 새 업체 이름 · 주소, 요청한 분 이름 · 연락처, 상태 대기/발급 완료/거절, 발급한 계정 `merchant_admin_id?`, 처리 시각) | `20261120090000_merchant_account_requests` |
 | 티켓 이미지 업로드 | `ticket_image_uploads` (예약 · 완료, 올린 업체 관리자) | |

@@ -50,6 +50,7 @@ export default async function MerchantPage({ params }: Readonly<{ params: Promis
                 longitude: merchant.longitude === null ? "" : String(merchant.longitude),
                 phone: merchant.phone ?? "",
                 kakaoPlaceId: merchant.kakaoPlaceId ?? "",
+                reviewOnly: merchant.reviewOnly,
               }}
             />
           </CardContent>
