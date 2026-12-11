@@ -1,6 +1,8 @@
 import "server-only";
 import { Prisma, prisma } from "database";
 
+import { releaseWithdrawnUserVehicle } from "@/server/onboarding/isVehicleNumberAvailable";
+
 import type {
   CompleteOnboardingRequest,
   OnboardingErrorCode,
@@ -50,14 +52,15 @@ const completeUserOnboarding = async (
   const carIds = await resolveCarIds(request.carBrand, request.carModel);
 
   try {
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: { phone: request.phoneNumber } }),
-      prisma.vehicle.upsert({
+    await prisma.$transaction(async (tx) => {
+      await releaseWithdrawnUserVehicle(tx, request.vehicleNumber);
+      await tx.user.update({ where: { id: userId }, data: { phone: request.phoneNumber } });
+      await tx.vehicle.upsert({
         where: { userId },
         create: { userId, plateNumber: request.vehicleNumber, ...carIds },
         update: { plateNumber: request.vehicleNumber, ...carIds },
-      }),
-    ]);
+      });
+    });
   } catch (error) {
     if (isUniqueViolationOn(error, "phone")) {
       return { ok: false, reason: "DUPLICATE_PHONE" };
