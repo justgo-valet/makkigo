@@ -5,6 +5,7 @@ import { Button, FieldError } from "@makkigo/ui";
 import { makkigoLogo } from "@makkigo/ui/assets";
 import Image from "next/image";
 
+import PlateOwnerNoticeDialog from "@/components/dialogs/PlateOwnerNoticeDialog";
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
 import ConsentPanel from "@/features/consent/components/ConsentPanel";
 import GuestAppBanner from "@/features/guest/components/GuestAppBanner";
@@ -247,6 +248,11 @@ export default function GuestValet({
           onClose={guest.closeDocument}
         />
       )}
+
+      <PlateOwnerNoticeDialog
+        plateNumber={guest.noticedPlate === null ? null : formatPlate(guest.noticedPlate)}
+        onClose={guest.closeNotice}
+      />
     </div>
   );
 }

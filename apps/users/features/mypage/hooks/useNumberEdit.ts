@@ -38,6 +38,7 @@ const NUMBER_EDITS = {
     toInputValue: formatVehicleNumber,
     formatInput: (value: string) => value,
     invalidateKeys: [PROFILE_QUERY_KEY, VEHICLES_QUERY_KEY, ["valet-sessions", "current"]],
+    showsOwnerNotice: true,
   },
   phoneNumber: {
     title: "휴대폰 번호 수정",
@@ -50,6 +51,7 @@ const NUMBER_EDITS = {
     toInputValue: formatPhoneNumber,
     formatInput: formatPhoneNumber,
     invalidateKeys: [PROFILE_QUERY_KEY],
+    showsOwnerNotice: false,
   },
 } as const;
 
@@ -57,6 +59,7 @@ const useNumberEdit = (kind: NumberEditKind, currentValue: string | null) => {
   const config = NUMBER_EDITS[kind];
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [noticedValue, setNoticedValue] = useState<string | null>(null);
   const form = useForm<NumberFormValues>({
     resolver: zodResolver(config.schema),
     defaultValues: { value: "" },
@@ -64,11 +67,12 @@ const useNumberEdit = (kind: NumberEditKind, currentValue: string | null) => {
   const { field, fieldState } = useController({ name: "value", control: form.control });
   const { mutate: save, isPending: isSaving } = useMutation({
     mutationFn: (value: string) => config.save(value),
-    onSuccess: async () => {
+    onSuccess: async (_, value) => {
       await Promise.all(
         config.invalidateKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
       setIsOpen(false);
+      if (config.showsOwnerNotice) setNoticedValue(value);
     },
     onError: (error) => {
       const message = config.getErrorCode(error)
@@ -107,6 +111,10 @@ const useNumberEdit = (kind: NumberEditKind, currentValue: string | null) => {
     open,
     close,
     handleSubmit,
+    ownerNotice: {
+      plateNumber: noticedValue,
+      onClose: () => setNoticedValue(null),
+    },
   };
 };
 

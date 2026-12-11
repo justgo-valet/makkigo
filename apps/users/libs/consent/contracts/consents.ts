@@ -6,6 +6,7 @@ const CONSENT_TYPES = [
   "PRIVACY_COLLECTION",
   "PRIVACY_THIRD_PARTY",
   "LOCATION_BASED_SERVICE",
+  "PLATE_OWNER_RESPONSIBILITY",
 ] as const;
 
 const REQUIRED_CONSENT_TYPES = [
@@ -21,6 +22,8 @@ const REQUIRED_CONSENT_TYPES = [
  * 약관 버전은 시행일(YYYY-MM-DD)이라 글자 순서로 비교한다.
  */
 const NEARBY_MERCHANTS_LOCATION_TERMS_VERSION = "2026-12-06";
+
+const PLATE_OWNER_NOTICE_VERSION = "2026-12-11";
 
 const consentTypeSchema = z.enum(CONSENT_TYPES);
 
@@ -41,6 +44,7 @@ type RecordConsentsRequest = z.infer<typeof recordConsentsRequestSchema>;
 export {
   CONSENT_TYPES,
   NEARBY_MERCHANTS_LOCATION_TERMS_VERSION,
+  PLATE_OWNER_NOTICE_VERSION,
   REQUIRED_CONSENT_TYPES,
   isRequiredConsent,
   recordConsentsRequestSchema,
