@@ -5,6 +5,7 @@ import { Switch } from "@makkigo/ui/components/ui/switch";
 import Image from "next/image";
 import Link from "next/link";
 
+import PlateOwnerNoticeDialog from "@/components/dialogs/PlateOwnerNoticeDialog";
 import ConsentPanel from "@/features/consent/components/ConsentPanel";
 import EditNumberSheet from "@/features/mypage/components/EditNumberSheet";
 import MypageRow from "@/features/mypage/components/MypageRow";
@@ -54,7 +55,7 @@ export default function MypageContent() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto pt-2 pb-6 [&>*]:shrink-0 scrollbar-none [&::-webkit-scrollbar]:hidden">
+    <div className="flex h-full scrollbar-none flex-col gap-6 overflow-y-auto pt-2 pb-6 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
       <h1 className="text-xl font-bold text-(--base-color)">마이페이지</h1>
 
       {mypage.pushPermissionBanner.isVisible && (
@@ -200,6 +201,7 @@ export default function MypageContent() {
         edit={mypage.vehicleNumberEdit}
         description="진행 중인 발렛이 없을 때 바꿀 수 있어요. 차종은 그대로 유지돼요."
       />
+      <PlateOwnerNoticeDialog {...mypage.vehicleNumberEdit.ownerNotice} />
       <EditNumberSheet
         edit={mypage.phoneNumberEdit}
         description="발렛 진행 알림을 받을 번호예요."
