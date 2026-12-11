@@ -2,6 +2,7 @@
 
 import { Button, FieldError } from "@makkigo/ui";
 
+import PlateOwnerNoticeDialog from "@/components/dialogs/PlateOwnerNoticeDialog";
 import ConsentSheet from "@/features/consent/components/ConsentSheet";
 import AnimatedOnboarding from "@/features/onboarding/components/AnimatedOnboarding";
 import CarBrandStep from "@/features/onboarding/components/CarBrandStep";
@@ -72,17 +73,18 @@ export default function OnboardingContent() {
     keyboardInset,
     isConsentSheetOpen,
     handleConsentsAgreed,
+    ownerNotice,
     handleSubmit,
   } = useOnboardingContent();
 
   return (
     <AnimatedOnboarding>
       <form
-        className="flex flex-col w-full h-full max-w-md min-h-0 pt-2 mx-auto"
+        className="mx-auto flex h-full min-h-0 w-full max-w-md flex-col pt-2"
         style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}
         onSubmit={handleSubmit}
       >
-        <div className="flex flex-1 min-h-0 pt-4 overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden pt-4">
           <StepContent
             onboardingStep={onboardingStep}
             isCustomInput={isCustomInput}
@@ -90,7 +92,7 @@ export default function OnboardingContent() {
           />
         </div>
         {(onboardingStep !== "CAR_BRAND" || isCustomInput) && (
-          <div className="relative z-10 flex flex-col gap-2 pt-2 shrink-0 bg-background">
+          <div className="relative z-10 flex shrink-0 flex-col gap-2 bg-background pt-2">
             {isSubmitStep && <FieldError>{submitErrorMessage}</FieldError>}
             <Button type="submit" size="lg" className="h-12 w-full shadow-none" disabled={isBusy}>
               {isSubmitStep ? "시작하기" : "다음으로"}
@@ -99,6 +101,7 @@ export default function OnboardingContent() {
         )}
       </form>
       <ConsentSheet open={isConsentSheetOpen} onAgreed={handleConsentsAgreed} />
+      <PlateOwnerNoticeDialog {...ownerNotice} />
     </AnimatedOnboarding>
   );
 }

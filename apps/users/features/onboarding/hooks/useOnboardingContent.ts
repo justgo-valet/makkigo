@@ -6,6 +6,7 @@ import { useDuplicateCheck } from "@/features/onboarding/hooks/useDuplicateCheck
 import { useOnboarding } from "@/features/onboarding/hooks/useOnboarding";
 import { useOnboardingStep } from "@/features/onboarding/hooks/useOnboardingStep";
 import { useOnboardingSubmit } from "@/features/onboarding/hooks/useOnboardingSubmit";
+import { usePlateOwnerConsent } from "@/features/onboarding/hooks/usePlateOwnerConsent";
 import { findFirstIncompleteStep, onboardingFlow } from "@/features/onboarding/onboardingFlow";
 import { useMe } from "@/features/user/hooks/useMe";
 
@@ -25,6 +26,7 @@ const useOnboardingContent = () => {
   const { data: me } = useMe();
   const [hasAgreedConsents, setHasAgreedConsents] = useState(me?.requiredConsentsAgreed ?? false);
   const { verify: verifyNotDuplicated, isChecking } = useDuplicateCheck();
+  const plateOwnerConsent = usePlateOwnerConsent();
   const {
     submit,
     isSubmitting,
@@ -59,6 +61,8 @@ const useOnboardingContent = () => {
 
     if (!(await verifyNotDuplicated(onboardingStep))) return;
 
+    if (onboardingStep === "CAR_NUMBER") plateOwnerConsent.open(form.getValues("vehicleNumber"));
+
     handleMoveNextStep();
   };
 
@@ -75,6 +79,7 @@ const useOnboardingContent = () => {
     keyboardInset,
     isConsentSheetOpen: !hasAgreedConsents,
     handleConsentsAgreed: () => setHasAgreedConsents(true),
+    ownerNotice: plateOwnerConsent.dialogProps,
     handleSubmit: (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       void goForward();

@@ -47,6 +47,7 @@ const useGuestValet = (merchantId: number) => {
     () => null,
   );
   const [typedPlate, setTypedPlate] = useState<string | null>(null);
+  const [noticedPlate, setNoticedPlate] = useState<string | null>(null);
   const plateNumber = savedPlate ?? typedPlate;
   const [agreed, setAgreed] = useState(false);
   const [isAcceptedOpen, setIsAcceptedOpen] = useState(false);
@@ -91,6 +92,7 @@ const useGuestValet = (merchantId: number) => {
     event.preventDefault();
     if (!PLATE_NUMBER_PATTERN.test(normalizedInput)) return;
     setTypedPlate(normalizedInput);
+    setNoticedPlate(normalizedInput);
   };
 
   const reset = () => {
@@ -131,6 +133,8 @@ const useGuestValet = (merchantId: number) => {
     changeInput: (event: ChangeEvent<HTMLInputElement>) =>
       setInput(event.target.value.slice(0, 12)),
     lookup,
+    noticedPlate,
+    closeNotice: () => setNoticedPlate(null),
     reset,
     changeAgreed: setAgreed,
     requestPickup: () => pickup.mutate(),
