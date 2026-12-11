@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@makkigo/ui/components/ui/dialog";
+import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 interface PlateOwnerConsent {
@@ -48,9 +49,15 @@ export default function PlateOwnerNoticeDialog({
         <p className="mt-3 rounded-xl bg-muted py-3 text-center text-xl font-bold text-(--base-color) tabular-nums">
           {shownPlateNumber}
         </p>
-        <DialogDescription className="mt-3 text-center text-sm break-keep text-(--tertiary-color)">
-          다른 사람의 차량 번호를 입력하거나 악의적으로 입력해서 생기는 문제는 입력한 본인에게
-          책임이 있어요.
+        <DialogDescription className="mt-3 flex gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-[15px] leading-6 font-semibold break-keep text-(--base-color)">
+          <TriangleAlertIcon
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-destructive"
+          />
+          <span>
+            다른 사람의 차량 번호를 입력하거나 악의적으로 입력해서 생기는 문제는{" "}
+            <strong className="font-bold text-destructive">입력한 본인에게 책임</strong>이 있어요.
+          </span>
         </DialogDescription>
         {consent?.errorMessage && (
           <FieldError className="mt-3 text-center">{consent.errorMessage}</FieldError>
