@@ -1,7 +1,10 @@
 import "server-only";
 import { ACTIVE_VALET_SESSION_STATUSES, lockPlateNumber, Prisma, prisma } from "database";
 
-import { isVehicleNumberAvailable } from "@/server/onboarding/isVehicleNumberAvailable";
+import {
+  isVehicleNumberAvailable,
+  releaseWithdrawnUserVehicle,
+} from "@/server/onboarding/isVehicleNumberAvailable";
 
 import type { UpdateVehicleNumberErrorCode } from "@/libs/vehicle/contracts/updateVehicle";
 
@@ -44,6 +47,7 @@ const updateVehicleNumber = async (
 
       if (activeSession) return { ok: false, reason: "ACTIVE_SESSION_EXISTS" } as const;
 
+      await releaseWithdrawnUserVehicle(tx, vehicleNumber);
       await tx.vehicle.update({ where: { id: vehicle.id }, data: { plateNumber: vehicleNumber } });
 
       return { ok: true } as const;
