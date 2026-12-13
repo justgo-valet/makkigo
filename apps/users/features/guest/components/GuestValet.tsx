@@ -8,6 +8,7 @@ import Image from "next/image";
 import PlateOwnerNoticeDialog from "@/components/dialogs/PlateOwnerNoticeDialog";
 import { useHiddenHeader } from "@/features/auth/hooks/useHiddenHeader";
 import ConsentPanel from "@/features/consent/components/ConsentPanel";
+import GuestAlimtalk from "@/features/guest/components/GuestAlimtalk";
 import GuestAppBanner from "@/features/guest/components/GuestAppBanner";
 import GuestExitConsent from "@/features/guest/components/GuestExitConsent";
 import { useGuestValet } from "@/features/guest/hooks/useGuestValet";
@@ -171,6 +172,10 @@ export default function GuestValet({
                   <FieldError className="mt-2 text-center">{ticketSaveError}</FieldError>
                 )}
               </div>
+            )}
+
+            {session && session.status !== "ARRIVING" && !guest.isCompleted && (
+              <GuestAlimtalk alimtalk={guest.alimtalk} />
             )}
 
             <div className="mt-auto">

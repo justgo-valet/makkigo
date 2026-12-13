@@ -8,6 +8,7 @@ import {
   usableMerchantWhere,
 } from "database";
 
+import { toGuestAlimtalk } from "@/server/guest/guestAlimtalk";
 import { findSessionView } from "@/server/valet/getCurrentSession";
 import { requestPickupWhere } from "@/server/valet/requestPickup";
 
@@ -72,16 +73,26 @@ const getGuestSession = async (
   const session = await findSessionView(guestSessionWhere(merchantId, plateNumber), now);
   if (!session) return null;
 
-  const { ticketVersionId } = await prisma.valetSession.findUniqueOrThrow({
-    where: { id: session.id },
-    select: { ticketVersionId: true },
-  });
+  const { ticketVersionId, userId, guestAlimtalkCount, guestAlimtalkPhoneTail } =
+    await prisma.valetSession.findUniqueOrThrow({
+      where: { id: session.id },
+      select: {
+        ticketVersionId: true,
+        userId: true,
+        guestAlimtalkCount: true,
+        guestAlimtalkPhoneTail: true,
+      },
+    });
   const ticket =
     ticketVersionId !== null
       ? await findTicketDesign(ticketVersionId)
       : await findLatestTicketDesign(merchantId);
 
-  return { session, ticket };
+  // 회원 세션은 앱 알림으로 안내하므로 알림톡 입력을 보여주지 않는다
+  const alimtalk =
+    userId === null ? toGuestAlimtalk(guestAlimtalkCount, guestAlimtalkPhoneTail) : null;
+
+  return { session, ticket, alimtalk };
 };
 
 const requestGuestPickup = async (

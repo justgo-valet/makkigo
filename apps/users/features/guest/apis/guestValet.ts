@@ -29,6 +29,19 @@ const requestGuestPickup = async (
       .json(),
   );
 
+const sendGuestAlimtalk = async (
+  merchantId: number,
+  plateNumber: string,
+  phoneNumber: string,
+): Promise<GuestSessionResponse> =>
+  guestSessionResponseSchema.parse(
+    await apiClient
+      .post(`guest/merchants/${merchantId}/alimtalk`, {
+        json: { plateNumber, phoneNumber, agreed: true, documentVersion: CONSENT_DOCUMENT_VERSION },
+      })
+      .json(),
+  );
+
 const isSessionNotFound = (error: unknown) =>
   isHTTPError(error) &&
   typeof error.data === "object" &&
@@ -36,4 +49,4 @@ const isSessionNotFound = (error: unknown) =>
   "code" in error.data &&
   error.data.code === "SESSION_NOT_FOUND";
 
-export { getGuestSession, isSessionNotFound, requestGuestPickup };
+export { getGuestSession, isSessionNotFound, requestGuestPickup, sendGuestAlimtalk };

@@ -100,7 +100,8 @@ valet_sessions ── (users?, vehicles?, merchants?, booths?, ticket_versions?,
 - **업체 좌표**(`merchants.latitude` · `longitude`): 예상 도착 시각 계산의 목적지이자 고객 앱 지도 화면의 핀 위치. 비어 있으면 예상 시각은 미정이고 지도에 안 보이며, 기사가 그 업체에 등록할 수 없음(2026-12-09). 고를 수 있는 업체와 티켓 디자인이 있는 업체(기사가 등록할 수 있는 업체)의 빈 좌표는 정기 작업이 주소로 채움 → [runbook.md](../operations/runbook.md#정기-정리-작업)
 - **예상 도착 시각**(`valet_sessions.expected_arrival_at`): 도착 알림을 보낼 때 한 번 계산. 못 했으면 비움(도착 시간 미정) → [policies.md](../planning/policies.md#위치정보)
 - **위치 이용 기록**(`location_use_logs`): 고객 · 기사 위치를 쓸 때마다 누가(`user_id` 또는 `staff_id`, 둘 중 하나만) · 언제 · 무엇에(`purpose`: 도착 예상 시각 `ARRIVAL_ETA` · 업체 찾기 지도 `NEARBY_MERCHANTS`(2026-12-06) · 기사 업체 등록 위치 확인 `MERCHANT_REGISTRATION`(2026-12-09)) 썼는지만 남깁니다. **좌표는 어느 테이블에도 저장하지 않습니다.** 6개월이 지난 행과 동의 철회 · 탈퇴 회원의 행은 지웁니다 → [legal/README.md](../legal/README.md#위치정보)
-- **알림 채널**(`notifications.channel`): 실제로 보낸 경로 `PUSH` / `ALIMTALK`. 보내지 않고 앱 알림 목록에만 남긴 경우는 비움 → [policies.md](../planning/policies.md#알림)
+- **비회원 알림톡**(`valet_sessions.guest_alimtalk_*`): 보낸 횟수(최대 2) · 시각 · 번호 뒤 4자리 · 결과(`SENT` 또는 실패 코드). 전화번호는 저장하지 않음. 동의는 `guest_consents` 의 `ALIMTALK` → [policies.md](../planning/policies.md#알림)
+- **알림 채널**(`notifications.channel`): 실제로 보낸 경로 `PUSH` (`ALIMTALK` 값은 쓰지 않음, 회원 알림톡 대체를 두지 않기로 함). 보내지 않고 앱 알림 목록에만 남긴 경우는 비움 → [policies.md](../planning/policies.md#알림)
 
 ## 마이그레이션 `20261119090000_super_admin_console`
 
