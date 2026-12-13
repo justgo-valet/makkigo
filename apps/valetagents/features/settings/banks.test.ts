@@ -34,7 +34,7 @@ describe("getBankLogoSrc", () => {
   it("로고가 있으면 경로를, 없으면 null 을 준다", () => {
     expect(getBankLogoSrc(findBank("KB국민은행")!)).toBe("/icons/banks/kb.png");
     expect(getBankLogoSrc(findBank("부산은행")!)).toBe("/icons/banks/busan.svg");
-    expect(getBankLogoSrc(findBank("우체국")!)).toBeNull();
+    expect(getBankLogoSrc(findBank("신협")!)).toBeNull();
   });
 });
 
