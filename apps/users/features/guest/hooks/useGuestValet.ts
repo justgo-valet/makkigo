@@ -6,11 +6,17 @@ import {
   getGuestSession,
   isSessionNotFound,
   requestGuestPickup,
+  sendGuestAlimtalk,
 } from "@/features/guest/apis/guestValet";
 import { GUEST_LEGAL_DOCUMENTS } from "@/features/guest/legalDocuments";
 import { useBankTransfer } from "@/features/valet/hooks/useBankTransfer";
 import { toValetFeeView } from "@/features/valet/valetFeeFormat";
-import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/guest/contracts/guest";
+import {
+  PHONE_NUMBER_PATTERN,
+  PLATE_NUMBER_PATTERN,
+  normalizePhoneNumber,
+  normalizePlateNumber,
+} from "@/libs/guest/contracts/guest";
 
 import type { GuestLegalDocumentType } from "@/features/guest/legalDocuments";
 import type { ChangeEvent, FormEvent } from "react";
@@ -38,6 +44,36 @@ const readPlate = (merchantId: number) => {
   return saved && PLATE_NUMBER_PATTERN.test(saved) ? saved : null;
 };
 
+const ALIMTALK_ERROR_MESSAGE = "안내를 보내지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+// 번호는 이 휴대폰 브라우저에만 기억한다(서버에는 저장하지 않음). 다음 방문 때 미리 채우는 데만 쓴다
+const PHONE_STORAGE_KEY = "makkigo:guest-phone";
+const phoneListeners = new Set<() => void>();
+
+const subscribePhone = (listener: () => void) => {
+  phoneListeners.add(listener);
+  return () => phoneListeners.delete(listener);
+};
+
+const savePhone = (phoneNumber: string | null) => {
+  try {
+    if (phoneNumber) window.localStorage.setItem(PHONE_STORAGE_KEY, phoneNumber);
+    else window.localStorage.removeItem(PHONE_STORAGE_KEY);
+  } catch {
+    // 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)에서는 기억하지 않는다
+  }
+  phoneListeners.forEach((listener) => listener());
+};
+
+const readPhone = () => {
+  try {
+    const saved = window.localStorage.getItem(PHONE_STORAGE_KEY);
+    return saved && PHONE_NUMBER_PATTERN.test(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+};
+
 const useGuestValet = (merchantId: number) => {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
@@ -53,6 +89,12 @@ const useGuestValet = (merchantId: number) => {
   const [isAcceptedOpen, setIsAcceptedOpen] = useState(false);
   const [isFeeExpanded, setIsFeeExpanded] = useState(false);
   const [openedDocumentType, setOpenedDocumentType] = useState<GuestLegalDocumentType | null>(null);
+
+  const savedPhone = useSyncExternalStore(subscribePhone, readPhone, () => null);
+  const [phoneInput, setPhoneInput] = useState<string | null>(null);
+  const [phoneAgreed, setPhoneAgreed] = useState(false);
+  const [rememberPhone, setRememberPhone] = useState(true);
+  const [isChangingPhone, setIsChangingPhone] = useState(false);
 
   const queryKey = ["guest", merchantId, plateNumber] as const;
   const query = useQuery({
@@ -74,6 +116,19 @@ const useGuestValet = (merchantId: number) => {
       queryClient.setQueryData(queryKey, data);
       setIsFeeExpanded(false);
       setIsAcceptedOpen(true);
+    },
+  });
+
+  const phoneNumber = normalizePhoneNumber(phoneInput ?? savedPhone ?? "");
+  const alimtalk = query.data?.alimtalk ?? null;
+
+  const alimtalkSend = useMutation({
+    mutationFn: () => sendGuestAlimtalk(merchantId, plateNumber ?? "", phoneNumber),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKey, data);
+      savePhone(rememberPhone ? phoneNumber : null);
+      setPhoneInput(null);
+      setIsChangingPhone(false);
     },
   });
 
@@ -102,6 +157,10 @@ const useGuestValet = (merchantId: number) => {
     setIsAcceptedOpen(false);
     setTypedPlate(null);
     savePlate(merchantId, null);
+    alimtalkSend.reset();
+    setPhoneInput(null);
+    setPhoneAgreed(false);
+    setIsChangingPhone(false);
   };
 
   const isPickupRequested =
@@ -132,6 +191,39 @@ const useGuestValet = (merchantId: number) => {
     openedDocument: openedDocumentType ? GUEST_LEGAL_DOCUMENTS[openedDocumentType] : null,
     changeInput: (event: ChangeEvent<HTMLInputElement>) =>
       setInput(event.target.value.slice(0, 12)),
+    alimtalk: {
+      info: alimtalk,
+      phoneInput: phoneInput ?? savedPhone ?? "",
+      isPrefilled: phoneInput === null && savedPhone !== null,
+      agreed: phoneAgreed,
+      remember: rememberPhone,
+      isChanging: isChangingPhone,
+      isSending: alimtalkSend.isPending,
+      canSend:
+        alimtalk?.canSend === true &&
+        PHONE_NUMBER_PATTERN.test(phoneNumber) &&
+        phoneAgreed &&
+        !alimtalkSend.isPending,
+      errorMessage:
+        alimtalkSend.error && getErrorMessage(alimtalkSend.error, ALIMTALK_ERROR_MESSAGE),
+      changePhone: (event: ChangeEvent<HTMLInputElement>) =>
+        setPhoneInput(event.target.value.replace(/[^\d-]/g, "").slice(0, 13)),
+      clearSavedPhone: () => {
+        savePhone(null);
+        setPhoneInput("");
+      },
+      changeAgreed: setPhoneAgreed,
+      changeRemember: setRememberPhone,
+      startChanging: () => {
+        alimtalkSend.reset();
+        setPhoneInput("");
+        setIsChangingPhone(true);
+      },
+      send: (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        alimtalkSend.mutate();
+      },
+    },
     lookup,
     noticedPlate,
     closeNotice: () => setNoticedPlate(null),
