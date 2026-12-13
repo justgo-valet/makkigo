@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Input } from "@makkigo/ui";
 
 import BankSelectField from "./BankSelectField";
@@ -15,10 +17,18 @@ interface BankAccountFieldsProps {
 }
 
 export default function BankAccountFields({ values, onChange, disabled }: Readonly<BankAccountFieldsProps>) {
+  const accountNumberRef = useRef<HTMLInputElement>(null);
+
   return (
     <>
-      <BankSelectField value={values.bankName} onChange={onChange.bankName} disabled={disabled} />
+      <BankSelectField
+        value={values.bankName}
+        onChange={onChange.bankName}
+        disabled={disabled}
+        onSelected={() => setTimeout(() => accountNumberRef.current?.focus(), 150)}
+      />
       <Input
+        ref={accountNumberRef}
         aria-label="계좌번호"
         placeholder="계좌번호"
         inputMode="numeric"

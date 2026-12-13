@@ -7,6 +7,17 @@ import type { Bank } from "../banks";
 export default function BankBadge({ bank }: Readonly<{ bank: Bank }>) {
   const logoSrc = getBankLogoSrc(bank);
 
+  if (logoSrc?.endsWith(".svg")) {
+    return (
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-black/5 bg-white"
+      >
+        <Image src={logoSrc} alt="" width={24} height={24} unoptimized className="size-6 object-contain" />
+      </span>
+    );
+  }
+
   if (logoSrc) {
     return (
       <Image

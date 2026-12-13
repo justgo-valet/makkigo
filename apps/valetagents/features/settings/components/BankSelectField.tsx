@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { BottomSheet, BottomSheetContent, BottomSheetHeader } from "@makkigo/ui/components/ui/bottom-sheet";
@@ -12,9 +12,16 @@ interface BankSelectFieldProps {
   value: string;
   onChange: (bankName: string) => void;
   disabled?: boolean;
+  /** 은행을 고른 직후 (다음 입력칸으로 넘겨 주는 용도) */
+  onSelected?: () => void;
 }
 
-export default function BankSelectField({ value, onChange, disabled }: Readonly<BankSelectFieldProps>) {
+export default function BankSelectField({
+  value,
+  onChange,
+  disabled,
+  onSelected,
+}: Readonly<BankSelectFieldProps>) {
   const [open, setOpen] = useState(false);
   const selected = findBank(value);
 
@@ -50,10 +57,18 @@ export default function BankSelectField({ value, onChange, disabled }: Readonly<
                     onClick={() => {
                       onChange(bank.name);
                       setOpen(false);
+                      onSelected?.();
                     }}
                     className="flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border border-border bg-white px-1 text-sm font-medium break-keep text-(--base-color) aria-pressed:border-(--base-color) aria-pressed:bg-muted"
                   >
-                    <BankBadge bank={bank} />
+                    <span className="relative">
+                      <BankBadge bank={bank} />
+                      {bank.name === value && (
+                        <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-(--base-color) text-white">
+                          <Check aria-hidden="true" className="size-3" />
+                        </span>
+                      )}
+                    </span>
                     <span className="line-clamp-2 text-center leading-tight">{bank.name}</span>
                   </button>
                 </li>
