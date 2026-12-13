@@ -12,6 +12,11 @@
 - 보안 헤더: Caddy 가 모든 사이트 응답에 `Strict-Transport-Security`(1년) · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `X-Frame-Options: DENY` 를 붙이고 `X-Powered-By` 를 지움. 화면 응답의 CSP 는 각 앱 `proxy.ts` 가 요청마다 nonce 를 만들어 붙이고(`@makkigo/ui/lib/contentSecurityPolicy`), Caddy 는 CSP 가 없는 응답(API · 정적 파일)에만 `frame-ancestors 'none'` 을 채움 (`deploy/Caddyfile` 의 `security_headers`, decisions 2026-11-20)
 - PostgreSQL 5432 는 호스트의 `127.0.0.1` 에만 열어 둠(2026-12). 인터넷에서는 접속할 수 없고 보안 그룹에도 규칙이 없음. 로컬에서 운영 DB 를 볼 때는 SSM 포트 포워딩 → [runbook.md](../operations/runbook.md#운영-db-접속)
 - 서버에서 쓰는 파일은 `deploy/` 폴더: `docker-compose.prod.yml`, `Caddyfile`, `load-env.sh`, `deploy.sh`
+- **같은 서버의 성수마켓(2026-12)**: 성수마켓(`seongsu-lab/seongsu-web`)이 이 EC2 를 함께 씁니다. 자기 compose 프로젝트(`seongsu`, `/opt/seongsu`)로 따로 돌고, 80/443 은 마끼고 Caddy 가 받아 넘깁니다.
+  - Caddyfile 끝의 `import /etc/caddy/sites/*.caddy` 가 `/opt/seongsu/caddy/*.caddy`(읽기 전용 마운트)를 읽습니다. 파일이 없어도 Caddy 는 정상 기동합니다.
+  - Caddy 는 공용 docker 네트워크 `edge` 에도 붙어 성수 컨테이너(`seongsu-web:3100`)에 닿습니다. `deploy.sh` 가 `edge` 가 없으면 만듭니다.
+  - 두 서비스의 배포는 `/var/lock/ec2-deploy.lock`(flock)으로 한 번에 하나만 돕니다.
+  - 성수 컨테이너는 메모리 상한과 `oom_score_adj` 로 메모리가 모자라면 먼저 종료되어 마끼고를 보호합니다. DB · SSM 경로(`/seongsu/prod/*`) · 로그 그룹 · 이미지는 모두 따로입니다.
 
 ## 환경변수 — SSM Parameter Store
 
