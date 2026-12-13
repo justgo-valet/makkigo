@@ -60,7 +60,26 @@ export default function GuestValet({
   return (
     <div className="mx-auto h-full w-full max-w-[375px]">
       <div className="flex min-h-full flex-col rounded-lg bg-white px-6 py-6">
-        <Image src={makkigoLogo} alt="마끼고" width={95} height={39} priority />
+        <header className="relative flex h-12 shrink-0 items-center">
+          {(session || guest.isCompleted) && (
+            <button
+              type="button"
+              onClick={guest.reset}
+              aria-label="차량 번호 다시 입력"
+              className="-ml-2 flex size-11 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-primary/20"
+            >
+              <Image src="/icons/arrow_left.svg" alt="" aria-hidden="true" width={28} height={28} />
+            </button>
+          )}
+          <Image
+            src={makkigoLogo}
+            alt="마끼고"
+            width={95}
+            height={39}
+            priority
+            className={session || guest.isCompleted ? "absolute left-1/2 -translate-x-1/2" : ""}
+          />
+        </header>
         <GuestAppBanner luckyEndsAt={luckyEndsAt} />
 
         {!session && !guest.isCompleted ? (
@@ -98,19 +117,15 @@ export default function GuestValet({
               {guest.isLookingUp ? "조회하는 중…" : "조회하기"}
             </Button>
           </form>
+        ) : guest.alimtalk.isStepOpen ? (
+          <div className="flex flex-1 flex-col">
+            <output className="mt-5 block text-sm text-(--tertiary-color)">
+              {merchant.name} · {plate} · {STATUS_LABELS.PARKED}
+            </output>
+            <GuestAlimtalk alimtalk={guest.alimtalk} isStep />
+          </div>
         ) : (
           <div className="flex flex-1 flex-col">
-            <button
-              type="button"
-              onClick={guest.reset}
-              className="mt-2 flex min-h-10 w-fit items-center gap-1 text-sm text-(--tertiary-color) outline-none focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-primary/20"
-            >
-              <span aria-hidden="true" className="text-lg leading-none">
-                ←
-              </span>
-              차량 번호 재입력
-            </button>
-
             <output className="mt-4 block text-center text-sm text-(--tertiary-color)">
               {plate} ·{" "}
               {guest.isCompleted || !session ? "출차 완료" : STATUS_LABELS[session.status]}

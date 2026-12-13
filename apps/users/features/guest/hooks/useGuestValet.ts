@@ -95,6 +95,7 @@ const useGuestValet = (merchantId: number) => {
   const [phoneAgreed, setPhoneAgreed] = useState(false);
   const [rememberPhone, setRememberPhone] = useState(true);
   const [isChangingPhone, setIsChangingPhone] = useState(false);
+  const [isPhoneStepSkipped, setIsPhoneStepSkipped] = useState(false);
 
   const queryKey = ["guest", merchantId, plateNumber] as const;
   const query = useQuery({
@@ -161,6 +162,7 @@ const useGuestValet = (merchantId: number) => {
     setPhoneInput(null);
     setPhoneAgreed(false);
     setIsChangingPhone(false);
+    setIsPhoneStepSkipped(false);
   };
 
   const isPickupRequested =
@@ -198,6 +200,17 @@ const useGuestValet = (merchantId: number) => {
       agreed: phoneAgreed,
       remember: rememberPhone,
       isChanging: isChangingPhone,
+      // 차량을 찾은 직후, 아직 한 번도 안 보냈으면 티켓보다 번호 입력을 먼저 보여준다
+      isStepOpen:
+        session?.status === "PARKED" &&
+        !isCompleted &&
+        alimtalk?.canSend === true &&
+        alimtalk.sentCount === 0 &&
+        !isPhoneStepSkipped,
+      skipStep: () => {
+        alimtalkSend.reset();
+        setIsPhoneStepSkipped(true);
+      },
       isSending: alimtalkSend.isPending,
       canSend:
         alimtalk?.canSend === true &&

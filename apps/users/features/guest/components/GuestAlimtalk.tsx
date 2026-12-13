@@ -7,11 +7,16 @@ type GuestAlimtalkState = ReturnType<typeof useGuestValet>["alimtalk"];
 
 interface GuestAlimtalkProps {
   alimtalk: GuestAlimtalkState;
+  // 차량 조회 바로 다음에 화면 전체를 쓰는 단계로 보여줄 때 true
+  isStep?: boolean;
 }
 
 const maskPhone = (tail: string | null) => `010-****-${tail ?? "****"}`;
 
-export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>) {
+export default function GuestAlimtalk({
+  alimtalk,
+  isStep = false,
+}: Readonly<GuestAlimtalkProps>) {
   const { info } = alimtalk;
   if (!info) return null;
 
@@ -44,10 +49,18 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
   return (
     <form
       aria-label="주차 완료 안내 받기"
-      className="mt-4 rounded-md bg-[#f1f5f9] px-4 py-3"
+      className={isStep ? "mt-6 flex flex-1 flex-col" : "mt-4 rounded-md bg-[#f1f5f9] px-4 py-3"}
       onSubmit={alimtalk.send}
     >
-      <p className="text-sm font-medium text-(--base-color)">주차 완료 안내를 카카오톡으로 받기</p>
+      <p
+        className={
+          isStep
+            ? "text-lg font-bold break-keep text-(--base-color)"
+            : "text-sm font-medium text-(--base-color)"
+        }
+      >
+        주차 완료 안내를 카카오톡으로 받기
+      </p>
       <label htmlFor="guest-phone-number" className="sr-only">
         휴대폰 번호
       </label>
@@ -101,9 +114,22 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
       </Field>
 
       {alimtalk.errorMessage && <FieldError className="mt-2">{alimtalk.errorMessage}</FieldError>}
-      <Button type="submit" disabled={!alimtalk.canSend} className="mt-3 h-11 w-full">
+      <Button
+        type="submit"
+        disabled={!alimtalk.canSend}
+        className={isStep ? "mt-auto h-14 w-full" : "mt-3 h-11 w-full"}
+      >
         {alimtalk.isSending ? "보내는 중…" : "알림톡 받기"}
       </Button>
+      {isStep && (
+        <button
+          type="button"
+          className="mt-2 min-h-11 text-sm text-(--tertiary-color) underline underline-offset-2"
+          onClick={alimtalk.skipStep}
+        >
+          받지 않고 티켓 보기
+        </button>
+      )}
     </form>
   );
 }
