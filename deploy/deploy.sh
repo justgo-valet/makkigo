@@ -3,6 +3,13 @@ set -eu
 
 cd "$(dirname "$0")"
 
+# 같은 서버의 성수마켓 배포와 동시에 돌지 않게 잠근다(같은 잠금 파일을 씀). 20분 넘게 기다리면 실패
+exec 9>/var/lock/ec2-deploy.lock
+flock -w 1200 9 || {
+  echo "다른 배포가 20분 넘게 진행 중이라 중단합니다 (/var/lock/ec2-deploy.lock)" >&2
+  exit 1
+}
+
 : "${IMAGE_TAG:?IMAGE_TAG 가 필요합니다 (예: sha-3d2b1a9, 1.0.0)}"
 ENV_DIR="${ENV_DIR:-/opt/makkigo/env}"
 export IMAGE_TAG ENV_DIR
@@ -69,6 +76,10 @@ else
   }
   has_notification_runner=false
 fi
+
+# Caddy 가 붙는 공용 네트워크(성수마켓 컨테이너와 연결). 없으면 만든다
+docker network inspect edge >/dev/null 2>&1 || docker network create edge >/dev/null
+mkdir -p /opt/seongsu/caddy
 
 compose up -d postgres
 compose run --rm migrate
