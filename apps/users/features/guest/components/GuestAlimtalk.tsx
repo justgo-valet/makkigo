@@ -1,7 +1,6 @@
-import { useEffect, useRef } from "react";
-
 import { Button, Field, FieldError, FieldLabel } from "@makkigo/ui";
 import { Checkbox } from "@makkigo/ui/components/ui/checkbox";
+import { useEffect, useRef } from "react";
 
 import type { useGuestValet } from "@/features/guest/hooks/useGuestValet";
 
