@@ -3,6 +3,7 @@
 import { formatTicketNumber, TicketRenderer } from "@makkigo/ticket-design";
 import { Button, FieldError } from "@makkigo/ui";
 import { makkigoLogo } from "@makkigo/ui/assets";
+import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
 
 import PlateOwnerNoticeDialog from "@/components/dialogs/PlateOwnerNoticeDialog";
@@ -103,11 +104,9 @@ export default function GuestValet({
             <button
               type="button"
               onClick={guest.reset}
-              className="mt-2 flex min-h-10 w-fit items-center gap-1 text-sm text-(--tertiary-color) outline-none focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-primary/20"
+              className="-ml-2 flex min-h-10 w-fit items-center gap-0.5 rounded-full py-1 pr-3 pl-1.5 text-sm font-medium text-(--tertiary-color) outline-none transition-colors hover:bg-[#f1f5f9] active:bg-[#e2e8f0] focus-visible:ring-3 focus-visible:ring-primary/20"
             >
-              <span aria-hidden="true" className="text-lg leading-none">
-                ←
-              </span>
+              <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2} />
               차량 번호 재입력
             </button>
 
@@ -115,6 +114,10 @@ export default function GuestValet({
               {plate} ·{" "}
               {guest.isCompleted || !session ? "출차 완료" : STATUS_LABELS[session.status]}
             </output>
+
+            {session && session.status !== "ARRIVING" && !guest.isCompleted && (
+              <GuestAlimtalk alimtalk={guest.alimtalk} />
+            )}
 
             <div
               ref={ticketRef}
@@ -172,10 +175,6 @@ export default function GuestValet({
                   <FieldError className="mt-2 text-center">{ticketSaveError}</FieldError>
                 )}
               </div>
-            )}
-
-            {session && session.status !== "ARRIVING" && !guest.isCompleted && (
-              <GuestAlimtalk alimtalk={guest.alimtalk} />
             )}
 
             <div className="mt-auto">

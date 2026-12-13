@@ -19,7 +19,7 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
 
   if (hasSent) {
     return (
-      <section aria-label="주차 완료 안내" className="mt-4 rounded-md bg-[#f1f5f9] px-4 py-3">
+      <section aria-label="주차 완료 안내" className="mt-3 rounded-md bg-[#f1f5f9] px-4 py-3">
         <p className="text-sm font-medium text-(--base-color)">
           주차 완료 안내를 카카오톡으로 보냈어요
         </p>
@@ -44,7 +44,7 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
   return (
     <form
       aria-label="주차 완료 안내 받기"
-      className="mt-4 rounded-md bg-[#f1f5f9] px-4 py-3"
+      className="mt-3 rounded-md bg-[#f1f5f9] px-4 py-3"
       onSubmit={alimtalk.send}
     >
       <p className="text-sm font-medium text-(--base-color)">주차 완료 안내를 카카오톡으로 받기</p>
@@ -57,6 +57,7 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
         inputMode="numeric"
         autoComplete="tel-national"
         placeholder="휴대폰 번호 (010-0000-0000)"
+        autoFocus={!alimtalk.isPrefilled && alimtalk.phoneInput === ""}
         value={alimtalk.phoneInput}
         onChange={alimtalk.changePhone}
         className="mt-2 h-[42px] w-full rounded-md border border-[#e2e8f0] bg-white px-3 text-base text-(--base-color) outline-none placeholder:text-(--tertiary-color) focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
