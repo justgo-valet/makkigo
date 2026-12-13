@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { Button, Field, FieldError, FieldLabel } from "@makkigo/ui";
 import { Checkbox } from "@makkigo/ui/components/ui/checkbox";
 
@@ -13,6 +15,16 @@ const maskPhone = (tail: string | null) => `010-****-${tail ?? "****"}`;
 
 export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>) {
   const { info } = alimtalk;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const shouldFocus = info !== null && !alimtalk.isPrefilled && alimtalk.phoneInput === "";
+
+  useEffect(() => {
+    // 번호가 비어 있을 때만 포커스한다(미리 채운 번호가 있으면 키보드를 띄우지 않는다)
+    if (shouldFocus) inputRef.current?.focus({ preventScroll: true });
+    // 입력란이 처음 나타날 때 한 번만 포커스한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info === null]);
+
   if (!info) return null;
 
   const hasSent = info.sentCount > 0 && !alimtalk.isChanging;
@@ -57,7 +69,7 @@ export default function GuestAlimtalk({ alimtalk }: Readonly<GuestAlimtalkProps>
         inputMode="numeric"
         autoComplete="tel-national"
         placeholder="휴대폰 번호 (010-0000-0000)"
-        autoFocus={!alimtalk.isPrefilled && alimtalk.phoneInput === ""}
+        ref={inputRef}
         value={alimtalk.phoneInput}
         onChange={alimtalk.changePhone}
         className="mt-2 h-[42px] w-full rounded-md border border-[#e2e8f0] bg-white px-3 text-base text-(--base-color) outline-none placeholder:text-(--tertiary-color) focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
