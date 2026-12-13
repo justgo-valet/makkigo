@@ -32,7 +32,7 @@ const BANKS: readonly Bank[] = [
   { name: "제주은행", color: "#F18A00" },
   { name: "Sh수협은행", logo: "suhyup.svg", color: "#0077C8" },
   { name: "KDB산업은행", logo: "kdb.svg", color: "#003A70" },
-  { name: "우체국", color: "#E60012" },
+  { name: "우체국", logo: "post.svg", color: "#E60012" },
   { name: "새마을금고", logo: "kfcc.svg", color: "#0072BC" },
   { name: "신협", color: "#00A0E9" },
   { name: "저축은행", color: "#6B7280" },
