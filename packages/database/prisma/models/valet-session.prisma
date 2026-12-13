@@ -32,6 +32,12 @@ model ValetSession {
 
     cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
 
+    // 비회원 주차 완료 알림톡. 전화번호는 저장하지 않고 보낸 기록(횟수 · 시각 · 뒤 4자리 · 결과)만 남긴다
+    guestAlimtalkCount     Int       @default(0) @map("guest_alimtalk_count")
+    guestAlimtalkSentAt    DateTime? @map("guest_alimtalk_sent_at") @db.Timestamptz(3)
+    guestAlimtalkPhoneTail String?   @map("guest_alimtalk_phone_tail") @db.Char(4)
+    guestAlimtalkResult    String?   @map("guest_alimtalk_result") @db.VarChar(40)
+
     createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
     updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -55,6 +55,9 @@
 | `/makkigo/prod/users/PUBLIC_URL` | `https://app.makkigo.com` |
 | `/makkigo/prod/users/IMAGE_BASE_URL` | `https://d2lnojrmgxqgrc.cloudfront.net` (이미지 CDN, 비밀값 아님) |
 | `/makkigo/prod/users/FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 서비스 계정 키 JSON 을 **한 줄로** (`jq -c . <키 파일>.json`), SecureString. 앱 푸시 발송용 |
+| `/makkigo/prod/users/ALIGO_API_KEY` · `ALIGO_USER_ID` · `ALIGO_SENDER_KEY` · `ALIGO_SENDER_PHONE` | 비회원 주차 완료 알림톡(알리고). API Key · 발신 프로필 키(senderkey)는 SecureString, 발신번호는 숫자만. 알리고 토큰은 **알리고에 등록한 서버 IP** 에서만 발급되므로 고객 앱이 그 IP 로 나가야 함. 하나라도 없으면 안내를 보낼 수 없다는 메시지가 뜸 |
+| `/makkigo/prod/users/ALIGO_TEMPLATE_CODE_GUEST_PARKED` | 승인된 템플릿 코드 `UO_5362` (비밀값 아님) |
+| `/makkigo/prod/users/ALIGO_TEST_MODE` | `Y` 면 알리고 테스트 모드(실제 발송 없음). 처음 연동 확인 때만 쓰고 만들지 않으면 실제 발송 |
 | `/makkigo/prod/users/KAKAO_MAP_APP_KEY` | 카카오맵 JavaScript 키 (업체 상세 지도). 카카오 콘솔에 `https://app.makkigo.com` 등록 필요. 없으면 지도 대신 안내 문구가 뜸 |
 | `/makkigo/prod/users/USERS_INTERNAL_JOB_TOKEN` | 정기 작업 컨테이너(`users-jobs`)가 고객 앱 내부 API 를 부를 때 쓰는 임의 값 (`openssl rand -hex 32`, 32바이트 이상), SecureString. 없으면 정기 작업이 아무것도 하지 않음 |
 | `/makkigo/prod/users/KAKAO_REST_API_KEY` | 소셜 로그인 값은 → [auth.md](auth.md#환경변수). 같은 키로 카카오모빌리티 길찾기 · 카카오 로컬(주소 검색)도 호출 |

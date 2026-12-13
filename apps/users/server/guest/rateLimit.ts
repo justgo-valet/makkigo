@@ -1,7 +1,7 @@
 import "server-only";
 
 const WINDOW_MS = 60_000;
-const LIMITS = { read: 120, pickup: 10 } as const;
+const LIMITS = { read: 120, pickup: 10, alimtalk: 5 } as const;
 const MAX_TRACKED = 10_000;
 
 type GuestRequestKind = keyof typeof LIMITS;
