@@ -10,7 +10,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@makkigo/ui/components/ui/select";
 import { useState } from "react";
 
-import { PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
+import { ADDABLE_PLATE_NUMBER_PATTERN, normalizePlateNumber } from "@/libs/valet/contracts/add-vehicle";
 
 import type { AddVehicleInput } from "../apis/addVehicle";
 import type { PlateInput } from "../hooks/usePlateInput";
@@ -114,7 +114,7 @@ function AddVehicleForm({
           type="submit"
           size="xl"
           className="flex-1"
-          disabled={isAdding || !merchantId || !PLATE_NUMBER_PATTERN.test(plateNumber)}
+          disabled={isAdding || !merchantId || !ADDABLE_PLATE_NUMBER_PATTERN.test(plateNumber)}
         >
           추가하기
         </Button>

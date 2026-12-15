@@ -204,4 +204,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("guest valet integration", () =>
       ],
     });
   });
+
+  it("falls back to a car parked by its last four digits only when the full plate is not there", async () => {
+    const lastFour = suffix.slice(-4);
+    const valetSessionId = await park(lastFour, {
+      boothId: otherBoothId,
+      merchantId: otherMerchantId,
+      parkedById: otherStaffId,
+    });
+
+    await expect(guest.getGuestSession(otherMerchantId, plate("22가"), NOW)).resolves.toMatchObject(
+      { session: { plateNumber: plate("22가") } },
+    );
+    await expect(guest.getGuestSession(otherMerchantId, plate("55가"), NOW)).resolves.toMatchObject(
+      { session: { plateNumber: lastFour } },
+    );
+    await expect(
+      guest.requestGuestPickup(
+        otherMerchantId,
+        { plateNumber: plate("55가"), agreed: true, documentVersion: "2026-10-31" },
+        NOW,
+      ),
+    ).resolves.toMatchObject({ ok: true, valetSessionId });
+  });
 });

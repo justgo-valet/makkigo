@@ -7,13 +7,13 @@ import {
   buildGuestParkedButton,
   buildGuestParkedMessage,
 } from "@/server/alimtalk/guestParkedTemplate";
+import { findGuestSessionWhere } from "@/server/guest/guestSession";
 
 import type { GuestAlimtalk, GuestAlimtalkRequest } from "@/libs/guest/contracts/guest";
 import type { AlimtalkResult } from "@/server/alimtalk/aligoClient";
 
 // 처음 보내기 1번 + 번호를 바꿔 다시 받기 1번
 const MAX_GUEST_ALIMTALK_SENDS = 2;
-const PARKED_STATUSES = ["PARKED", "PICKUP_REQUESTED", "PICKUP_PREPARING"] as const;
 
 type SendGuestAlimtalkFailure =
   | "SESSION_NOT_FOUND"
@@ -39,13 +39,10 @@ const sendGuestParkedAlimtalk = async (
   { plateNumber, phoneNumber, documentVersion }: GuestAlimtalkRequest,
   send: (request: Parameters<typeof sendAlimtalk>[0]) => Promise<AlimtalkResult> = sendAlimtalk,
 ): Promise<SendGuestAlimtalkResult> => {
+  const where = await findGuestSessionWhere(merchantId, plateNumber);
+  if (!where) return { ok: false, reason: "SESSION_NOT_FOUND" };
   const session = await prisma.valetSession.findFirst({
-    where: {
-      merchantId,
-      plateNumber,
-      status: { in: ["ARRIVING", ...PARKED_STATUSES] },
-      merchant: { deletedAt: null },
-    },
+    where: { ...where, merchant: { deletedAt: null } },
     select: {
       id: true,
       userId: true,

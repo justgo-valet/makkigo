@@ -54,7 +54,9 @@ const parseSpokenPlateNumber = (text: string) => {
     .map((char) => (PLATE_LETTER_DIGIT_WORDS.has(char) ? char : (DIGIT_WORDS[char] ?? char)))
     .join("");
   const match = digits.match(SPOKEN_PLATE);
-  return match ? `${toDigits(match[1])}${match[2]}${toDigits(match[3])}` : null;
+  if (match) return `${toDigits(match[1])}${match[2]}${toDigits(match[3])}`;
+  const lastFour = toDigits(spoken).replace(/\D/g, "").slice(-4);
+  return lastFour.length === 4 ? lastFour : null;
 };
 
 export { findPlateNumber, parseSpokenPlateNumber };

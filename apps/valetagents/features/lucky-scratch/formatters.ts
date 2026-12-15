@@ -35,7 +35,7 @@ const formatUntil = (endsAtIso: string) => {
   return `${month}.${day}까지`;
 };
 
-const formatPlateNumber = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1");
+const formatPlateNumber = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1").trim();
 
 // 오늘(서울 시간) 주차한 티켓 · 그 전 티켓
 const splitByToday = (tickets: LuckyTicket[], now: number) => {
