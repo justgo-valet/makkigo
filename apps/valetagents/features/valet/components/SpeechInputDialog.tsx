@@ -46,10 +46,10 @@ export default function SpeechInputDialog({
         className="max-w-[min(22rem,calc(100%-2rem))] gap-0 rounded-2xl border-0 p-6 sm:max-w-sm"
       >
         <DialogTitle className="text-center text-lg font-bold break-keep text-(--base-color)">
-          차량 번호를 말해 주세요
+          차량 번호 뒷 네 자리를 말해 주세요
         </DialogTitle>
         <DialogDescription className="mt-3 text-center text-sm break-keep text-(--tertiary-color)">
-          예: 육이 가 삼이일사
+          예: 삼이일사
           <br />
           말을 마치면 차량 번호를 확인할 수 있어요
         </DialogDescription>

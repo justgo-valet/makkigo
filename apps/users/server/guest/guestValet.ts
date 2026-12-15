@@ -1,14 +1,9 @@
 import "server-only";
 import { ticketDesignSchema } from "@makkigo/ticket-design";
-import {
-  ACTIVE_VALET_SESSION_STATUSES,
-  findLatestTicketVersionId,
-  findLuckyEventAt,
-  prisma,
-  usableMerchantWhere,
-} from "database";
+import { findLatestTicketVersionId, findLuckyEventAt, prisma, usableMerchantWhere } from "database";
 
 import { toGuestAlimtalk } from "@/server/guest/guestAlimtalk";
+import { findGuestSessionWhere } from "@/server/guest/guestSession";
 import { findSessionView } from "@/server/valet/getCurrentSession";
 import { requestPickupWhere } from "@/server/valet/requestPickup";
 
@@ -17,7 +12,6 @@ import type {
   GuestPickupRequest,
   GuestSessionResponse,
 } from "@/libs/guest/contracts/guest";
-import type { Prisma } from "database";
 
 const GUEST_CONSENT_TYPES = ["TERMS_OF_SERVICE", "PRIVACY_THIRD_PARTY"] as const;
 
@@ -26,15 +20,6 @@ const findGuestMerchant = (merchantId: number) =>
     where: { id: merchantId, ...usableMerchantWhere },
     select: { id: true, name: true },
   });
-
-const guestSessionWhere = (
-  merchantId: number,
-  plateNumber: string,
-): Prisma.ValetSessionWhereInput => ({
-  plateNumber,
-  status: { in: [...ACTIVE_VALET_SESSION_STATUSES] },
-  merchantId,
-});
 
 const findTicketDesign = async (ticketVersionId: number | null) => {
   if (ticketVersionId === null) return null;
@@ -70,7 +55,8 @@ const getGuestSession = async (
   now: Date = new Date(),
 ): Promise<GuestSessionResponse | null> => {
   if (!(await findGuestMerchant(merchantId))) return null;
-  const session = await findSessionView(guestSessionWhere(merchantId, plateNumber), now);
+  const where = await findGuestSessionWhere(merchantId, plateNumber);
+  const session = where && (await findSessionView(where, now));
   if (!session) return null;
 
   const { ticketVersionId, userId, guestAlimtalkCount, guestAlimtalkPhoneTail } =
@@ -101,7 +87,9 @@ const requestGuestPickup = async (
   now: Date = new Date(),
 ) => {
   if (!(await findGuestMerchant(merchantId))) return null;
-  return requestPickupWhere(guestSessionWhere(merchantId, plateNumber), now, {
+  const where = await findGuestSessionWhere(merchantId, plateNumber);
+  if (!where) return { ok: false, reason: "SESSION_NOT_FOUND" } as const;
+  return requestPickupWhere(where, now, {
     consents: GUEST_CONSENT_TYPES.map((type) => ({ type, documentVersion })),
   });
 };

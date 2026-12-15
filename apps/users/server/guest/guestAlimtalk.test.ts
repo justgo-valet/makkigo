@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("database", () => ({ prisma: mocks.prisma }));
+vi.mock("./guestSession", () => ({ findGuestSessionWhere: async () => ({ id: 1 }) }));
 
 import { sendGuestParkedAlimtalk } from "./guestAlimtalk";
 

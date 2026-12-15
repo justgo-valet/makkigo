@@ -14,6 +14,7 @@ const ERROR_RESPONSES = {
   MERCHANT_REQUIRED: { status: 400, message: "스토어를 골라 주세요." },
   MERCHANT_NOT_REGISTERED: { status: 403, message: "등록한 스토어가 아닙니다." },
   ACTIVE_SESSION_EXISTS: { status: 409, message: "이미 맡아 둔 차량 번호입니다." },
+  PLATE_NUMBER_AMBIGUOUS: { status: 409, message: "뒷번호가 같은 차량이 있어요. 전체 차량 번호를 입력해 주세요." },
 } as const;
 
 export async function GET(request: NextRequest) {

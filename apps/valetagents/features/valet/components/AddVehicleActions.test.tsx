@@ -90,7 +90,7 @@ describe("vehicle entry shortcuts", () => {
     await click("말로 차량 번호 입력");
     expect(messages.at(-1)?.type).toBe("startSpeech");
     expect(document.querySelector("#add-vehicle-plate-number")).toBeNull();
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("차량 번호를 말해 주세요");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("차량 번호 뒷 네 자리를 말해 주세요");
     await emit("makkigo:speech", { status: "listening", text: "" });
     await emit("makkigo:speech", { status: "partial", text: "육이 가" });
     expect(document.body.textContent).toContain("육이 가");

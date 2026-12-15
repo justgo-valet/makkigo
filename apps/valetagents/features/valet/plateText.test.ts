@@ -15,6 +15,9 @@ describe("parseSpokenPlateNumber", () => {
     expect(parseSpokenPlateNumber("62가 3214")).toBe("62가3214");
     expect(parseSpokenPlateNumber("육이 오 삼이일사")).toBe("62오3214");
     expect(parseSpokenPlateNumber("육십이 가 삼천이백십사")).toBe("62가3214");
+    expect(parseSpokenPlateNumber("삼이일사")).toBe("3214");
+    expect(parseSpokenPlateNumber("3214")).toBe("3214");
+    expect(parseSpokenPlateNumber("삼천이백십사")).toBe("3214");
     expect(parseSpokenPlateNumber("잘 모르겠어요")).toBeNull();
   });
 });
