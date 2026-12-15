@@ -2,7 +2,7 @@ import type { ActiveValetSession } from "@/libs/valet/contracts";
 
 const MINUTE_MS = 60_000;
 
-const formatPlateNumber = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1");
+const formatPlateNumber = (plateNumber: string) => plateNumber.replace(/(\d{4})$/, " $1").trim();
 
 const minutesBetween = (from: number, to: number) => Math.ceil((to - from) / MINUTE_MS);
 

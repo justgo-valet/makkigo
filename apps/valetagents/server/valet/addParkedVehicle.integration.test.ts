@@ -19,6 +19,7 @@ let addParkedVehicle: typeof AddParkedVehicle;
 let registerMerchant: typeof RegisterMerchant;
 let staffId: number;
 const merchantIds: number[] = [];
+const userIds: number[] = [];
 
 const createMerchant = async () => {
   const { id } = await prisma.merchant.create({
@@ -31,6 +32,26 @@ const createMerchant = async () => {
 
 const plate = () => `${String(Math.floor(Math.random() * 90) + 10)}나${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
 
+const freeLastFour = async (): Promise<string> => {
+  const lastFour = plate().slice(-4);
+  const taken = await prisma.vehicle.count({ where: { plateNumber: { endsWith: lastFour } } });
+  return taken ? freeLastFour() : lastFour;
+};
+
+const registeredMerchant = async () => {
+  const merchantId = await createMerchant();
+  await registerMerchant(staffId, { merchantIds: [merchantId], location: LOCATION });
+  return merchantId;
+};
+
+const sessionOf = (added: Awaited<ReturnType<typeof AddParkedVehicle>>) => {
+  if (!added.ok) throw new Error(added.reason);
+  return prisma.valetSession.findUniqueOrThrow({
+    where: { id: added.valetSessionId },
+    select: { plateNumber: true, vehicleId: true, userId: true },
+  });
+};
+
 beforeAll(async () => {
   prisma = await connectTestDatabase();
   ({ addParkedVehicle } = await import("./addParkedVehicle"));
@@ -42,6 +63,7 @@ afterAll(async () => {
   if (!prisma) return;
   await prisma.valetSession.deleteMany({ where: { merchantId: { in: merchantIds } } });
   await prisma.merchant.deleteMany({ where: { id: { in: merchantIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.staff.deleteMany({ where: { id: staffId } });
   await prisma.$disconnect();
 });
@@ -88,5 +110,35 @@ describe("addParkedVehicle database integration", () => {
       { merchantId: first, boothId: boothOf[first], parkedById: staffId },
       { merchantId: second, boothId: boothOf[second], parkedById: staffId },
     ]);
+  });
+
+  it("keeps only the last four digits and asks for the full plate when they repeat at the store", async () => {
+    const merchantId = await registeredMerchant();
+    const otherMerchantId = await registeredMerchant();
+    const lastFour = await freeLastFour();
+
+    const added = await addParkedVehicle(staffId, lastFour, merchantId);
+    await expect(sessionOf(added)).resolves.toEqual({ plateNumber: lastFour, vehicleId: null, userId: null });
+
+    await expect(addParkedVehicle(staffId, lastFour, merchantId)).resolves.toEqual({
+      ok: false,
+      reason: "PLATE_NUMBER_AMBIGUOUS",
+    });
+    await expect(addParkedVehicle(staffId, lastFour, otherMerchantId)).resolves.toMatchObject({ ok: true });
+  });
+
+  it("links the one customer car whose plate ends with the last four digits", async () => {
+    const merchantId = await registeredMerchant();
+    const lastFour = await freeLastFour();
+    const plateNumber = `12나${lastFour}`;
+    const { id: userId, vehicle } = await prisma.user.create({
+      data: { vehicle: { create: { plateNumber } } },
+      select: { id: true, vehicle: { select: { id: true } } },
+    });
+    userIds.push(userId);
+
+    const added = await addParkedVehicle(staffId, lastFour, merchantId);
+    expect(added).toMatchObject({ ok: true, notice: { userId, plateNumber } });
+    await expect(sessionOf(added)).resolves.toEqual({ plateNumber, vehicleId: vehicle!.id, userId });
   });
 });

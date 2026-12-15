@@ -15,7 +15,7 @@ import { findPlateNumber, parseSpokenPlateNumber } from "../plateText";
 
 const MESSAGES = {
   scanMissed: "번호판을 읽지 못했어요. 다시 찍거나 직접 입력해 주세요",
-  speechMissed: "차량 번호를 알아듣지 못했어요. 다시 말하거나 직접 입력해 주세요",
+  speechMissed: "차량 번호 뒷 네 자리를 알아듣지 못했어요. 다시 말하거나 직접 입력해 주세요",
   cameraDenied: "카메라 권한이 꺼져 있어요. 설정에서 켜 주세요",
   microphoneDenied: "마이크 · 음성 인식 권한이 꺼져 있어요. 설정에서 켜 주세요",
   failed: "지금은 쓸 수 없어요. 직접 입력해 주세요",
