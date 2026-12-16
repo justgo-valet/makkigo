@@ -1,3 +1,4 @@
+import { createPlainTicketDesign } from "@makkigo/ticket-design";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { getTickets as GetTickets } from "./getTickets";
@@ -135,7 +136,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
       },
       select: { id: true },
     });
-    fixtureIds.sessions.push(...completedSessions.map(({ id }) => id), ticketlessCompleted.id);
+    const plainCompleted = await prisma.valetSession.create({
+      data: {
+        userId: unrelatedUser.id,
+        merchantId: merchant.id,
+        plateNumber: `92사${suffix.slice(-4)}`,
+        status: "COMPLETED",
+        parkedAt,
+        completedAt: new Date("2026-11-17T03:00:00.000Z"),
+      },
+      select: { id: true },
+    });
+    fixtureIds.sessions.push(
+      ...completedSessions.map(({ id }) => id),
+      ticketlessCompleted.id,
+      plainCompleted.id,
+    );
 
     await expect(getTickets(user.id)).resolves.toEqual({ current: null, past: [] });
     await expect(getTickets(pinnedUser.id)).resolves.toEqual({
@@ -166,6 +182,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("customer ticket history integra
           sessionId: completedSessions[0].id,
           design: design("#222222"),
           ticketNumber: 1,
+          merchantName: merchant.name,
+          issuedAt: parkedAt.toISOString(),
+          scratch: NONE_SCRATCH,
+          parkedBeforeLuckyEvent: false,
+        },
+        {
+          sessionId: plainCompleted.id,
+          design: createPlainTicketDesign(merchant.name, `92사${suffix.slice(-4)}`),
+          ticketNumber: null,
           merchantName: merchant.name,
           issuedAt: parkedAt.toISOString(),
           scratch: NONE_SCRATCH,

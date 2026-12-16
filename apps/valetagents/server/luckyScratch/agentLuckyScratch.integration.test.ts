@@ -152,12 +152,10 @@ describe("agent lucky scratch integration", () => {
     const parked = await createSession({ parkedById: parker, parkedAt: event.parkedAt });
     const arriving = await createSession({ parkedById: null, parkedAt: null, status: "ARRIVING", ticketVersionId: null });
     const cancelled = await createSession({ parkedById: parker, parkedAt: event.parkedAt, status: "CANCELLED" });
-    const noTicket = await createSession({ parkedById: parker, parkedAt: event.parkedAt, ticketVersionId: null });
 
     await expect(scratch(other, parked, 1, now)).resolves.toEqual({ ok: false, reason: "SESSION_NOT_FOUND" });
     await expect(scratch(parker, arriving, 1, now)).resolves.toEqual({ ok: false, reason: "SESSION_NOT_FOUND" });
     await expect(scratch(parker, cancelled, 1, now)).resolves.toEqual({ ok: false, reason: "NOT_ELIGIBLE" });
-    await expect(scratch(parker, noTicket, 1, now)).resolves.toEqual({ ok: false, reason: "NOT_ELIGIBLE" });
     await expect(scratch(parker, 2_000_000_000, 1, now)).resolves.toEqual({ ok: false, reason: "SESSION_NOT_FOUND" });
 
     const result = await scratch(parker, parked, 1, now);
@@ -187,6 +185,16 @@ describe("agent lucky scratch integration", () => {
       ok: true,
       result: { outcome: "WIN", prize: { name: "커피", imageUrl: `${IMAGE_BASE_URL}merchants/final/lucky/test/0.png` } },
     });
+  });
+
+  it("lists and scratches a ticket from a store without a ticket design", async () => {
+    const event = await createEvent();
+    const staffId = await createStaff();
+    const plain = await createSession({ parkedById: staffId, parkedAt: event.parkedAt, ticketVersionId: null });
+
+    const tickets = await listLuckyTickets(staffId, IMAGE_BASE_URL, event.parkedAt);
+    expect(tickets.items.find((ticket) => ticket.sessionId === plain)?.design.layers).toHaveLength(2);
+    await expect(scratch(staffId, plain, 1, event.parkedAt)).resolves.toMatchObject({ ok: true });
   });
 
   it("enforces the per-person daily limit and frees it the next day", async () => {

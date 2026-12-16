@@ -17,10 +17,6 @@ const ERROR_RESPONSES = {
     message: "스토어 위치가 아직 확인되지 않아 등록할 수 없습니다. 잠시 후 다시 시도하고, 계속되면 고객센터에 문의해 주세요.",
   },
   TOO_FAR: { status: 403, message: `스토어에서 ${REGISTER_RADIUS_METERS}m 안에서만 등록할 수 있습니다.` },
-  TICKET_DESIGN_REQUIRED: {
-    status: 409,
-    message: "티켓 디자인이 아직 없는 스토어입니다. 스토어에서 티켓 디자인을 만든 뒤 등록해 주세요.",
-  },
   BANK_ACCOUNT_REQUIRED: { status: 400, message: "입금 계좌를 입력해 주세요." },
   FEE_POLICY_REQUIRED: { status: 400, message: "발렛 요금을 입력해 주세요." },
   NAME_REQUIRED: { status: 400, message: "이름을 입력해 주세요." },

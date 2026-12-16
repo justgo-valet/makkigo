@@ -1,5 +1,5 @@
 import "server-only";
-import { ticketDesignSchema } from "@makkigo/ticket-design";
+import { createPlainTicketDesign, ticketDesignSchema } from "@makkigo/ticket-design";
 import { ACTIVE_VALET_SESSION_STATUSES, findLuckyEventAt, prisma } from "database";
 
 import { findTicketScratches } from "@/server/luckyScratch/findTicketScratches";
@@ -17,33 +17,38 @@ const TICKET_SELECT = {
   parkedAt: true,
   merchantId: true,
   status: true,
-  ticketVersionId: true,
+  plateNumber: true,
   merchant: { select: { name: true } },
   ticketVersion: { select: { design: true } },
 } satisfies Prisma.ValetSessionSelect;
 
 type TicketSession = Prisma.ValetSessionGetPayload<{ select: typeof TICKET_SELECT }>;
 
+const findTicketDesign = (session: TicketSession) => {
+  if (session.ticketVersion)
+    return ticketDesignSchema.safeParse(session.ticketVersion.design).data ?? null;
+  return session.merchant
+    ? createPlainTicketDesign(session.merchant.name, session.plateNumber)
+    : null;
+};
+
 const toUserTicket = (
   session: TicketSession | null,
   scratches: Map<number, { scratch: TicketScratch }>,
   parkedBeforeLuckyEvent = false,
 ): UserTicket | null => {
-  const design = ticketDesignSchema.safeParse(session?.ticketVersion?.design);
-  if (!session || !design.success) {
-    // 티켓이 안 보이는 원인(티켓 디자인 없음 · 형식 불일치)을 운영 로그로 가려내기 위한 한 줄
-    if (session) {
-      console.warn("Ticket not shown", {
-        valetSessionId: session.id,
-        merchantId: session.merchantId,
-        hasTicketVersion: session.ticketVersionId !== null,
-      });
-    }
+  if (!session) return null;
+  const design = findTicketDesign(session);
+  if (!design) {
+    console.warn("Ticket not shown", {
+      valetSessionId: session.id,
+      merchantId: session.merchantId,
+    });
     return null;
   }
   return {
     sessionId: session.id,
-    design: design.data,
+    design,
     ticketNumber: session.ticketNumber,
     merchantName: session.merchant?.name ?? null,
     issuedAt: session.parkedAt?.toISOString() ?? null,
@@ -58,8 +63,7 @@ const isParkedBeforeLuckyEvent = async (
   scratch: TicketScratch | undefined,
   now: Date,
 ) => {
-  if (!session?.parkedAt || session.merchantId === null || session.ticketVersionId === null)
-    return false;
+  if (!session?.parkedAt || session.merchantId === null) return false;
   if (scratch && scratch.status !== "NONE") return false;
   const event = await findLuckyEventAt(prisma, "CUSTOMER", session.merchantId, now);
   return event !== null && session.parkedAt < event.startsAt;
@@ -73,7 +77,11 @@ const getTickets = async (userId: number, now = new Date()): Promise<UserTickets
       select: TICKET_SELECT,
     }),
     prisma.valetSession.findMany({
-      where: { userId, status: "COMPLETED", ticketVersionId: { not: null } },
+      where: {
+        userId,
+        status: "COMPLETED",
+        OR: [{ ticketVersionId: { not: null } }, { merchantId: { not: null } }],
+      },
       orderBy: [{ completedAt: "desc" }, { id: "desc" }],
       take: PAST_TICKET_LIMIT,
       select: TICKET_SELECT,

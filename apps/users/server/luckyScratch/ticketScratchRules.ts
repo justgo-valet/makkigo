@@ -15,7 +15,6 @@ type ScratchSessionInput = {
   merchantId: number | null;
   parkedAt: Date | null;
   status: ValetSessionStatus;
-  ticketVersionId: number | null;
 };
 
 type ScratchCandidate = ScratchSessionInput & { merchantId: number; parkedAt: Date };
@@ -28,12 +27,9 @@ type ScratchEventInput = {
   merchantIds: number[];
 };
 
-// 티켓이 있고 주차가 끝났고 취소되지 않은 세션만 후보(업체 없이 주차한 차는 티켓이 없음)
+// 스토어에서 주차가 끝났고 취소되지 않은 세션만 후보(티켓 디자인이 없으면 기본 티켓)
 const isScratchCandidate = (session: ScratchSessionInput): session is ScratchCandidate =>
-  session.merchantId !== null &&
-  session.parkedAt !== null &&
-  session.ticketVersionId !== null &&
-  session.status !== "CANCELLED";
+  session.merchantId !== null && session.parkedAt !== null && session.status !== "CANCELLED";
 
 // 주차 시각에 진행 중이고 그 업체가 대상인 이벤트. 시작이 늦은 이벤트 먼저(findLuckyEventAt 과 같은 순서)
 const matchLuckyEvent = <Event extends ScratchEventInput>(
