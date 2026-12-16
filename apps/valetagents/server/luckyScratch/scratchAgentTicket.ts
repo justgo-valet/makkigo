@@ -33,7 +33,7 @@ const scratchAgentTicket = async (
   const { staffId, valetSessionId, attempt, imageBaseUrl } = input;
   const session = await prisma.valetSession.findUnique({
     where: { id: valetSessionId },
-    select: { status: true, parkedAt: true, parkedById: true, ticketVersionId: true, merchantId: true },
+    select: { status: true, parkedAt: true, parkedById: true, merchantId: true },
   });
   // 남의 세션은 있는지도 알리지 않는다
   if (!session || session.parkedById !== staffId) return { ok: false, reason: "SESSION_NOT_FOUND" };
