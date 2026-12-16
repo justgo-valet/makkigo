@@ -24,6 +24,7 @@ export type {
   TicketTextLayer,
 } from "./ticketDesign";
 export { formatTicketNumber } from "./ticketNumber";
+export { createPlainTicketDesign } from "./plainTicketDesign";
 export { getTextStyle, getTicketAspectRatio, TicketRenderer, ticketShapeStyles } from "./TicketRenderer";
 export type {
   ResolveTicketAssetUrl,

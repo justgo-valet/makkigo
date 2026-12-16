@@ -15,13 +15,11 @@ describe("isScratchCandidate", () => {
     merchantId: 3,
     parkedAt: at("2026-12-05T10:00:00Z"),
     status: "PARKED" as const,
-    ticketVersionId: 9,
   };
 
-  it("티켓이 있고 주차가 끝난 세션만 후보", () => {
+  it("스토어에서 주차가 끝난 세션만 후보", () => {
     expect(isScratchCandidate(base)).toBe(true);
     expect(isScratchCandidate({ ...base, status: "COMPLETED" })).toBe(true);
-    expect(isScratchCandidate({ ...base, ticketVersionId: null })).toBe(false);
     expect(isScratchCandidate({ ...base, merchantId: null })).toBe(false);
     expect(isScratchCandidate({ ...base, parkedAt: null, status: "ARRIVING" })).toBe(false);
     expect(isScratchCandidate({ ...base, status: "CANCELLED" })).toBe(false);

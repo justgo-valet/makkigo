@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ticketDesignSchema } from "@makkigo/ticket-design";
+import { createPlainTicketDesign, ticketDesignSchema } from "@makkigo/ticket-design";
 import { prisma } from "database";
 
 import { countPrizeWins, countTodayUsed, isSoldOut, prizeSummarySelect, toPrizeSummary } from "./agentLuckyData";
@@ -23,7 +23,7 @@ const listLuckyTickets = async (
     where: {
       parkedById: staffId,
       parkedAt: { gte: since },
-      ticketVersionId: { not: null },
+      merchantId: { not: null },
       status: { notIn: ["ARRIVING", "CANCELLED"] },
     },
     orderBy: [{ parkedAt: "desc" }, { id: "desc" }],
@@ -91,8 +91,10 @@ const listLuckyTickets = async (
   ]);
 
   const items = matched.flatMap(({ session, event }): LuckyTicket[] => {
-    const design = ticketDesignSchema.safeParse(session.ticketVersion?.design);
-    if (!design.success || !session.parkedAt) return [];
+    const design = session.ticketVersion
+      ? ticketDesignSchema.safeParse(session.ticketVersion.design).data
+      : session.merchant && createPlainTicketDesign(session.merchant.name, session.plateNumber);
+    if (!design || !session.parkedAt) return [];
     return [
       {
         sessionId: session.id,
@@ -101,7 +103,7 @@ const listLuckyTickets = async (
         merchantName: session.merchant?.name ?? null,
         ticketNumber: session.ticketNumber,
         parkedAt: session.parkedAt.toISOString(),
-        design: design.data,
+        design,
         scratch: event
           ? buildTicketScratch({
               event,

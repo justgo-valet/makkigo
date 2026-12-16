@@ -71,14 +71,6 @@ afterAll(async () => {
 });
 
 describe("registerMerchant database integration", () => {
-  it("refuses a merchant that has no ticket design yet", async () => {
-    await expect(registerMerchant(staffId, { merchantIds: [merchantId, noTicketMerchantId], location: LOCATION })).resolves.toEqual({
-      ok: false,
-      reason: "TICKET_DESIGN_REQUIRED",
-    });
-    await expect(prisma.boothAgent.count({ where: { staffId } })).resolves.toBe(0);
-  });
-
   it("registers the chosen merchant at once and finishes onboarding", async () => {
     await expect(getStaffOnboardingState(staffId)).resolves.toMatchObject({ state: "MERCHANT_REQUIRED" });
     await expect(registerMerchant(staffId, { merchantIds: [merchantId], location: LOCATION })).resolves.toEqual({
@@ -147,10 +139,14 @@ describe("registerMerchant database integration", () => {
       prisma.boothAgent.count({ where: { staffId, booth: { merchantId: { in: otherMerchantIds } } } }),
     ).resolves.toBe(0);
 
-    await expect(registerMerchant(staffId, { merchantIds: otherMerchantIds, location: LOCATION })).resolves.toEqual({ ok: true });
     await expect(
-      prisma.boothAgent.count({ where: { staffId, booth: { merchantId: { in: otherMerchantIds } } } }),
-    ).resolves.toBe(2);
+      registerMerchant(staffId, { merchantIds: [...otherMerchantIds, noTicketMerchantId], location: LOCATION }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      prisma.boothAgent.count({
+        where: { staffId, booth: { merchantId: { in: [...otherMerchantIds, noTicketMerchantId] } } },
+      }),
+    ).resolves.toBe(3);
     await expect(prisma.staffBankAccount.count({ where: { staffId } })).resolves.toBe(1);
   });
   it("registers only within 50m of every chosen merchant, counting GPS accuracy up to 50m", async () => {

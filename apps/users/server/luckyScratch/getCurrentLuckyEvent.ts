@@ -81,11 +81,10 @@ const getCurrentLuckyEvent = async (
       where: {
         userId,
         merchantId: { not: null },
-        ticketVersionId: { not: null },
         parkedAt: { gte: event.startsAt, lte: now },
         status: { not: "CANCELLED" },
       },
-      select: { id: true, merchantId: true, parkedAt: true, status: true, ticketVersionId: true },
+      select: { id: true, merchantId: true, parkedAt: true, status: true },
     }),
   ]);
   const scratches = await findTicketScratches(userId, sessions, now);

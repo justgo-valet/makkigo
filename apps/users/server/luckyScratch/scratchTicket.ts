@@ -30,7 +30,7 @@ const scratchTicket = async (
   const now = options.now ?? new Date();
   const session = await prisma.valetSession.findFirst({
     where: { id: valetSessionId, userId },
-    select: { id: true, merchantId: true, parkedAt: true, status: true, ticketVersionId: true },
+    select: { id: true, merchantId: true, parkedAt: true, status: true },
   });
   if (!session) return { ok: false, reason: "SESSION_NOT_FOUND" };
 

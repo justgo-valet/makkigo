@@ -267,11 +267,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통
 
     const sessions = await prisma.valetSession.findMany({
       where: { userId },
-      select: { id: true, merchantId: true, parkedAt: true, status: true, ticketVersionId: true },
+      select: { id: true, merchantId: true, parkedAt: true, status: true },
     });
     const states = await findTicketScratches(userId, sessions, NOW);
     expect([...states.keys()].sort((a, b) => a - b)).toEqual(
-      [first, nextDay, otherMerchant].sort((a, b) => a - b),
+      [first, nextDay, otherMerchant, ticketless].sort((a, b) => a - b),
     );
     expect(states.get(first)?.scratch).toMatchObject({
       status: "READY",
@@ -282,7 +282,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통
     const scratch = (sessionId: number) =>
       scratchTicket(userId, sessionId, 1, { now: NOW, rand: roll(999_999) });
     await expect(scratch(first)).resolves.toMatchObject({ ok: true });
-    for (const sessionId of [cancelled, second, notInScope, beforeEvent, ticketless, arriving]) {
+    await expect(scratch(ticketless)).resolves.toMatchObject({ ok: true });
+    for (const sessionId of [cancelled, second, notInScope, beforeEvent, arriving]) {
       await expect(scratch(sessionId)).resolves.toEqual({ ok: false, reason: "NOT_ELIGIBLE" });
     }
     await expect(scratch(guest)).resolves.toEqual({ ok: false, reason: "SESSION_NOT_FOUND" });
@@ -539,5 +540,5 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("행운 스크래치(고객) 통
 const sessionOf = (id: number) =>
   prisma.valetSession.findUniqueOrThrow({
     where: { id },
-    select: { id: true, merchantId: true, parkedAt: true, status: true, ticketVersionId: true },
+    select: { id: true, merchantId: true, parkedAt: true, status: true },
   });

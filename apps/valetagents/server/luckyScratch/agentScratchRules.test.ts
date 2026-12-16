@@ -9,7 +9,7 @@ import {
 } from "./agentScratchRules";
 
 const parkedAt = new Date("2026-12-06T03:00:00.000Z");
-const parked = { status: "PARKED", parkedAt, parkedById: 7, ticketVersionId: 3 };
+const parked = { status: "PARKED", parkedAt, parkedById: 7 };
 
 describe("checkAgentScratchSession", () => {
   it("lets the staff who parked the car scratch its ticket", () => {
@@ -35,13 +35,6 @@ describe("checkAgentScratchSession", () => {
     expect(checkAgentScratchSession({ ...parked, status: "CANCELLED" }, 7)).toEqual({
       ok: false,
       reason: "NOT_PARKED",
-    });
-  });
-
-  it("needs an issued ticket", () => {
-    expect(checkAgentScratchSession({ ...parked, ticketVersionId: null }, 7)).toEqual({
-      ok: false,
-      reason: "NO_TICKET",
     });
   });
 });
