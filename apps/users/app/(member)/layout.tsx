@@ -1,3 +1,4 @@
+import { AnalyticsUser } from "@makkigo/analytics";
 import { getActiveUserIdFromAccessToken } from "@makkigo/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,5 +16,10 @@ export default async function MemberLayout({ children }: Readonly<{ children: Re
     redirect("/login");
   }
 
-  return <MemberGate area="member">{children}</MemberGate>;
+  return (
+    <>
+      <AnalyticsUser id={`user:${userId}`} />
+      <MemberGate area="member">{children}</MemberGate>
+    </>
+  );
 }

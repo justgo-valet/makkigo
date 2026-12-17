@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -19,7 +20,10 @@ const useCompletePickup = ({ staffId, onCompleted }: UseCompletePickupOptions) =
     mutationFn: (sessionId: number) => completePickup(sessionId),
     retry: false,
     networkMode: "always",
-    onSuccess: onCompleted,
+    onSuccess: () => {
+      track("Pickup Completed");
+      onCompleted();
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: valetSessionsQueryKey(staffId) }),
   });

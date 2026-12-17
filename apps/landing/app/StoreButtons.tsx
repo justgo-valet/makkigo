@@ -1,3 +1,6 @@
+"use client";
+
+import { track } from "@makkigo/analytics";
 import Image from "next/image";
 
 const apps = {
@@ -19,7 +22,12 @@ export default function StoreButtons({ app }: { app: keyof typeof apps }) {
 
   return (
     <div className="store-buttons" role="group" aria-label={`${name} 앱 다운로드`}>
-      <a className="store-button" href={appStore} aria-label={`${name} App Store에서 다운로드`}>
+      <a
+        className="store-button"
+        href={appStore}
+        aria-label={`${name} App Store에서 다운로드`}
+        onClick={() => track("App Download Clicked", { target: app, market: "app_store" })}
+      >
         <Image
           className="store-badge"
           src="/badges/app-store-ko.svg"
@@ -29,7 +37,12 @@ export default function StoreButtons({ app }: { app: keyof typeof apps }) {
           unoptimized
         />
       </a>
-      <a className="store-button" href={googlePlay} aria-label={`${name} Google Play에서 다운로드`}>
+      <a
+        className="store-button"
+        href={googlePlay}
+        aria-label={`${name} Google Play에서 다운로드`}
+        onClick={() => track("App Download Clicked", { target: app, market: "google_play" })}
+      >
         <Image
           className="store-badge store-badge-google"
           src="/badges/google-play-ko.svg"

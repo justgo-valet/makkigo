@@ -23,7 +23,9 @@ const MESSAGES = {
 
 const SPEECH_TIME_LIMIT_MS = 30_000;
 
-const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
+type PlateInputMethod = "camera" | "voice";
+
+const usePlateInput = (onPlateNumber: (plateNumber: string, method: PlateInputMethod) => void) => {
   const [isSupported, setIsSupported] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -57,7 +59,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
         acceptsSpeechRef.current = false;
         if (status === "final") {
           const plateNumber = parseSpokenPlateNumber(text);
-          if (plateNumber) fillPlateNumber(plateNumber);
+          if (plateNumber) fillPlateNumber(plateNumber, "voice");
           else setMessage(MESSAGES.speechMissed);
           return;
         }
@@ -105,7 +107,7 @@ const usePlateInput = (onPlateNumber: (plateNumber: string) => void) => {
     if (status === "cancelled") return;
     if (status === "success") {
       const plateNumber = findPlateNumber(lines);
-      if (plateNumber) onPlateNumber(plateNumber);
+      if (plateNumber) onPlateNumber(plateNumber, "camera");
       else setMessage(MESSAGES.scanMissed);
       return;
     }

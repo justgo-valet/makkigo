@@ -10,9 +10,11 @@ RUN pnpm install --frozen-lockfile --offline
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm db:generate
 
 FROM deps AS build-users
+ARG NEXT_PUBLIC_MIXPANEL_TOKEN
 RUN pnpm --filter @makkigo/users build
 
 FROM deps AS build-valetagents
+ARG NEXT_PUBLIC_MIXPANEL_TOKEN
 RUN pnpm --filter @makkigo/valetagents build
 
 FROM deps AS build-tickets
@@ -22,6 +24,7 @@ FROM deps AS build-admin
 RUN pnpm --filter @makkigo/admin build
 
 FROM deps AS build-landing
+ARG NEXT_PUBLIC_MIXPANEL_TOKEN
 RUN pnpm --filter @makkigo/landing build
 
 FROM node:22-alpine AS users

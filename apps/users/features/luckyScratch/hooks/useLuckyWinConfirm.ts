@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -25,7 +26,10 @@ const useLuckyWinConfirm = () => {
 
   const confirm = useMutation({
     mutationFn: confirmLuckyWinPhone,
-    onSuccess: () => setWin(null),
+    onSuccess: () => {
+      track("Lucky Win Confirmed");
+      setWin(null);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: LUCKY_WINS_QUERY_KEY }),
   });
 

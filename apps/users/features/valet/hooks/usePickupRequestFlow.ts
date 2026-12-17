@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -35,6 +36,7 @@ const usePickupRequestFlow = () => {
   const { mutate, isPending, error, reset, data } = useMutation({
     mutationFn: requestPickup,
     onSuccess: () => {
+      track("Pickup Requested", { guest: false });
       setIsFeeExpanded(false);
       setStep("accepted");
     },

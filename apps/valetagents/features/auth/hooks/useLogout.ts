@@ -1,3 +1,4 @@
+import { resetAnalytics } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ const useLogout = (staffId: number) => {
         installationSecret: readPushInstallationSecret() ?? undefined,
       });
       saveRegisteredPushDevice(null);
+      resetAnalytics();
       await cleanupActiveQuerySession();
       window.location.replace(LOGIN_PATH);
     } catch (error) {

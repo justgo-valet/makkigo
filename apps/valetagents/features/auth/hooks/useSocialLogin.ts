@@ -1,3 +1,4 @@
+import { startLogin } from "@makkigo/analytics";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { createAppLoginSession } from "@/features/auth/apis/createAppLoginSession";
@@ -28,6 +29,7 @@ const useSocialLogin = (error: LoginError | null) => {
   }, []);
 
   const login = async (provider: SocialLoginProvider) => {
+    startLogin(provider);
     setPending(true);
     setDisplayedError(null);
     try {

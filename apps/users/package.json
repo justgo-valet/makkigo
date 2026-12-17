@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
+    "@makkigo/analytics": "workspace:*",
     "@makkigo/api-client": "workspace:*",
     "@makkigo/auth": "workspace:*",
     "@makkigo/legal": "workspace:*",
