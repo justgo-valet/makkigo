@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -56,7 +57,10 @@ const useArrivalDelayFlow = ({ onStartArrival }: UseArrivalDelayFlowOptions) => 
 
   const mutation = useMutation({
     mutationFn: ({ id, minutes }: { id: number; minutes: number }) => delayArrival(id, { minutes }),
-    onSuccess: () => setStep("sent"),
+    onSuccess: (_, { minutes }) => {
+      track("Arrival Delayed", { minutes });
+      setStep("sent");
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CURRENT_SESSION_QUERY_KEY }),
   });
 

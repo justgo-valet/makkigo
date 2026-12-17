@@ -1,3 +1,4 @@
+import { resetAnalytics } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useState } from "react";
 
@@ -42,6 +43,7 @@ const useWithdraw = (staffId: number) => {
       return;
     }
     saveRegisteredPushDevice(null);
+    resetAnalytics();
     try {
       await cleanupActiveQuerySession();
     } finally {

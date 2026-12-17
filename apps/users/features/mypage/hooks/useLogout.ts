@@ -1,3 +1,4 @@
+import { resetAnalytics } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation } from "@tanstack/react-query";
 
@@ -19,6 +20,7 @@ const useLogout = () => {
       await logout();
     },
     onSuccess: () => {
+      resetAnalytics();
       clearSelectedMerchant();
       clearWatchedExit();
       window.location.replace(LOGIN_PATH);

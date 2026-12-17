@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -71,6 +72,7 @@ const useTicketScratch = (input: {
     };
 
   const revealed = (sessionId: number) => (result: LuckyScratchResult) => {
+    track("Lucky Scratch Revealed", { outcome: result.outcome });
     void queryClient.invalidateQueries({ queryKey: LUCKY_CURRENT_QUERY_KEY });
     void queryClient.invalidateQueries({ queryKey: LUCKY_WINS_QUERY_KEY });
     router.refresh();

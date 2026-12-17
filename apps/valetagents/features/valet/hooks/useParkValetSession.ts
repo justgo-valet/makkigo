@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -19,7 +20,10 @@ const useParkValetSession = ({ staffId, onParked }: UseParkValetSessionOptions) 
     mutationFn: (sessionId: number) => parkValetSession(sessionId),
     retry: false,
     networkMode: "always",
-    onSuccess: onParked,
+    onSuccess: () => {
+      track("Vehicle Parked");
+      onParked();
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: valetSessionsQueryKey(staffId) }),
   });

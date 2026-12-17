@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
@@ -113,6 +114,7 @@ const useGuestValet = (merchantId: number) => {
   const pickup = useMutation({
     mutationFn: () => requestGuestPickup(merchantId, plateNumber ?? ""),
     onSuccess: (data) => {
+      track("Pickup Requested", { guest: true });
       queryClient.setQueryData(queryKey, data);
       setIsFeeExpanded(false);
       setIsAcceptedOpen(true);

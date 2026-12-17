@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   output: 'standalone',
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
-  transpilePackages: ['@makkigo/legal', '@makkigo/ticket-design', '@makkigo/ui'],
+  transpilePackages: ['@makkigo/analytics', '@makkigo/legal', '@makkigo/ticket-design', '@makkigo/ui'],
 }
 
 export default nextConfig

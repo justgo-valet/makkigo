@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useFormContext } from "react-hook-form";
@@ -26,7 +27,10 @@ const useOnboardingSubmit = ({
   const form = useFormContext<OnboardingFormValues>();
   const { mutate, isPending, error } = useMutation({
     mutationFn: completeOnboarding,
-    onSuccess: onCompleted,
+    onSuccess: () => {
+      track("Signed Up");
+      onCompleted();
+    },
     onError: (submitError) => {
       const message = getErrorMessage(submitError, FALLBACK_ERROR_MESSAGE);
 

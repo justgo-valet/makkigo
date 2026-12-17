@@ -1,3 +1,4 @@
+import { AnalyticsUser } from "@makkigo/analytics";
 import { getActiveStaffIdFromAccessToken } from "@makkigo/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -19,6 +20,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   return (
     <>
       <AppSessionBridge authenticated />
+      <AnalyticsUser id={`staff:${staffId}`} />
       <StaffPushRegistration staffId={staffId} requestPermission={requestPermission} />
       {children}
     </>

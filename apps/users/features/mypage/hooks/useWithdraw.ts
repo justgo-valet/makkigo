@@ -1,3 +1,4 @@
+import { resetAnalytics } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -27,6 +28,7 @@ const useWithdraw = () => {
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: withdraw,
     onSuccess: () => {
+      resetAnalytics();
       saveRegisteredPushToken(null);
       clearSelectedMerchant();
       clearWatchedExit();

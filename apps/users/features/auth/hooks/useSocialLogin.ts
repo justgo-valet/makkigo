@@ -1,3 +1,4 @@
+import { startLogin } from "@makkigo/analytics";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -56,6 +57,7 @@ const useSocialLogin = (error: LoginError | null) => {
   });
 
   const login = (provider: SocialLoginProvider) => {
+    startLogin(provider);
     if (isInApp()) {
       setAppLoginError(null);
       startAppLogin(provider);

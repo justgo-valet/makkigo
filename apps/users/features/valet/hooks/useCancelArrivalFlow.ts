@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -19,7 +20,10 @@ const useCancelArrivalFlow = () => {
 
   const mutation = useMutation({
     mutationFn: cancelArrival,
-    onSuccess: () => setIsOpen(false),
+    onSuccess: () => {
+      track("Arrival Cancelled");
+      setIsOpen(false);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CURRENT_SESSION_QUERY_KEY }),
   });
 

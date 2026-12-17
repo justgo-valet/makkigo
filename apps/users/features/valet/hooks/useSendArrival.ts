@@ -1,3 +1,4 @@
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -32,7 +33,8 @@ const useSendArrival = (onSent: () => void) => {
 
       return sendArrival({ merchantId, ...(location && { location }) });
     },
-    onSuccess: () => {
+    onSuccess: (_, { usesLocation }) => {
+      track("Arrival Sent", { uses_location: usesLocation });
       void queryClient.invalidateQueries({ queryKey: CURRENT_SESSION_QUERY_KEY });
       onSent();
     },

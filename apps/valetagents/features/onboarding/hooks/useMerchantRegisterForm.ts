@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ const useMerchantRegisterForm = (merchantIds: number[], profile: StaffProfile) =
     mutationFn: registerMerchant,
     retry: false,
     onSuccess: () => {
+      track("Store Registered", { from: "onboarding" });
       router.replace("/");
       router.refresh();
     },

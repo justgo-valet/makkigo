@@ -1,3 +1,4 @@
+import { Analytics } from "@makkigo/analytics";
 import { Ubuntu } from "next/font/google";
 import { connection } from "next/server";
 
@@ -30,6 +31,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ko" className={ubuntu.variable}>
       <body className="flex h-screen w-full flex-col items-center bg-(--surface-color)">
+        <Analytics app="valetagents" />
         <main className="flex h-screen w-full max-w-[767px] flex-col items-center p-4 pt-[calc(1rem+var(--safe-area-inset-top))] pb-[calc(1rem+var(--safe-area-inset-bottom))]">
           <section className="min-h-0 w-full flex-1">{children}</section>
         </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@makkigo/analytics";
 import { getErrorMessage } from "@makkigo/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,7 @@ const useMyMerchants = (staffId: number, locationConsented: boolean) => {
     mutationFn: registerMerchant,
     retry: false,
     onSuccess: () => {
+      track("Store Registered", { from: "merchants" });
       setSelection(null);
       setAdding(false);
       void queryClient.invalidateQueries({ queryKey: ["staff", staffId, "merchant-search"] });

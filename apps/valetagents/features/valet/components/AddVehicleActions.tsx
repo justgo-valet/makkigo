@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@makkigo/analytics";
 import { Button } from "@makkigo/ui";
 import { CameraIcon, MicIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -22,10 +23,15 @@ export default function AddVehicleActions({ staffId, merchants }: Readonly<AddVe
   const [value, setValue] = useState("");
   const microphoneRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
-  const plateInput = usePlateInput((found) => setValue(formatPlateNumber(found)));
+  const [plateMethod, setPlateMethod] = useState<"typed" | "camera" | "voice">("typed");
+  const plateInput = usePlateInput((found, method) => {
+    setValue(formatPlateNumber(found));
+    setPlateMethod(method);
+  });
   const adding = useAddVehicle({
     staffId,
     onAdded: ({ merchantId = merchants[0]?.id }) => {
+      track("Vehicle Added", { plate_input: plateMethod });
       plateInput.stopListening();
       setOpen(false);
       if (merchantId !== undefined) router.push(`/merchant-qr?merchant=${merchantId}`);
@@ -36,6 +42,7 @@ export default function AddVehicleActions({ staffId, merchants }: Readonly<AddVe
     adding.resetError();
     plateInput.clearMessage();
     setValue("");
+    setPlateMethod("typed");
     setOpen(true);
   };
 

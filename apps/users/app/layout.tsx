@@ -1,3 +1,4 @@
+import { Analytics } from "@makkigo/analytics";
 import { Ubuntu } from "next/font/google";
 import { headers } from "next/headers";
 
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ko" className={ubuntu.variable}>
       <body className="flex flex-col items-center w-full h-(--viewport-height)">
+        <Analytics app="users" />
         <QueryProvider>
           <main
             className={`flex h-(--viewport-height) w-full max-w-[767px] flex-col items-center p-4 ${TOP_PADDING_BY_PLATFORM[platform]} pb-[calc(1rem+var(--safe-area-inset-bottom))]`}

@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   transpilePackages: [
+    "@makkigo/analytics",
     "@makkigo/ui",
     "@makkigo/api-client",
     "@makkigo/auth",
